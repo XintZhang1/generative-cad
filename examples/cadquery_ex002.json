@@ -1,0 +1,4 @@
+[
+  {"op": "plate", "id": "plate", "length": 80, "width": 60, "thickness": 10},
+  {"op": "hole", "id": "center_hole", "x": 0, "y": 0, "radius": 11}
+]

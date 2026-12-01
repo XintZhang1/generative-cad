@@ -1,0 +1,17 @@
+{
+  "units": "mm",
+  "bindings": {"L_draft": 86, "L": 92, "W": 64, "T_draft": 7, "T": 9,
+               "Xfix": 34, "Yfix": 21, "Rfix": 3.2, "Rhub": 14, "Hhub": 10, "Rbore": 7},
+  "relations": {},
+  "roles": {"boss_radius": "Rhub", "boss_height": "Hhub", "bore_radius": "Rbore",
+            "mount_dx": "Xfix", "mount_dy": "Yfix", "mount_radius": "Rfix"},
+  "history": [
+    {"op": "plate", "id": "base", "length": "$L_draft", "width": "$W", "thickness": "$T_draft"},
+    {"op": "edit", "target": "base", "length": "$L"},
+    {"op": "hole", "id": "left_front", "x": "-$Xfix", "y": "-$Yfix", "radius": "$Rfix"},
+    {"op": "hole", "id": "right_front", "x": "$Xfix", "y": "-$Yfix", "radius": "$Rfix"},
+    {"op": "hole", "id": "left_back", "x": "-$Xfix", "y": "$Yfix", "radius": "$Rfix"},
+    {"op": "hole", "id": "right_back", "x": "$Xfix", "y": "$Yfix", "radius": "$Rfix"},
+    {"op": "edit", "target": "base", "thickness": "$T"}
+  ]
+}

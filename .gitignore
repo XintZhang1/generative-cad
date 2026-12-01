@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+data/*
+models/*
+!models/public_ranking.json
+out/
+.cad/
+.env*
+*.sqlite*
+*.key
+*.pem
+.pytest_cache/

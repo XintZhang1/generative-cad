@@ -7,7 +7,7 @@ import unittest
 
 from deepseek_api import FAMILY, MODEL
 from history import DesignError
-from naval_build import build, publish_program_files
+from naval_build import build, publish_delivery
 from naval_program import generate_program, STAGES
 from verify_provider_run import read_program_files, verify
 
@@ -74,22 +74,30 @@ class NavalResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Drawing inputs differ"):
             verify(run)
 
-    def test_partial_metadata_publication_restores_previous_files(self):
+    def test_partial_delivery_publication_restores_geometry_and_drawing(self):
+        staged = self.out / "candidate"
+        staged.mkdir()
+        delivery = self.out / "delivery"
+        delivery.mkdir()
         old = {
+            "block-assembly.step": b"previous geometry",
             "program.json": b"previous program",
             "local_input.json": b"previous drawing",
             "ai-provenance.json": b"previous receipt",
+            "supplemental.txt": b"user annotation",
         }
         for name, contents in old.items():
-            (self.out / name).write_bytes(contents)
-        blocked = self.out / "result.json"
+            (delivery / name).write_bytes(contents)
+        for name in ("block-assembly.step", "new-component.step", "local_input.json",
+                     "program.json", "ai-provenance.json", "result.json"):
+            (staged / name).write_bytes(("new " + name).encode())
+        blocked = delivery / "result.json"
         blocked.mkdir()
         (blocked / "existing").write_bytes(b"preserved")
-        files = {"program.json": b"program", "local_input.json": b"drawing", "result.json": b"result"}
         with self.assertRaises(OSError):
-            publish_program_files(self.out, files, {"accepted": True})
-        self.assertEqual({p.name for p in self.out.iterdir()}, {*old, blocked.name})
-        self.assertEqual({name: (self.out / name).read_bytes() for name in old}, old)
+            publish_delivery(staged, delivery)
+        self.assertEqual({p.name for p in delivery.iterdir()}, {*old, blocked.name})
+        self.assertEqual({name: (delivery / name).read_bytes() for name in old}, old)
         self.assertEqual((blocked / "existing").read_bytes(), b"preserved")
 
     def test_rejected_provider_response_preserves_delivery(self):

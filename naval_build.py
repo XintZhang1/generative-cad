@@ -36,27 +36,36 @@ def dump(path, data):
     )
 
 
-def publish_program_files(out, program_files, provenance):
-    receipt = "ai-provenance.json"
-    with TemporaryDirectory(dir=out) as temp:
-        staged = Path(temp)
-        previous = staged / "previous"
-        previous.mkdir()
-        for name, data in program_files.items():
-            (staged / name).write_bytes(data)
-        if provenance is not None:
-            dump(staged / receipt, provenance)
+def publish_delivery(staged, out):
+    if not out.exists():
+        staged.rename(out)
+        return
+    receipt = Path("ai-provenance.json")
+    files = sorted(p.relative_to(staged) for p in staged.rglob("*") if p.is_file())
+    with TemporaryDirectory(dir=staged.parent) as temp:
+        previous = Path(temp)
         with ExitStack() as rollback:
-            for name in (receipt, *program_files):
+            for name in (receipt, *(p for p in files if p != receipt)):
                 target = out / name
+                if not target.resolve().is_relative_to(out.resolve()):
+                    raise ValueError(f"Delivery path outside the output directory: {name}")
+                missing = []
+                parent = target.parent
+                while not parent.exists():
+                    missing.append(parent)
+                    parent = parent.parent
+                for folder in reversed(missing):
+                    folder.mkdir()
+                    rollback.callback(folder.rmdir)
                 if target.is_file():
                     backup = previous / name
+                    backup.parent.mkdir(parents=True, exist_ok=True)
                     target.replace(backup)
                     rollback.callback(backup.replace, target)
                 if name != receipt:
                     (staged / name).replace(target)
                     rollback.callback(target.unlink, missing_ok=True)
-            if provenance is not None:
+            if (staged / receipt).is_file():
                 (staged / receipt).replace(out / receipt)
             rollback.pop_all()
 
@@ -351,6 +360,16 @@ def design_for_views(title, rows):
 
 
 def build(source, run, out, views=True):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as temp:
+        staged = Path(temp) / "delivery"
+        passed = build_staged(source, run, staged, views)
+        if passed:
+            publish_delivery(staged, out)
+        return passed
+
+
+def build_staged(source, run, out, views):
     from time import perf_counter
 
     begin = perf_counter()
@@ -499,7 +518,10 @@ def build(source, run, out, views=True):
         "elapsed_s": perf_counter() - begin,
     }
     dump(out / "build.json", summary)
-    publish_program_files(out, program_files, provenance)
+    for name, data in program_files.items():
+        (out / name).write_bytes(data)
+    if provenance is not None:
+        dump(out / "ai-provenance.json", provenance)
     print(json.dumps(summary), flush=True)
     return audit["passed"]
 

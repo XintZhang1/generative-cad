@@ -1,6 +1,7 @@
 """Resolve symbolic spellings for numerical parameters in the native API."""
 
 from functools import lru_cache
+from inspect import signature
 from itertools import zip_longest
 
 from cad_sequence import CATALOG, CONSTRUCT, walk
@@ -14,6 +15,113 @@ def leaves(tree):
             yield from leaves(child)
     else:
         yield tree
+
+
+def object_refs(value):
+    return {
+        item[1:]
+        for item in leaves(value)
+        if isinstance(item, str) and item.startswith("@")
+    }
+
+
+@lru_cache(maxsize=None)
+def workplane_combine(op):
+    if op not in CATALOG["Workplane"]:
+        return None
+    import cadquery as cq
+
+    parameters = signature(getattr(cq.Workplane, op)).parameters
+    if "combine" in parameters:
+        return list(parameters).index("combine") - 1, parameters["combine"].default
+    return None
+
+
+def material_inputs(event):
+    """IDs supplying solids; guides, cut tools, locations and planes only guide a call."""
+    op = event["op"]
+    args, kwargs = event.get("args", []), event.get("kwargs", {})
+
+    def argument(index, key, default=None):
+        return kwargs.get(key, args[index] if index < len(args) else default)
+
+    if op == "Workplane":
+        return object_refs([argument(0, "inPlane"), argument(2, "obj")])
+    stack_arg = {
+        "newObject": "objlist",
+        "copyWorkplane": "obj",
+        "Compound.makeCompound": "listOfShapes",
+    }
+    if op in stack_arg:
+        return object_refs(argument(0, stack_arg[op]))
+    if op in CONSTRUCT:
+        return set()
+    combine = workplane_combine(op)
+    if combine:
+        position, default = combine
+        mode = argument(position, "combine", default)
+        if mode is False:
+            return set()
+        if mode is not True and mode not in ("a", "s", "cut"):
+            raise DesignError(
+                "Use a native boolean or combine mode for the combine argument."
+            )
+    sources = {event["on"]}
+    if op in {"add", "union"}:
+        sources.update(object_refs(argument(0, "obj" if op == "add" else "toUnion")))
+    elif op in {"fuse", "intersect"}:
+        sources.update(
+            object_refs([args, kwargs.get("toFuse"), kwargs.get("toIntersect")])
+        )
+    return sources
+
+
+def solid_prefix(history, anchor):
+    """Conservative solid inference for direct compilation without a prefix replay."""
+    ancestors = {anchor}
+    for event in reversed(history):
+        if event["id"] in ancestors:
+            op = event["op"]
+            if (
+                op.startswith("Solid.")
+                or op == "Compound.makeText"
+                or workplane_combine(op)
+            ):
+                return True
+            ancestors.update(material_inputs(event))
+    return False
+
+
+def material_witnesses(history, start, anchor, result):
+    # Keep the most recent solid location along each surviving material branch.
+    paths = {anchor: {anchor}}
+    stack_parent = {}
+    for event in history[start:]:
+        name, op, on = event["id"], event["op"], event.get("on")
+        sources = material_inputs(event)
+        if (
+            op == "end"
+            and on in stack_parent
+            and not event.get("args")
+            and not event.get("kwargs")
+        ):
+            sources = {stack_parent[on]}
+        if op in ("newObject", "copyWorkplane") or workplane_combine(op):
+            stack_parent[name] = on
+        witnesses = set().union(*(paths.get(source, ()) for source in sources))
+        if witnesses and op in {
+            "translate",
+            "rotate",
+            "rotateAboutCenter",
+            "mirror",
+            "scale",
+            "moved",
+            "located",
+        }:
+            witnesses = {name}
+        if witnesses:
+            paths[name] = witnesses
+    return paths.get(result, set())
 
 
 def remember_vector(event, quantities, vectors, zero_by_kind, *, generated=False):

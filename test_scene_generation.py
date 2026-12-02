@@ -5,6 +5,7 @@ import tempfile
 import unittest
 
 from cad_sequence import DIALECT, replay
+from scene_brief import prepare_brief
 from scene_generation import compile_proposal, generate_scene
 
 
@@ -50,6 +51,59 @@ class RecordedReplies:
 
 
 class SceneGenerationTests(unittest.TestCase):
+    def test_exhausted_native_failure_dispatches_only_from_interactive_workbench(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from cad_studio import interactive_scene, main
+
+        class Journal:
+            def __init__(self):
+                self.events = []
+
+            def record(self, doc, error):
+                self.events.append(error.status)
+                return "native-case"
+
+            def wake(self):
+                self.events.append("wake")
+
+        bad = plate()
+        bad["steps"] += [
+            ["rim", "body", "edges", [">Z"]],
+            ["bad", "rim", "fillet", ["$length"]],
+        ]
+        bad["result"] = "bad"
+        evidence = Journal()
+        with tempfile.TemporaryDirectory() as folder:
+            gui = interactive_scene(
+                brief(),
+                folder,
+                "assist",
+                evidence,
+                provider=RecordedReplies(bad),
+                attempts=1,
+            )
+            self.assertEqual(gui["case_id"], "native-case")
+            self.assertEqual(evidence.events, ["operation_failed", "wake"])
+            captured = StringIO()
+            with redirect_stdout(captured):
+                code = main(
+                    [
+                        "--generate-scene",
+                        "--out",
+                        folder,
+                        "--context",
+                        "长 97.123 mm、宽 34 mm、高 12 mm 的底板",
+                    ],
+                    scene_provider=RecordedReplies(bad, bad, bad),
+                )
+            report = json.loads(captured.getvalue())
+            self.assertEqual(code, 1)
+            self.assertEqual(
+                report["attempts"][-1]["native_status"], "operation_failed"
+            )
+            self.assertNotIn("case_id", report)
+
     def test_recorded_scene_proposals_compile_against_their_own_briefs(self):
         from scene_benchmark import scenes
 
@@ -299,6 +353,114 @@ class SceneGenerationTests(unittest.TestCase):
             replay(compile_proposal(source, retained)).volume, replay(source).volume
         )
 
+    def test_uncombined_features_and_geometric_references_do_not_supply_prefix_material(
+        self,
+    ):
+        source = compile_proposal(brief(), plate())
+        sizes = ["$width", "$width", "$height"]
+        for addition in (
+            [["solo", "body", "box", sizes, {"combine": False}]],
+            [["solo", "body", "box", [*sizes, True, False]]],
+            [
+                ["face", "body", "faces", [">Z"]],
+                ["frame", "face", "workplane", []],
+                ["circle", "frame", "circle", ["$height"]],
+                ["solid", "circle", "extrude", ["$height", False]],
+            ],
+            [
+                ["original", "body", "val", []],
+                ["stock", None, "Solid.makeBox", sizes],
+                ["complement", "stock", "cut", ["@original"]],
+            ],
+            [
+                ["face", "body", "faces", [">Z"]],
+                ["datum", "face", "val", []],
+                ["fresh", None, "Workplane", ["XY"]],
+                ["block", "fresh", "box", sizes],
+                ["mirrored", "block", "mirror", ["@datum"]],
+            ],
+        ):
+            with (
+                self.subTest(addition=addition),
+                self.assertRaisesRegex(ValueError, "active prefix"),
+            ):
+                compile_proposal(source, proposal(addition))
+
+        sketch = compile_proposal(brief(), proposal(plate()["steps"][:2]))
+        first_solid = compile_proposal(
+            sketch, proposal([["made", "profile", "extrude", ["$height", False]]])
+        )
+        self.assertGreater(replay(first_solid).volume, 0)
+
+        standalone = [
+            ["top", "body", "faces", [">Z"]],
+            ["frame", "top", "workplane", []],
+            [
+                "added",
+                "frame",
+                "box",
+                sizes,
+                {"combine": False, "centered": [True, True, False]},
+            ],
+        ]
+        fused = compile_proposal(
+            source, proposal(standalone + [["finished", "body", "union", ["@added"]]])
+        )
+        self.assertGreater(replay(fused).volume, replay(source).volume)
+        compound = compile_proposal(
+            source,
+            proposal(
+                standalone
+                + [
+                    ["a", "body", "val", []],
+                    ["b", "added", "val", []],
+                    ["finished", None, "Compound.makeCompound", [["@a", "@b"]]],
+                ]
+            ),
+        )
+        self.assertEqual(len(replay(compound).result.Solids()), 2)
+
+    def test_native_material_witness_accepts_cuts_and_rejects_a_disjoint_selection(
+        self,
+    ):
+        from scene_generation import dump, kernel_job
+
+        source = compile_proposal(brief(), plate())
+        prefix_length = len(source["history"])
+        discarded = [
+            ["original", "body", "val", []],
+            [
+                "distant",
+                None,
+                "Solid.makeBox",
+                ["$height", "$height", "$height", ["$length", "$zero", "$zero"]],
+            ],
+            ["assembly", None, "Compound.makeCompound", [["@original", "@distant"]]],
+            ["holder", None, "Workplane", ["@assembly"]],
+            ["rightmost", "holder", "solids", [">X"]],
+            ["selected", "rightmost", "val", []],
+        ]
+        drilled = [
+            ["top", "body", "faces", [">Z"]],
+            ["frame", "top", "workplane", []],
+            ["cut", "frame", "hole", ["$height"]],
+        ]
+        for steps, status in ((discarded, "invalid"), (drilled, "executed")):
+            with (
+                self.subTest(status=status),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                folder = Path(directory)
+                candidate = compile_proposal(source, proposal(steps))
+                dump(folder / "document.json", candidate)
+                kernel_job(folder, anchor="body", prefix_length=prefix_length)
+                check = json.loads((folder / "kernel.json").read_bytes())
+                self.assertEqual(check["status"], status, check)
+                if status == "invalid":
+                    self.assertIn("positive-volume material", check["diagnostic"])
+                else:
+                    self.assertLess(check["volume_m3"], replay(source).volume / 1000**3)
+
     def test_explicit_vectors_keep_coordinate_or_direction_units_across_references(
         self,
     ):
@@ -387,7 +549,8 @@ class SceneGenerationTests(unittest.TestCase):
             self.assertEqual(result["stop"], "executed")
             output = Path(result["directory"])
             stored = json.loads((output / "document.json").read_text(encoding="utf-8"))
-            self.assertEqual(stored, compile_proposal(doc, plate()))
+            prepared, _ = prepare_brief(doc)
+            self.assertEqual(stored, compile_proposal(prepared, plate()))
             self.assertGreater((output / "predicted.step").stat().st_size, 0)
         self.assertEqual([c[0] for c in provider.calls], ["assist", "assist"])
         self.assertNotEqual(provider.calls[0][2], provider.calls[1][2])

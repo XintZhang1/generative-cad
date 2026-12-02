@@ -22,7 +22,7 @@ python scene_replay_audit.py --source out/fresh-trials --out out/replay-trials
 python scene_gallery.py out/replay-trials
 ~~~
 
-本轮八份独立在线生成的结果共有 138 项 STEP 检查通过，四份在第一次答复即通过，八份均在三次以内通过。将每件的全部输入长度放大 1.25 倍，八份原程序的实体体积均变为 1.953125 倍，几何验收保持通过。每个设计来自合成简报，测量范围是桌面比例展示件的布局、截面和尺寸响应。[试验统计](quality/free_scene_audit.json) · [模型原始提案](quality/scene_proposals)
+本轮八份独立在线生成的结果共有 138 项初版 STEP 检查通过，四份在第一次答复即通过，八份均在三次以内通过。加入每侧平尾半展与弦长量测后，同一批实体通过了 142 项检查。将每件的全部输入长度放大 1.25 倍，八份原程序的实体体积均变为 1.953125 倍。每个设计来自合成简报，测量范围是桌面比例展示件的布局、截面和尺寸响应。[试验统计](quality/free_scene_audit.json) · [模型原始提案](quality/scene_proposals)
 
 ## 从设计任务开始
 

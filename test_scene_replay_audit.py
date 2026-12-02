@@ -1,15 +1,71 @@
 from hashlib import sha256
+from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
 from design_context import model_context
 from scene_brief import prepare_brief
-from scene_generation import dump
+from scene_generation import dump, source_manifest
 from scene_replay_audit import compiler_provenance, request_comparison
 
 
 class ReplayProvenanceTests(unittest.TestCase):
+    def test_fingerprint_matches_runtime_sources_packages_and_preview_weights(self):
+        manifest = source_manifest()
+        project = Path(__file__).resolve().parent
+        for name in (
+            "history.py",
+            "kernel.py",
+            "cad_sequence.py",
+            "rendering.py",
+            "diffusion.py",
+            "scene_benchmark.py",
+            "scene_replay_audit.py",
+        ):
+            self.assertEqual(
+                manifest[name], sha256((project / name).read_bytes()).hexdigest()
+            )
+        for name in ("cadquery", "cadquery-ocp", "slvs", "torch", "numpy", "Pillow"):
+            self.assertEqual(
+                manifest[f"runtime/{name}.version"],
+                sha256(version(name).encode()).hexdigest(),
+            )
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "models").mkdir()
+            kernel = root / "kernel.py"
+            weights = root / "models" / "diffusion.pt"
+            kernel.write_bytes(b"old kernel")
+            missing = source_manifest(root)
+            self.assertIn("models/diffusion.pt:absent", missing)
+            weights.write_bytes(b"first weights")
+            initial = source_manifest(root)
+            self.assertEqual(
+                initial["models/diffusion.pt"], sha256(weights.read_bytes()).hexdigest()
+            )
+            weights.write_bytes(b"second weights")
+            changed_weights = source_manifest(root)
+            self.assertNotEqual(
+                initial["stage/preview"], changed_weights["stage/preview"]
+            )
+            self.assertEqual(initial["stage/step"], changed_weights["stage/step"])
+            kernel.write_bytes(b"new kernel")
+            changed_kernel = source_manifest(root)
+            self.assertNotEqual(
+                changed_weights["stage/step"], changed_kernel["stage/step"]
+            )
+            (root / "scene_benchmark.py").write_bytes(b"new scoring")
+            changed_score = source_manifest(root)
+            self.assertNotEqual(
+                changed_kernel["stage/evaluation"], changed_score["stage/evaluation"]
+            )
+            self.assertEqual(
+                changed_kernel["stage/preview"], changed_score["stage/preview"]
+            )
+            (root / "new_runtime_dependency.py").write_bytes(b"additional dependency")
+            self.assertIn("new_runtime_dependency.py", source_manifest(root))
+
     def test_compare_recorded_versions_and_identify_missing_files(self):
         before, after = "a" * 64, "b" * 64
         current = {"compiler.py": after, "units.py": before}

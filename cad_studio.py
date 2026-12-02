@@ -2,6 +2,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 
 from cad_sequence import CATALOG, DIALECT
@@ -47,6 +48,12 @@ def new_design():
         "relations": {},
         "history": [],
     }
+
+
+def interactive_scene(doc, out, mode, evidence, **generation_options):
+    from scene_generation import generate_scene
+
+    return generate_scene(doc, out, mode, evidence=evidence, **generation_options)
 
 
 def studio(window, path=None, initial_context=None, initial_mode="local"):
@@ -155,15 +162,13 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
         go.state(["disabled"])
         generate.state(["disabled"])
         if scene:
-            from scene_generation import generate_scene
-
             note.set("正在生成建模序列并用 OCCT 重放…")
             future = pool.submit(
-                generate_scene,
+                interactive_scene,
                 doc,
                 ROOT / "out" / "studio",
                 mode.get(),
-                evidence=service.evidence,
+                service.evidence,
             )
         else:
             from isolated_replay import run
@@ -352,12 +357,16 @@ def main(argv=None, *, scene_provider=None):
         studio(window, a.source, a.context, mode)
         window.mainloop()
     else:
-        service = SequenceService()
+        archive_home = (
+            Path(os.getenv("CAD_STATE_DIR") or ROOT / ".cad")
+            if a.generate_scene
+            else SequenceService().evidence.home
+        )
         source = a.source or (
             EXAMPLE if a.context is None and not a.generate_scene else None
         )
         doc = (
-            load_bytes(source.read_bytes(), source.suffix, service.evidence.home)
+            load_bytes(source.read_bytes(), source.suffix, archive_home)
             if source
             else new_design()
         )
@@ -372,7 +381,6 @@ def main(argv=None, *, scene_provider=None):
                     a.out,
                     mode,
                     provider=scene_provider,
-                    evidence=service.evidence if scene_provider is None else None,
                 )
             except (ValueError, OSError) as exc:
                 report = {"stop": "failed", "error": str(exc)}

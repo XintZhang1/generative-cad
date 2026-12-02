@@ -113,11 +113,13 @@
         "left_wing_level_m": true,
         "left_wing_thickness_m": true,
         "left_wing_chord_m": true,
-        "left_tailplane": true,
+        "left_tail_semispan_m": true,
+        "left_tail_chords_m": true,
         "right_wing_level_m": true,
         "right_wing_thickness_m": true,
         "right_wing_chord_m": true,
-        "right_tailplane": true
+        "right_tail_semispan_m": true,
+        "right_tail_chords_m": true
       },
       "measured_volume_scale": 1.9531249999999998
     },
@@ -143,11 +145,13 @@
         "left_wing_level_m": true,
         "left_wing_thickness_m": true,
         "left_wing_chord_m": true,
-        "left_tailplane": true,
+        "left_tail_semispan_m": true,
+        "left_tail_chords_m": true,
         "right_wing_level_m": true,
         "right_wing_thickness_m": true,
         "right_wing_chord_m": true,
-        "right_tailplane": true
+        "right_tail_semispan_m": true,
+        "right_tail_chords_m": true
       },
       "measured_volume_scale": 1.953125
     },
@@ -351,5 +355,7 @@
       "Solid.makeCylinder",
       "cut"
     ]
-  }
+  },
+  "final_step_measurements": 142,
+  "first_online_evaluator_measurements": 138
 }

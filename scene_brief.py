@@ -122,7 +122,7 @@ def dimension_role(prefix, declared):
     return None, False
 
 
-def measurements(context, units, declared_types):
+def measurements(context, units, declared_types, *, legacy_counts=False):
     items = []
     for match in LENGTH.finditer(context):
         raw = match["number"].replace("−", "-").replace(",", "")
@@ -144,12 +144,17 @@ def measurements(context, units, declared_types):
             uncertain.update((left.start(), right.start()))
     for match in tokens:
         before = context[: match.start()]
-        if match.start() in uncertain or before.rstrip().endswith(
-            ("第", "+", "-", "−")
-        ):
-            continue
-        if match.group() == "零" and context.startswith("件", match.end()):
-            continue
+        if legacy_counts:
+            if before.endswith(("+", "-", "−")):
+                continue
+        else:
+            bullet = re.search(r"(?:^|\n)[ \t]*[-+][ \t]+$", before)
+            if match.start() in uncertain or (
+                not bullet and before.rstrip().endswith(("第", "+", "-", "−"))
+            ):
+                continue
+            if match.group() == "零" and context.startswith("件", match.end()):
+                continue
         label, _ = dimension_role(before, declared_types)
         if not (
             COUNTED_OBJECT.match(context, match.end())
@@ -186,26 +191,38 @@ def prepare_brief(doc):
     # Retain a binding the operator edited when continuing from the same brief.
     digest = sha256(context.encode("utf8")).hexdigest()
     provenance = out.get("brief_dimensions", {})
-    prior = ()
+    prior = {}
     if isinstance(provenance, dict) and provenance.get("context_sha256") == digest:
-        prior = provenance.get("symbols", ())
-        if isinstance(prior, list) and len(prior) == sum(
-            kind == "length" for _, _, kind, _ in items
-        ):
-            old_lengths = iter(prior)
-            prior = [
-                next(old_lengths) if kind == "length" else None
-                for _, _, kind, _ in items
-            ]
-        elif not isinstance(prior, list) or len(prior) != len(items):
-            prior = ()
+        names = provenance.get("symbols", [])
+        spans = provenance.get("spans")
+        if isinstance(names, list):
+            if isinstance(spans, list) and len(spans) == len(names):
+                prior = {
+                    tuple(s): n
+                    for s, n in zip(spans, names)
+                    if isinstance(s, list)
+                    and len(s) == 2
+                    and all(type(v) is int for v in s)
+                }
+            else:
+                lengths = [i for i in items if i[2] == "length"]
+                historical = measurements(
+                    context, units, quantities, legacy_counts=True
+                )
+                for candidates in (lengths, historical, items):
+                    if len(candidates) == len(names) and all(
+                        isinstance(n, str) and quantities.get(n) == m[2]
+                        for n, m in zip(names, candidates)
+                    ):
+                        prior = {m[:2]: n for m, n in zip(candidates, names)}
+                        break
     used, pieces, named_mentions = [], [], {}
     end = 0
-    for index, (start, stop, kind, number) in enumerate(items):
+    for start, stop, kind, number in items:
         prefix = context[end:start]
         label, named = dimension_role(prefix, declared)
         mention = (label, kind, number)
-        previous = prior[index] if prior else None
+        previous = prior.get((start, stop))
         if (
             isinstance(previous, str)
             and quantities.get(previous) == kind
@@ -239,5 +256,9 @@ def prepare_brief(doc):
         pieces.extend((prefix, "$" + name))
         end = stop
     pieces.append(context[end:])
-    out["brief_dimensions"] = {"context_sha256": digest, "symbols": used}
+    out["brief_dimensions"] = {
+        "context_sha256": digest,
+        "symbols": used,
+        "spans": [list(m[:2]) for m in items],
+    }
     return out, model_context("".join(pieces))

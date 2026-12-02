@@ -253,6 +253,64 @@ def boat(p, d, v):
     )
 
 
+def tail_measurements(p, d, side, sign):
+    """Clip the aft geometry outside the fuselage, then section it at fixed span stations."""
+    import cadquery as cq
+    from local_topology import MM_PER_M, GEOMETRIC_MM
+
+    chord = d["tail_chord"] * MM_PER_M
+    semispan = d["tail_span"] * MM_PER_M / 2
+    root = 0.51 * d["fuselage_width"] * MM_PER_M
+    tail_x = -d["tail_offset"] * MM_PER_M
+    # A generous fore/aft window allows swept tips while excluding the main wing.
+    x0, x1 = tail_x - 1.2 * chord, tail_x + 1.2 * chord
+    box = p.shape.BoundingBox()
+    outer = max(abs(box.ymin), abs(box.ymax), root) + 1
+    z0, z1 = box.zmin - 1, box.zmax + 1
+    y0 = root if sign > 0 else -outer
+    clip = cq.Solid.makeBox(x1 - x0, outer - root, z1 - z0, (x0, y0, z0))
+    panel = p.shape.intersect(clip)
+    reach = 0.0
+    lengths = []
+    if panel.Solids():
+        bounds = panel.BoundingBox()
+        reach = bounds.ymax if sign > 0 else -bounds.ymin
+        for fraction in (0.25, 0.65):
+            y = sign * (root + fraction * (semispan - root))
+            outline = cq.Wire.makePolygon(
+                [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], close=True
+            )
+            section = panel.intersect(cq.Face.makeFromWires(outline))
+            # The X projection of each connected section is an interval. Join
+            # touching intervals so split faces do not shorten the measured chord.
+            intervals = sorted(
+                (b.xmin, b.xmax)
+                for b in (face.BoundingBox() for face in section.Faces())
+            )
+            merged = []
+            for lo, hi in intervals:
+                if merged and lo <= merged[-1][1] + GEOMETRIC_MM:
+                    merged[-1][1] = max(merged[-1][1], hi)
+                else:
+                    merged.append([lo, hi])
+            lengths.append(max((hi - lo for lo, hi in merged), default=0.0) / MM_PER_M)
+    p.range(
+        side + "_tail_semispan_m",
+        reach / MM_PER_M,
+        0.88 * semispan / MM_PER_M,
+        1.12 * semispan / MM_PER_M,
+    )
+    p.check(
+        side + "_tail_chords_m",
+        len(lengths) == 2
+        and all(
+            0.51 * d["tail_chord"] <= value <= 1.24 * d["tail_chord"]
+            for value in lengths
+        ),
+        lengths,
+    )
+
+
 def plane(p, d, v):
     L, W, H = d["fuselage_length"], d["wingspan"], d["fuselage_height"]
     p.envelope(L, W, H)
@@ -277,15 +335,7 @@ def plane(p, d, v):
             0.51 * d["wing_chord"],
             1.24 * d["wing_chord"],
         )
-        tail_x = -d["tail_offset"]
-        tail_y = s * 0.33 * d["tail_span"]
-        heights = [
-            p.section(
-                2, (tail_x + f * d["tail_chord"], tail_y, 0), -0.02 * H, 1.05 * H, 46
-            )[0]
-            for f in (-0.20, 0, 0.20)
-        ]
-        p.check(side + "_tailplane", sum(z > 0 for z in heights) >= 2, heights)
+        tail_measurements(p, d, side, s)
 
 
 def car(p, d, v):

@@ -20,6 +20,27 @@ def boat_reference(deckhouse_x, clearance=0):
     return cq.Compound.makeCompound([hull, cabin])
 
 
+def glider_reference(half_span, root_chord, tip_chord, sweep, tail_level):
+    fuselage = cq.Solid.makeBox(200, 32, 36, (-100, -16, 0))
+    main = cq.Solid.makeBox(46, 220, 5, (-23, -110, 27.5))
+    outline = [
+        (-70 + root_chord / 2, 0),
+        (-70 - sweep + tip_chord / 2, half_span),
+        (-70 - sweep - tip_chord / 2, half_span),
+        (-70 - root_chord / 2, 0),
+        (-70 - sweep - tip_chord / 2, -half_span),
+        (-70 - sweep + tip_chord / 2, -half_span),
+    ]
+    tail = (
+        cq.Workplane("XY", origin=(0, 0, tail_level))
+        .polyline(outline)
+        .close()
+        .extrude(3)
+        .val()
+    )
+    return fuselage.fuse(main, tail)
+
+
 class SceneBenchmarkTests(unittest.TestCase):
     def setUp(self):
         self.cases = {case["id"]: case for case in scenes()}
@@ -78,6 +99,33 @@ class SceneBenchmarkTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertFalse(checks["deckhouse_length_m"]["passed"])
         self.assertFalse(checks["deckhouse_width_m"]["passed"])
+
+    def test_swept_tapered_tail_is_measured_at_its_actual_height(self):
+        for level in (5, 24):
+            with self.subTest(level=level):
+                result = score(
+                    self.cases["plane_high"], glider_reference(40, 32, 20, 11, level)
+                )
+                self.assertTrue(result["passed"], result["checks"])
+                for side in ("left", "right"):
+                    checks = result["checks"]
+                    self.assertAlmostEqual(
+                        checks[side + "_tail_semispan_m"]["observed"], 0.040, places=5
+                    )
+                    inner, outer = checks[side + "_tail_chords_m"]["observed"]
+                    self.assertGreater(inner, outer)
+
+    def test_narrow_tail_rejected_with_unchanged_glider_envelope(self):
+        for span, chord, failed in ((40, 13, "chords"), (29, 30, "semispan")):
+            with self.subTest(span=span, chord=chord):
+                shape = glider_reference(span, chord, chord, 0, 20)
+                result = score(self.cases["plane_high"], shape)
+                self.assertFalse(result["passed"])
+                checks = result["checks"]
+                for axis in ("length", "width", "height"):
+                    self.assertTrue(checks[f"overall_{axis}_m"]["passed"])
+                for side in ("left", "right"):
+                    self.assertFalse(checks[f"{side}_tail_{failed}_m"]["passed"])
 
 
 if __name__ == "__main__":

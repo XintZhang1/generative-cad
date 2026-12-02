@@ -17,7 +17,13 @@ from cad_sequence import CATALOG, CONSTRUCT, NAME, ReplayError, canonical, repla
 from deepseek_api import DeepSeek, EFFORT, FAMILY, ProviderError, TransientProviderError
 from design_context import model_context
 from history import DesignError
-from scene_arguments import leaves, normalize_args, remember_vector
+from scene_arguments import (
+    leaves,
+    material_witnesses,
+    normalize_args,
+    remember_vector,
+    solid_prefix,
+)
 from scene_brief import prepare_brief
 from symbolic import ARITY, NeedValues
 
@@ -87,7 +93,7 @@ def constants(doc):
     return result
 
 
-def compile_proposal(doc, proposal):
+def compile_proposal(doc, proposal, *, prefix_has_solid=None):
     authored = canonical(doc, keep_edits=True)
     out = canonical(authored)
     prefix_length = len(out["history"])
@@ -169,7 +175,6 @@ def compile_proposal(doc, proposal):
     prior = out.get("result") or (out["history"][-1]["id"] if out["history"] else None)
     allowed = set().union(*CATALOG.values())
     links = {}
-    carries_prefix = {prior} if prior else set()
     vectors = {}
     zero_by_kind = {
         "length": constant_names["zero"],
@@ -223,9 +228,6 @@ def compile_proposal(doc, proposal):
             event["on"] = on
         out["history"].append(event)
         links[name] = references | ({on} if on else set())
-        # newObject keeps the receiving workplane as its parent but replaces its stack.
-        if references & carries_prefix or (op != "newObject" and on in carries_prefix):
-            carries_prefix.add(name)
         remember_vector(event, types, vectors, zero_by_kind, generated=True)
         known.add(name)
     result = proposal["result"]
@@ -238,16 +240,23 @@ def compile_proposal(doc, proposal):
         if item not in reachable:
             reachable.add(item)
             stack.extend(links.get(item, ()))
-    if not set(links).issubset(reachable) or (prior and result not in carries_prefix):
+    if not set(links).issubset(reachable) or (prior and prior not in reachable):
         raise DesignError(
             "The result must include the active prefix and all generated operations."
         )
+    if prior:
+        if prefix_has_solid is None:
+            prefix_has_solid = solid_prefix(out["history"][:prefix_length], prior)
+        if prefix_has_solid and not material_witnesses(
+            out["history"], prefix_length, prior, result
+        ):
+            raise DesignError("The result must retain material from the active prefix.")
     out["result"] = result
     out["history"] = authored["history"] + out["history"][prefix_length:]
     return out
 
 
-def kernel_job(folder, inspect=False):
+def kernel_job(folder, inspect=False, anchor=None, prefix_length=0):
     import cadquery as cq
     from kernel import write_step
     from local_topology import save
@@ -257,7 +266,11 @@ def kernel_job(folder, inspect=False):
     try:
         excn = replay(doc)
         if inspect:
-            payload = {"status": "prefix", "kernel": excn.kernel_tokens}
+            payload = {
+                "status": "prefix",
+                "kernel": excn.kernel_tokens,
+                "has_solid": excn.volume > 0,
+            }
         else:
             selected = (
                 excn.result.vals()
@@ -282,6 +295,25 @@ def kernel_job(folder, inspect=False):
                 raise DesignError(
                     "The result must contain valid positive-volume solids."
                 )
+            if anchor:
+                from cad_sequence import geometry
+
+                witnesses = material_witnesses(
+                    excn.document["history"], prefix_length, anchor, doc["result"]
+                )
+                for witness in witnesses:
+                    raw, volume = geometry(excn.objects[witness])
+                    if raw is None or volume <= 0:
+                        continue
+                    source = cq.Shape.cast(raw)
+                    if source.isSame(obj) or any(
+                        s.Volume() > 0 for s in source.intersect(obj).Solids()
+                    ):
+                        break
+                else:
+                    raise DesignError(
+                        "No positive-volume material from the active prefix survives in the result."
+                    )
             write_step(excn.shape, folder / "predicted.step")
             restored = cq.importers.importStep(str(folder / "predicted.step")).val()
             if (
@@ -320,11 +352,12 @@ def kernel_job(folder, inspect=False):
     dump(folder / "kernel.json", payload)
 
 
-def isolated_kernel(folder, doc, inspect=False):
+def isolated_kernel(folder, doc, inspect=False, *, anchor=None, prefix_length=0):
     dump(folder / "document.json", doc)
     try:
         p = subprocess.run(
-            [sys.executable, __file__, str(folder), "prefix" if inspect else "build"],
+            [sys.executable, __file__, str(folder), "prefix" if inspect else "build"]
+            + ([anchor, str(prefix_length)] if anchor else []),
             capture_output=True,
             timeout=120,
             env={**os.environ, "CAD_REPLAY_JOURNAL": str(folder)},
@@ -339,22 +372,110 @@ def isolated_kernel(folder, doc, inspect=False):
     return json.loads((folder / "kernel.json").read_bytes())
 
 
-def source_manifest():
-    return {
-        name: sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-        for name in (
+def source_manifest(root=None):
+    """Fingerprint runtime sources, package-version text and the actual preview weights."""
+    from importlib import metadata
+    from sysconfig import get_platform
+
+    root = Path(root) if root is not None else Path(__file__).resolve().parent
+    paths = list(root.glob("*.py"))
+    for package in root.glob("*/__init__.py"):
+        paths.extend(package.parent.rglob("*.py"))
+    paths = [
+        p
+        for p in paths
+        if not p.name.startswith("test_") and "tests" not in p.relative_to(root).parts
+    ]
+    manifest = {
+        p.relative_to(root).as_posix(): sha256(p.read_bytes()).hexdigest()
+        for p in paths
+    }
+    packages = (
+        "cadquery",
+        "cadquery-ocp",
+        "cadquery-ocp-novtk",
+        "slvs",
+        "scipy",
+        "nlopt",
+        "casadi",
+        "multimethod",
+        "numpy",
+        "torch",
+        "Pillow",
+        "requests",
+    )
+    for package in packages:
+        try:
+            version = metadata.version(package)
+        except metadata.PackageNotFoundError:
+            version = "not-installed"
+        manifest[f"runtime/{package}.version"] = sha256(
+            version.encode("utf-8")
+        ).hexdigest()
+    abi = f"{sys.implementation.name} {sys.version} {get_platform()}"
+    manifest["runtime/python-platform"] = sha256(abi.encode("utf-8")).hexdigest()
+    weights = root / "models" / "diffusion.pt"
+    if weights.is_file():
+        with weights.open("rb") as stream:
+            digest = sha256()
+            for block in iter(lambda: stream.read(1024 * 1024), b""):
+                digest.update(block)
+        manifest["models/diffusion.pt"] = digest.hexdigest()
+    else:
+        manifest["models/diffusion.pt:absent"] = sha256(b"absent").hexdigest()
+    stages = {
+        "compile": (
             "scene_generation.py",
             "scene_arguments.py",
             "scene_brief.py",
+            "design_context.py",
             "cad_sequence.py",
             "units.py",
-            "deepseek_api.py",
-            "design_context.py",
             "symbolic.py",
+            "history.py",
+            "kernel.py",
             "local_topology.py",
+            "runtime/python-platform",
+            "runtime/cadquery.version",
+            "runtime/multimethod.version",
+        ),
+        "replay": (
+            "stage/compile",
             "kernel_tokens.py",
-        )
+            "runtime/cadquery-ocp.version",
+            "runtime/cadquery-ocp-novtk.version",
+            "runtime/slvs.version",
+            "runtime/numpy.version",
+            "runtime/scipy.version",
+            "runtime/casadi.version",
+            "runtime/nlopt.version",
+        ),
+        "step": ("stage/replay", "kernel.py"),
+        "preview": (
+            "stage/replay",
+            "sequence_runtime.py",
+            "command_lm.py",
+            "diffusion.py",
+            "rendering.py",
+            "evidence.py",
+            "models/diffusion.pt",
+            "models/diffusion.pt:absent",
+            "runtime/torch.version",
+            "runtime/Pillow.version",
+        ),
+        "evaluation": (
+            "stage/step",
+            "scene_benchmark.py",
+            "scene_trials.py",
+            "scene_replay_audit.py",
+        ),
     }
+    for stage, inputs in stages.items():
+        snapshot = {name: manifest.get(name) for name in inputs}
+        manifest[f"stage/{stage}"] = sha256(
+            json.dumps(snapshot, sort_keys=True).encode()
+        ).hexdigest()
+    return manifest
 
 
 def generate_scene(
@@ -399,6 +520,7 @@ def generate_scene(
     provider = provider or DeepSeek(
         completion_budget=32768 if mode == "teacher" else 12288
     )
+    prefix_has_solid = False
     if source["history"]:
         initial = folder / "prefix"
         initial.mkdir()
@@ -417,6 +539,7 @@ def generate_scene(
             dump(folder / "result.json", report)
             return report
         payload["kernel"] = feedback["kernel"]
+        prefix_has_solid = feedback["has_solid"]
     for i in range(attempts):
         work = folder / f"attempt-{i + 1}"
         work.mkdir()
@@ -445,8 +568,15 @@ def generate_scene(
             break
         dump(work / "proposal.json", proposal)
         try:
-            candidate = compile_proposal(authored, proposal)
-            check = isolated_kernel(work, candidate)
+            candidate = compile_proposal(
+                authored, proposal, prefix_has_solid=prefix_has_solid
+            )
+            check = isolated_kernel(
+                work,
+                candidate,
+                anchor=payload["active"] if prefix_has_solid else None,
+                prefix_length=len(source["history"]),
+            )
         except (ValueError, TypeError, KeyError) as exc:
             check = {"status": "invalid", "diagnostic": str(exc)}
         report["attempts"].append(
@@ -501,4 +631,9 @@ def generate_scene(
 
 
 if __name__ == "__main__":
-    kernel_job(Path(sys.argv[1]), sys.argv[2] == "prefix")
+    kernel_job(
+        Path(sys.argv[1]),
+        sys.argv[2] == "prefix",
+        sys.argv[3] if len(sys.argv) > 3 else None,
+        int(sys.argv[4]) if len(sys.argv) > 4 else 0,
+    )

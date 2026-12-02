@@ -138,6 +138,27 @@ class SceneBriefTests(unittest.TestCase):
         self.assertIsNone(source["bindings"]["overall"])
         self.assertEqual(task, "overall=$overall")
 
+    def test_bulleted_quantities_and_legacy_edited_count_after_range(self):
+        from hashlib import sha256
+
+        doc, task = prepare_brief({"context": "- 6 slots\n- 4 holes"})
+        self.assertEqual(list(doc["bindings"].values()), [6, 4])
+        self.assertEqual(task, "- $count slots\n- $count_2 holes")
+        text = "Drill 3 to 6 holes. Drill 4 slots."
+        old = {
+            "context": text,
+            "bindings": {"count": 6, "count_2": 5},
+            "quantities": {"count": "count", "count_2": "count"},
+            "brief_dimensions": {
+                "context_sha256": sha256(text.encode()).hexdigest(),
+                "symbols": ["count", "count_2"],
+            },
+        }
+        migrated, task = prepare_brief(old)
+        self.assertEqual(migrated["bindings"], old["bindings"])
+        self.assertIn("Drill $count_2 slots", task)
+        self.assertEqual(prepare_brief(migrated)[1], task)
+
     def test_count_words_keep_their_feature_context_and_bare_numbers_stay_unbound(self):
         for text, count in (
             ("放置四个孔", 4),

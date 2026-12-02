@@ -318,6 +318,7 @@ class LocalNextStep:
                 ):
                     continue
                 self._publish_edges(tail, role, complete=True)
+                self.edges[edge] = child
             if alternate:
                 self.replacements[trial_key] = child
             return self._offer(

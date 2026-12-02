@@ -275,6 +275,9 @@ class NativeProtocolTests(TestCase):
         self.assertEqual(first["tokens"], program[0])
         self.assertEqual(first["verification"], "complete_native_suffix")
         self.assertEqual(calls, [1, 5])
+        same_role = client.handle({"op": "next", "role": "ballast"})
+        self.assertEqual(same_role["ticket"], first["ticket"])
+        self.assertEqual(calls, [1, 5])
         client.handle({"op": "choose", "ticket": first["ticket"]})
         for step in program[1:]:
             following = client.handle({"op": "next"})

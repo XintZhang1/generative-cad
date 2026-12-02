@@ -212,6 +212,47 @@ class SymbolRelationTests(unittest.TestCase):
         self.assertEqual(len(expressions(sources, "slot_length")), 2001)
         self.assertEqual(len(expressions(sources, "diameter")), 3001)
 
+    def test_through_bore_can_exit_a_shelf_above_the_lowest_face(self):
+        from train_symbol_relations import event
+        from relation_runtime import observe_source
+
+        d = fixture()
+        d["units"] = "mm"
+        dims = {
+            "span": 30,
+            "height": 8,
+            "offset": 10,
+            "zero": 0,
+            "foot": 4,
+            "depth": 5,
+            "diam": 6,
+        }
+        d.update(bindings=dims, quantities=dict.fromkeys(dims, "length"))
+        ops = [
+            event("xy", "Workplane", None, "XY"),
+            event("outline", "rect", "xy", "$span", "$span"),
+            event("plate", "extrude", "outline", "$height"),
+            event("back", "faces", "plate", "<Z"),
+            event("base_plane", "workplane", "back"),
+            event("side", "center", "base_plane", "$offset", "$zero"),
+            event("foot_outline", "rect", "side", "$foot", "$span"),
+            event("step", "extrude", "foot_outline", "$depth"),
+            event("seat", "faces", "step", ">Z"),
+            {
+                "id": "hole_plane",
+                "op": "workplane",
+                "on": "seat",
+                "kwargs": {"centerOption": "CenterOfMass"},
+            },
+            event("cut", "hole", "hole_plane", "$diam"),
+        ]
+        self.assertEqual(
+            observe_source(d, {"role": "下管座", "history": ops, "feature": "cut"})[
+                "observed"
+            ],
+            "through",
+        )
+
     def test_ordinary_decoder_candidate_uses_the_same_trained_pointer(self):
         class HoleChoice:
             def options(self, execution):

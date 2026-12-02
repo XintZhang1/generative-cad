@@ -127,17 +127,18 @@ def seat(body):
 
 
 def opposite_opening(body, entrance, port):
-    bottom = cq.Workplane(obj=body).faces("<Z").vals()
-    if len(bottom) != 1 or bottom[0].geomType() != "PLANE":
-        return False
     normal = vec(entrance.normalAt())
-    exit_normal = vec(bottom[0].normalAt())
-    if (
-        normal @ exit_normal >= 0
-        or np.linalg.norm(np.cross(normal, exit_normal)) > Precision.Angular_s()
-    ):
-        return False
-    for wire in bottom[0].innerWires():
+    possible = []
+    for face in body.Faces():
+        if face.geomType() != "PLANE":
+            continue
+        exit_normal = vec(face.normalAt())
+        if (
+            normal @ exit_normal < 0
+            and np.linalg.norm(np.cross(normal, exit_normal)) <= Precision.Angular_s()
+        ):
+            possible.extend(face.innerWires())
+    for wire in possible:
         try:
             end = opening(wire)
         except InterfaceError:

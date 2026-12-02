@@ -190,12 +190,11 @@ def supervise(job):
             # A worker may exit cleanly before logging its final case. Resume
             # from confirmed records once and retain a failure for a repeat.
             marker = active.read_text(encoding="ascii") if active.exists() else ""
-            progress = (len(records), marker)
-            if progress == incomplete:
+            if len(records) == incomplete:
                 raise RuntimeError(
                     f"CAD worker twice exited without progress at {marker}."
                 )
-            incomplete = progress
+            incomplete = len(records)
     return [records[row["signature"]] for row in rows]
 
 

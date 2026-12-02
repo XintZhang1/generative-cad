@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from deepseek_api import FAMILY, MODEL
-from naval_program import STAGES
+from naval_program import STAGES, _digest
 
 
 def verify(directory):
@@ -23,6 +23,8 @@ def verify(directory):
     data = (run / "program.json").read_bytes()
     program = json.loads(data)
     inputs = json.loads((run / "local_input.json").read_bytes())
+    if _digest(inputs) != ledger["input_sha256"]:
+        raise ValueError("Drawing inputs differ from the provider run ledger")
     if sha256(data).hexdigest() != ledger["program_sha256"]:
         raise ValueError("Delivered program bytes differ from the ledger")
     assembled = {"schema": program["schema"], "relations": {}, "stages": []}

@@ -1,12 +1,31 @@
 from copy import deepcopy
 from types import SimpleNamespace
 import unittest
+import torch
 
 from history import DesignError
 from stage_planning import create_plan, project
+from symbol_pointer import RelationPointer, collate
 
 
 class StagePlannerTests(unittest.TestCase):
+    def test_excluded_symbol_cannot_change_the_context_of_an_attended_symbol(self):
+        model = RelationPointer(
+            ["PAD", "UNK", "begin", "query", "source", "blind", "through"]
+        ).eval()
+        choices = [(0, -1, -1), (1, 0, -1)]
+
+        def scores(hidden):
+            batch = collate(
+                [(["begin", "query"], [["source"], [hidden]], choices)],
+                model.lookup,
+                "cpu",
+            )
+            with torch.inference_mode():
+                return model(*batch, source_mask=torch.tensor([[True, False]]))
+
+        torch.testing.assert_close(scores("blind"), scores("through"))
+
     def current(self):
         return SimpleNamespace(
             document={

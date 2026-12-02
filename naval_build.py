@@ -452,6 +452,10 @@ def build(source, run, out, views=True):
     dump(out / "source.json", {**hull.metadata, "cuts": hull.cut_evidence})
     for file in ("program.json", "local_input.json", "result.json"):
         shutil.copyfile(run / file, out / file)
+    if any((run / row["directory"]).is_dir() for row in proof["attempts"]):
+        from verify_provider_run import verify
+
+        dump(out / "ai-provenance.json", verify(run))
     design = design_for_views("KCS 集装箱船 · 首肩部分段", rows)
     dump(out / "view-design.json", design)
     if views:

@@ -458,7 +458,14 @@ def predict(
             working, document={**working.document, "process_stage": stage}
         )
 
-    if stage and working.document.get("relation_request"):
+    pending_relation = working.document.get("relation_request")
+    completed_before_relation = bool(
+        stage
+        and pending_relation
+        and not pending_symbols
+        and stage_observation(stage, working)["complete"]
+    )
+    if stage and pending_relation and not completed_before_relation:
         from relation_runtime import RelationResolver, request_slots
 
         draft = working.document
@@ -585,17 +592,15 @@ def predict(
     working, selected, first, trace, stop = checked_rollout(
         service, working, mode, horizon, stage=stage
     )
-    if (
-        stop in ("finish", "horizon", "safety_limit", "stage_complete")
-        and working.shape is not None
-    ):
-        write_step(working.shape, directory / "predicted.step")
-        from local_topology import save
+    if working.shape is not None and not completed_before_relation:
+        if stop in ("finish", "horizon", "safety_limit", "stage_complete"):
+            write_step(working.shape, directory / "predicted.step")
+            from local_topology import save
 
-        save(working.shape, directory / "predicted.gcad", working.document)
-        preview(working.shape, directory / "predicted.png")
-    elif working.shape is not None:
-        preview(working.shape, directory / "current.png")
+            save(working.shape, directory / "predicted.gcad", working.document)
+            preview(working.shape, directory / "predicted.png")
+        else:
+            preview(working.shape, directory / "current.png")
     result = {
         "version": service.evidence.version,
         "kernel_state": initial_kernel_state,

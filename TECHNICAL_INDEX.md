@@ -44,3 +44,12 @@ CLI 与工作台默认自动停止。指定 `--horizon 8` 表示最多采用八�
 关系模型使用带因果遮罩的自注意力编码操作前缀、任务和内核状态，再对候选符号表计算注意力。两个操作数指针与运算分类头共同选择关系表达式。阶段计划提供相关的基准角色和运算提示，几何和量纲检查决定关系能否采用。当前训练过的局部接口覆盖孔径、半径和槽长。工艺条件在推理时接入，模型权重沿用已有训练结果。[符号注意力网络](symbol_pointer.py) · [候选关系的验证与应用](relation_runtime.py)
 
 自行车转接板的实跑生成了 `slot_width = double(tube_radius)` 和 `slot_length = sum(slot_width, tube_stroke)`。在本地只修改基准孔半径，两项尺寸随关系重新求值，OCCT 两次回放均得到有效实体。船舶工程语法的表达式由 DeepSeek 直接生成，另有三处阶段内截点的独立单步实测。[自行车阶段输入](out/ship-engineering/symbolic-stage-plan/verified/stage-plan.json) · [重绑及几何验证](out/ship-engineering/symbolic-stage-plan/verified/relation-proof.json) · [KCS 前缀评测](out/ship-engineering/prefix-completion/result.json) · [公开论文对照](RESEARCH_POSITION.md)
+
+## CAE 与建模历史的后续研究想法
+
+2026 年 12 月 2 日记录。当前交付范围为 CAD 建模序列补全。后续可研究两个方向。
+
+- 在候选序列评分中加入面向目标物理问题的仿真可信度。同一成品若有多种建模方式，可比较特征简化、接触表示和载荷传递路径对分析结果的影响。评价时应分别记录网格收敛或参考解误差，以及与实验测量的吻合程度。
+- 研究由建模历史原生驱动 CAE。把材料域、接触面、载荷和边界条件绑定到可追踪的特征或区域，让改参及拓扑变化后的分析保留来源和引用关系。载荷、工况与实测依据需由工程任务提供。
+
+此条为研究备忘。本轮指标与实例均来自 CAD 执行、几何及交换文件检查。

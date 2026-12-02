@@ -109,7 +109,7 @@ class RelationPointer(nn.Module):
             [nn.Linear(width, len(OPS) * width) for _ in range(2)]
         )
 
-    def forward(self, seq, bank, choices, valid):
+    def forward(self, seq, bank, choices, valid, *, source_mask=None):
         device = seq.device
         # Keep the operation and request token at the end even for a long operator brief.
         length = min(seq.size(1), self.position.num_embeddings)
@@ -131,7 +131,12 @@ class RelationPointer(nn.Module):
         )
         scale = math.sqrt(q.size(-1))
         logits = torch.einsum("bd,bnd->bn", self.query(q), keys) / scale
-        weights = logits.masked_fill(~present.any(2), -1e4).softmax(-1) * present.any(2)
+        visible = present.any(2)
+        if source_mask is not None:
+            if source_mask.shape != visible.shape or source_mask.dtype != torch.bool:
+                raise ValueError("The phase attention mask must match the symbol bank.")
+            visible = visible & source_mask
+        weights = logits.masked_fill(~visible, -1e4).softmax(-1) * visible
         q = self.norm(q + torch.einsum("bn,bnd->bd", weights, keys))
         rows = torch.arange(len(seq), device=device)[:, None]
         op, first, second = choices.unbind(-1)

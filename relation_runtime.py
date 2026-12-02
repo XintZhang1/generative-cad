@@ -508,17 +508,22 @@ def infer(doc, kernel, sources, model, semantic=None):
         raise DesignError(
             "The process stage references an unavailable relation role or operator."
         )
-    cue = " ".join([*sorted(roles), *sorted(operators)]) if active else ""
     seq, bank = inputs(
         prefix_tokens(doc),
-        " ".join(filter(None, (cue, brief))),
+        brief,
         measure,
         sources,
         kernel,
     )
     choices = expressions(sources, measure)
     with torch.inference_mode():
-        logits = model(*collate([(seq, bank, choices)], model.lookup, "cpu"))[0]
+        batch = collate([(seq, bank, choices)], model.lookup, "cpu")
+        options = {}
+        if roles:
+            options["source_mask"] = torch.tensor(
+                [[s["role"] in roles for s in sources]], dtype=torch.bool
+            )
+        logits = model(*batch, **options)[0]
         probabilities = logits.softmax(0).tolist()
     eligible = [
         i
@@ -543,6 +548,8 @@ def infer(doc, kernel, sources, model, semantic=None):
         },
         "raw_probability": probabilities[best],
         "stage_focus_used": active,
+        "stage_attention_roles": sorted(roles),
+        "suggested_operators": sorted(operators),
         "candidate_count": len(choices),
         "stage_candidate_count": len(eligible),
         "used_raw_choice": supported,

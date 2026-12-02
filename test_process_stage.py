@@ -99,6 +99,50 @@ class ProcessContract(unittest.TestCase):
         self.assertFalse(waiting["prefix_replayed"])
         self.assertTrue(waiting["unbound"])
 
+    def test_completed_stage_leaves_in_scope_drafted_relation_untouched(self):
+        from evidence import ROOT
+        from relation_runtime import pending_request
+
+        original = json.loads(
+            (ROOT / "examples/symbol_relations_m.json").read_text(encoding="utf8")
+        )
+        doc = pending_request(original, ["slot_length", "slot_width"])
+        stage = {**STAGE, "allowed_ops": ["workplane", "slot2D", "cutThruAll"]}
+        self.assertEqual(stage["exit"]["active_op"], doc["history"][-1]["op"])
+        self.assertTrue(
+            all(
+                e["op"] in stage["allowed_ops"]
+                for e in doc["relation_request"]["events"]
+            )
+        )
+
+        class NoCalls:
+            def generate(self, *args, **kwargs):
+                raise AssertionError("The completed stage requested a provider.")
+
+        # An absent model directory would make a local policy or relation pointer load fail.
+        service = SequenceService(
+            provider=NoCalls(),
+            evidence=Evidence(
+                state_dir=self.temp.name,
+                version="unversioned",
+                model_dir=Path(self.temp.name) / "empty",
+            ),
+        )
+        report = predict(doc, self.temp.name, "assist", service=service, stage=stage)
+        self.assertEqual(
+            (report["stop_reason"], report["executed_actions"]), ("stage_complete", 0)
+        )
+        self.assertEqual((report["recommendations"], report["rollout"]), ([], []))
+        directory = Path(report["directory"])
+        saved = json.loads((directory / "simplified.json").read_text(encoding="utf8"))
+        for field in ("history", "relations", "bindings", "relation_request"):
+            self.assertEqual(saved[field], doc[field])
+        self.assertIsNone(service.policy)
+        self.assertFalse((directory / "stage-relations.json").exists())
+        self.assertEqual(list(directory.glob("predicted.*")), [])
+        self.assertTrue((directory / "current.step").is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

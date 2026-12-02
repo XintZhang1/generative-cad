@@ -45,6 +45,24 @@ class SymbolicCAD(unittest.TestCase):
         self.assertIsNone(f.final_state)
         self.assertEqual(a.candidates[0][0]["operation"]["radius"], "$Rhub")
 
+    def test_projection_reuse_tracks_shape_and_camera(self):
+        import numpy as np
+
+        a = self.engine.analyze(self.source)
+        f = self.engine.forecast(a)
+        first, _ = self.engine.frames(a, f, size=72, steps=1)
+        snapshot = self.engine.last_projection
+        again, _ = self.engine.frames(a, f, size=72, steps=1)
+        self.assertIs(self.engine.last_projection, snapshot)
+        np.testing.assert_array_equal(first["current"], again["current"])
+        self.engine.frames(a, f, size=72, azimuth=20, steps=1)
+        self.assertIsNot(self.engine.last_projection, snapshot)
+        changed = deepcopy(self.source)
+        changed["bindings"]["T"] *= 1.5
+        b = self.engine.analyze(changed)
+        image, _ = self.engine.frames(b, self.engine.forecast(b), size=72, steps=1)
+        self.assertFalse(np.array_equal(image["current"], first["current"]))
+
     def test_dependency_cycle_and_multiple_unknowns(self):
         d = as_document(self.source)
         d["relations"] = {"A": {"kind": "midpoint", "args": ["B", "C"]}}

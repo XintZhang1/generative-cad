@@ -114,6 +114,71 @@ class SequenceTests(unittest.TestCase):
                     target = getattr(getattr(cq, cls), op)
                 self.assertTrue(callable(target), (cls, op))
 
+    def test_dirty_recheck_keeps_failure_and_records_recoverable_error(self):
+        from maintenance import reconcile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            root = home / "repo"
+            root.mkdir()
+
+            def git(*args):
+                return subprocess.check_output(
+                    [
+                        "git",
+                        "-C",
+                        str(root),
+                        "-c",
+                        "user.name=CAD",
+                        "-c",
+                        "user.email=cad@example.invalid",
+                        *args,
+                    ],
+                    text=True,
+                ).strip()
+
+            git("init", "-q")
+            git("commit", "-q", "--allow-empty", "-m", "before")
+            old = git("rev-parse", "HEAD")
+            opts = {
+                "state_dir": home / "state",
+                "model_dir": home / "custom-models",
+                "device": "cpu",
+            }
+            before = Evidence(root, version=old, **opts)
+            doc = {
+                "dialect": DIALECT,
+                "history": [{"id": "p", "op": "Vertex.makeVertex"}],
+                "reference": {"vertex_m": [0, 0, 0]},
+            }
+            key = before.record(
+                doc,
+                ReplayError("unsupported_command", 0, "Vertex.makeVertex", "missing"),
+            )
+            git("commit", "-q", "--allow-empty", "-m", "after")
+            head = git("rev-parse", "HEAD")
+            after = Evidence(root, version=head, **opts)
+            tree = after.home / "baselines" / after.runtime / old
+            tree.parent.mkdir(parents=True)
+            git("worktree", "add", "-q", "--detach", str(tree), old)
+            (tree / "edited.py").write_text("value = 1", encoding="utf8")
+            reconcile(after)
+            with after.connection() as c:
+                self.assertEqual(
+                    c.execute(
+                        "SELECT outcome FROM rechecks WHERE id=? AND revision=?",
+                        (key, head),
+                    ).fetchone()[0],
+                    "needs_attention",
+                )
+                self.assertEqual(
+                    c.execute(
+                        "SELECT count(*) FROM lessons WHERE rule='version-recheck'"
+                    ).fetchone()[0],
+                    1,
+                )
+            self.assertEqual(before.factors(), after.factors())
+
     def test_frozen_holdout_requires_every_reference(self):
         from hashlib import sha256
         from quality_gate import check_holdout

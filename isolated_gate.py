@@ -11,6 +11,18 @@ import tarfile
 import tempfile
 
 
+MODEL_FILES = (
+    "sequence.pt",
+    "sequence_templates.json",
+    "commands.pt",
+    "public_commands.pt",
+    "diffusion.pt",
+    "public_ranking.json",
+    "vocabulary.json",
+    "public_vocabulary.json",
+)
+
+
 def clean_env():
     keys = {
         "SYSTEMROOT",
@@ -78,7 +90,7 @@ def verified_factory_change(tree, base, head):
     return old == new and a < b and b - a <= safe
 
 
-def container_gate(root, base, head, case, corpus, output):
+def container_gate(root, base, head, case, corpus, output, *, models):
     docker = shutil.which("docker")
     if not docker:
         return None
@@ -111,11 +123,16 @@ def container_gate(root, base, head, case, corpus, output):
             shutil.copyfile(root / name, trusted / name)
         (trusted / "quality").mkdir()
         shutil.copyfile(root / "quality/holdout.json", trusted / "quality/holdout.json")
+        model_inputs = folder / "models"
+        model_inputs.mkdir()
+        for name in MODEL_FILES:
+            if (models / name).is_file():
+                shutil.copyfile(models / name, model_inputs / name)
         mounts = [
             (folder / "base", "/base"),
             (folder / "head", "/head"),
             (trusted, "/harness"),
-            (root / "models", "/models"),
+            (model_inputs, "/models"),
             (case, "/input/case.json"),
             (corpus, "/input/cases.jsonl"),
         ]

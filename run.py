@@ -25,7 +25,7 @@ from symbolic import (
     LABEL,
 )
 from prepare import ROOT, write_json
-from rendering import conditions, fit_camera, save_rgb, studio_rgb, triangles
+from rendering import conditions, fit_camera, geometry_digest, save_rgb, studio_rgb, triangles
 
 
 EXAMPLE = ROOT / "examples" / "mounting_plate.json"
@@ -82,6 +82,7 @@ class Engine:
 
         self.evidence = evidence or Evidence(model_dir=model_dir, device=device or "auto")
         self.evidence.wake()
+        self.last_projection = None
         self.model_dir, self.public_policy = model_dir, None
         self.device = torch.device(device) if device else device_for_run()
         self.policy = load_lm(model_dir, self.device)
@@ -194,9 +195,16 @@ class Engine:
         start = perf_counter()
         states = [s for s in (analysis.state, forecast.next_state, forecast.final_state) if s is not None]
         unique_states = {id(s): s for s in states}
-        meshes = {key: triangles(state.shape) for key, state in unique_states.items()}
-        camera = fit_camera(list(meshes.values()), azimuth)
-        buffers = {key: conditions(mesh, camera, size) for key, mesh in meshes.items()}
+        view = (size, azimuth, tuple(geometry_digest(s.geometry) for s in unique_states.values()))
+        previous = self.last_projection
+        if previous is not None and previous[0] == view:
+            projected = previous[1]
+        else:
+            meshes = [triangles(s.shape) for s in unique_states.values()]
+            camera = fit_camera(meshes, azimuth)
+            projected = tuple(conditions(mesh, camera, size) for mesh in meshes)
+            self.last_projection = (view, projected)
+        buffers = dict(zip(unique_states, projected))
         exact = {"current": studio_rgb(buffers[id(analysis.state)])}
         if forecast.next_state:
             exact["next"] = studio_rgb(buffers[id(forecast.next_state)])

@@ -11,6 +11,7 @@ import time
 from importlib import metadata
 
 from cad_sequence import context
+from isolated_gate import MODEL_FILES
 
 
 ROOT = Path(__file__).resolve().parent
@@ -53,17 +54,9 @@ def runtime_config(model_dir, device):
 
     versions = {name: metadata.version(name) for name in ("slvs", "cadquery", "torch")}
     artifacts = {}
-    for file in sorted(Path(model_dir).glob("*")):
-        if file.name in (
-            "sequence.pt",
-            "sequence_templates.json",
-            "commands.pt",
-            "public_commands.pt",
-            "diffusion.pt",
-            "public_ranking.json",
-            "vocabulary.json",
-            "public_vocabulary.json",
-        ):
+    for name in MODEL_FILES:
+        file = Path(model_dir) / name
+        if file.is_file():
             stat = file.stat()
             artifacts[file.name] = artifact_hash(file, stat.st_size, stat.st_mtime_ns)
     return {
@@ -81,13 +74,18 @@ def runtime_config(model_dir, device):
 
 class Evidence:
     def __init__(
-        self, root=ROOT, state_dir=None, version=None, model_dir=None, device="auto"
+        self, root=ROOT, state_dir=None, version=None, model_dir=None, device=None
     ):
         self.root = Path(root)
-        config = runtime_config(
-            model_dir or os.environ.get("CAD_MODEL_DIR") or self.root / "models",
-            str(device),
+        self.model_dir = Path(
+            model_dir or os.environ.get("CAD_MODEL_DIR") or self.root / "models"
+        ).resolve()
+        self.device = str(
+            device
+            if device is not None
+            else os.environ.get("CAD_EVIDENCE_DEVICE", "auto")
         )
+        config = runtime_config(self.model_dir, self.device)
         encoded = json.dumps(config, sort_keys=True)
         self.runtime = sha256(encoded.encode()).hexdigest()
         self.home = Path(
@@ -240,7 +238,10 @@ class Evidence:
             return
         with self.connection() as c:
             queued = c.execute(
-                "SELECT 1 FROM jobs WHERE status='queued' OR (status='retry' AND attempts<3) LIMIT 1"
+                """SELECT 1 FROM jobs JOIN case_runtime r USING(id) WHERE r.runtime=?
+                   AND status IN ('queued','retry','draft','reviewing','testing','changes_requested')
+                   AND attempts<3 LIMIT 1""",
+                (self.runtime,),
             ).fetchone()
             recheck = c.execute(
                 """SELECT 1 FROM cases c JOIN case_runtime r USING(id) JOIN observations o USING(id)
@@ -263,5 +264,10 @@ class Evidence:
                 stdout=log,
                 stderr=log,
                 creationflags=flags,
-                env={**os.environ, "CAD_STATE_DIR": str(self.home)},
+                env={
+                    **os.environ,
+                    "CAD_STATE_DIR": str(self.home.resolve()),
+                    "CAD_MODEL_DIR": str(self.model_dir),
+                    "CAD_EVIDENCE_DEVICE": self.device,
+                },
             )

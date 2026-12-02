@@ -75,6 +75,16 @@ class TopologyTests(unittest.TestCase):
         self.assertEqual(
             len(cq.Shape.cast(result.shape).Faces()), len(expected.Faces())
         )
+        branched = parse_program(
+            "import cadquery as cq\ns=cq.Sketch().rect(30,20).vertices()\nrounded=s.fillet(2)\nbevel=s.chamfer(2)\nresult=rounded"
+        )
+        self.assertAlmostEqual(
+            cq.Shape.cast(replay(branched).shape).Area(), expected.Volume() / 4
+        )
+        chamfer_id = branched["history"][-1]["id"]
+        self.assertAlmostEqual(
+            cq.Shape.cast(replay({**branched, "result": chamfer_id}).shape).Area(), 592
+        )
         wire = cq.Workplane().rect(2, 2).val().wrapped
         self.assertFalse(solid_equal(wire, wire))
 

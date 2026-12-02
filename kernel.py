@@ -232,7 +232,7 @@ def simplify(events, *, require_effect=False):
     proposed = group_holes(flat)
     original = replay_events(events, require_effect=require_effect)
     rebuilt = replay(proposed, require_effect=require_effect)
-    proof = difference(original.shape, rebuilt.shape)
+    proof = difference(original.geometry, rebuilt.geometry)
     if not proof["equivalent"]:
         raise DesignError(f"History rewrite failed the OCCT comparison: {proof}")
     return proposed, rebuilt, proof

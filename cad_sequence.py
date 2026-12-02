@@ -206,6 +206,44 @@ def geometry(obj):
     return shape.wrapped, sum(s.Volume() for s in shape.Solids())
 
 
+def copy_branch(root):
+    import cadquery as cq
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+
+    pending, visited, shapes = [root], set(), []
+    while pending:
+        value = pending.pop()
+        if id(value) in visited:
+            continue
+        visited.add(id(value))
+        if isinstance(value, cq.Shape):
+            shapes.append(value)
+        elif isinstance(value, dict):
+            pending.extend(value.keys())
+            pending.extend(value.values())
+        elif isinstance(value, (list, tuple, set, frozenset)):
+            pending.extend(value)
+        elif type(value).__module__.startswith("cadquery.") and hasattr(
+            value, "__dict__"
+        ):
+            pending.extend(vars(value).values())
+
+    if not shapes:
+        return deepcopy(root)
+    assembly = cq.Compound.makeCompound(shapes)
+    mapping = BRepBuilderAPI_Copy(assembly.wrapped, False, False)
+    memo = {}
+    for original in shapes:
+        native = original.wrapped
+        detached = type(original)(
+            mapping.ModifiedShape(native).Oriented(native.Orientation())
+        )
+        detached.forConstruction = original.forConstruction
+        detached.label = original.label
+        memo[id(original)] = detached
+    return deepcopy(root, memo)
+
+
 def _execute(document, positions=None, trigger=None):
     import cadquery as cq
     from collections import Counter
@@ -230,7 +268,7 @@ def _execute(document, positions=None, trigger=None):
         obj = objects[name]
         uses[name] -= 1
         if uses[name] > 0 and isinstance(obj, (cq.Sketch, cq.Workplane)):
-            return deepcopy(obj)
+            return copy_branch(obj)
         return obj
 
     for i, step in enumerate(document["history"]):

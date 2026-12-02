@@ -214,9 +214,9 @@ def process(db, job):
         return
     if not PUBLIC.exists():
         raise RuntimeError("The pinned regression corpus is missing.")
-    original = db.home / "baselines" / base
+    original = db.home / "baselines" / db.runtime / base
     if not original.exists():
-        original.parent.mkdir(exist_ok=True)
+        original.parent.mkdir(parents=True, exist_ok=True)
         git("worktree", "add", "--detach", str(original), base, root=db.root)
     status(db, job, "testing", head=head)
     if not json.loads(case["document"]).get("reference"):
@@ -254,7 +254,7 @@ def process(db, job):
         observations = [witness(tree, reproducer) for tree in (original, work)]
     else:
         observations = container_gate(
-            db.root, base, head, reproducer, PUBLIC, run / head
+            db.root, base, head, reproducer, PUBLIC, run / head, models=db.model_dir
         )
         if observations is None:
             status(
@@ -289,7 +289,7 @@ def process(db, job):
         )
         return
     if verified_factory_change(work, base, head):
-        env = {**clean_env(), "CAD_MODEL_DIR": str(db.root / "models")}
+        env = {**clean_env(), "CAD_MODEL_DIR": str(db.model_dir)}
         tests = subprocess.run(
             [sys.executable, "-m", "unittest", "discover"],
             cwd=work,
@@ -301,9 +301,7 @@ def process(db, job):
             return
         from legacy_gate import compare as legacy_compare
 
-        legacy = legacy_compare(
-            original, work, db.root / "models", run / head / "legacy"
-        )
+        legacy = legacy_compare(original, work, db.model_dir, run / head / "legacy")
         if not legacy["passed"]:
             status(
                 db,
@@ -341,7 +339,7 @@ def process(db, job):
         )
 
 
-def reconcile(db):
+def reconcile(db, *, retry_errors=False):
     from replay_witness import witness
 
     if not re.fullmatch("[0-9a-f]{40,64}", db.version):
@@ -351,13 +349,14 @@ def reconcile(db):
         rows = c.execute(
             """SELECT c.* FROM cases c JOIN case_runtime r USING(id)
             WHERE r.runtime=? AND json_valid(c.document) AND json_type(c.document,'$.reference')='object'
-            AND NOT EXISTS(SELECT 1 FROM rechecks k WHERE k.id=c.id AND k.revision=?)""",
-            (db.runtime, db.version),
+            AND NOT EXISTS(SELECT 1 FROM rechecks k WHERE k.id=c.id AND k.revision=?
+                AND (k.outcome!='needs_attention' OR ?=0))""",
+            (db.runtime, db.version, retry_errors),
         ).fetchall()
 
     def checkout(revision):
-        target = db.home / "baselines" / revision
-        target.parent.mkdir(exist_ok=True)
+        target = db.home / "baselines" / db.runtime / revision
+        target.parent.mkdir(parents=True, exist_ok=True)
         if not target.exists():
             git("worktree", "add", "--detach", str(target), revision, root=db.root)
         if git("rev-parse", "HEAD", root=target) != revision or git(
@@ -368,9 +367,8 @@ def reconcile(db):
             )
         return target
 
-    for row in rows:
+    def examine(row):
         observation = active.get(row["id"])
-        outcome = "unrelated"
         if (
             observation
             and observation["outcome"] == "failed"
@@ -399,18 +397,40 @@ def reconcile(db):
                 and isinstance(history[idx], dict)
             ):
                 expected = history[idx].get("op")
-            outcome = (
+            return (
                 "fixed"
                 if expected
                 and before == {"status": row["kind"], "step": idx, "op": expected}
                 and after == {"status": "oracle_pass"}
                 else "unconfirmed"
             )
+        return "unrelated"
+
+    for row in rows:
+        detail = None
+        try:
+            outcome = examine(row)
+        except (
+            OSError,
+            ValueError,
+            RuntimeError,
+            KeyError,
+            TypeError,
+            IndexError,
+            subprocess.SubprocessError,
+        ) as exc:
+            outcome = "needs_attention"
+            detail = str(exc)
         with db.connection() as c:
             c.execute(
-                "INSERT OR IGNORE INTO rechecks VALUES(?,?,?)",
+                "INSERT OR REPLACE INTO rechecks VALUES(?,?,?)",
                 (row["id"], db.version, outcome),
             )
+            if detail:
+                c.execute(
+                    "INSERT OR REPLACE INTO lessons VALUES(?,?,?,?)",
+                    (row["id"], db.version, "version-recheck", detail[:1200]),
+                )
             if outcome == "fixed":
                 c.execute(
                     "INSERT OR IGNORE INTO observations(id,revision,outcome) VALUES(?,?,'fixed')",
@@ -419,27 +439,28 @@ def reconcile(db):
 
 
 def drain(db):
-    with lease(db.home / "worker.lock") as owner:
+    with lease(db.home / ("worker-" + db.runtime + ".lock")) as owner:
         if not owner:
             return
         reconcile(db)
         while True:
             with db.connection() as c:
                 job = c.execute(
-                    """SELECT * FROM jobs WHERE status IN
+                    """SELECT jobs.* FROM jobs JOIN case_runtime r USING(id) WHERE r.runtime=? AND status IN
                    ('queued','retry','draft','reviewing','testing','changes_requested')
                    AND attempts < 3 AND (attempts=0 OR updated < ?) ORDER BY updated LIMIT 1""",
-                    (time.time() - 45,),
+                    (db.runtime, time.time() - 45),
                 ).fetchone()
                 if job:
                     c.execute(
                         "UPDATE jobs SET attempts=attempts+1,updated=? WHERE id=? AND base=?",
                         (time.time(), job["id"], job["base"]),
                     )
-                pending = c.execute("""SELECT count(*) FROM jobs WHERE status IN
-                    ('queued','retry','draft','reviewing','testing','changes_requested') AND attempts<3""").fetchone()[
-                    0
-                ]
+                pending = c.execute(
+                    """SELECT count(*) FROM jobs JOIN case_runtime r USING(id) WHERE r.runtime=? AND status IN
+                    ('queued','retry','draft','reviewing','testing','changes_requested') AND attempts<3""",
+                    (db.runtime,),
+                ).fetchone()[0]
             if not job:
                 if pending:
                     time.sleep(12)
@@ -472,9 +493,9 @@ if __name__ == "__main__":
     if a.action == "drain":
         drain(db)
     elif a.action == "reconcile":
-        with lease(db.home / "worker.lock") as owner:
+        with lease(db.home / ("worker-" + db.runtime + ".lock")) as owner:
             if owner:
-                reconcile(db)
+                reconcile(db, retry_errors=True)
     elif a.action == "lint":
         result = scan(ROOT)
         print("\n".join(result) or "Experience checklist passed.")

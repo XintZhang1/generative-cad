@@ -38,6 +38,8 @@ python quality_gate.py measure --out holdout.json --workers 4
 
 多步推演保留已验证预测和可选分支。若排名更高的操作实测失败，后面只剩结束指令，系统可以恢复上一个预测分支并尝试兄弟候选。用户已确认的历史保留，待绑定的尺寸会暂停推演。结果记录实际拒绝的操作和回退深度，已成功试算的 B-rep 直接传给下一步。
 
+完成 `state_training.py collect` 后，运行 `python recommendation_audit.py --out out/recommendation_audit.json` 可对照训练集中的命令频率、历史模型和状态模型，并按零件重采样。另用同一钻孔任务的两种明确意图验收改参后的孔位。当前测试结果与真实用户评测设计见[推荐器评价](ARCHITECTURE.md#推荐器评价与数据偏好)和[离线数据](quality/recommendation_audit.json)。
+
 本地 SQLite 保存失败历史、指令位置、运行版本和候选状态，后台进程为新故障创建独立 Git 分支和工作树。DeepSeek max 提出根因、数学不变量和源码修改。Codex CLI 对不可变父子提交的差异给出结构化审查。录入独立几何参考后，原版本须复现失败、候选须符合参考，再通过单元测试及同机成对的留出集回归。已获准候选以普通快进推送到指定仓库的 main，基线前移会要求重新验证。运行旧版本、子版本和旁支时，推荐权重取相应祖先的最近故障证据。
 
 ~~~powershell

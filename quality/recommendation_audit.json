@@ -1,0 +1,161 @@
+{
+  "protocol": "Predict the next author operation over the whole decoder vocabulary. Engine-valid alternatives and user preferences require separate evaluation.",
+  "corpus_sha256": "d20484c11ccb462d49aad58ffbbbd30e667ddb2d43ce9873eb223b9e4fede12e",
+  "prefix_file_sha256": "98687bafd065cf82bb1c8ec3a45ab5991f2770a268875a59fdd2f6dfd02d8c3a",
+  "weights_sha256": {
+    "sequence.pt": "4d01fc50f1ee12e008a7cad7d404303a40bba2078f5784475c0e97f505bb7263",
+    "kernel_state.pt": "82041ac701efa90b037dce932d6d9b6a437168a96aaae8f4423fca5a8f98b9ec"
+  },
+  "training_parts": 501,
+  "training_transition_count": 10811,
+  "training_top_operations": [
+    [
+      "faces",
+      1167
+    ],
+    [
+      "workplane",
+      1113
+    ],
+    [
+      "extrude",
+      856
+    ],
+    [
+      "lineTo",
+      705
+    ],
+    [
+      "rect",
+      595
+    ]
+  ],
+  "test_parts": 1,
+  "test_prefixes": 359,
+  "excluded_prefixes": {
+    "operation_failed": 1
+  },
+  "test_observed_operation_count": 39,
+  "test_support_by_op": {
+    "faces": 39,
+    "rect": 24,
+    "extrude": 24,
+    "workplane": 23,
+    "Workplane": 22,
+    "center": 22,
+    "FINISH": 20,
+    "lineTo": 19,
+    "edges": 19,
+    "chamfer": 16,
+    "circle": 15,
+    "cutBlind": 14,
+    "cut": 10,
+    "union": 9,
+    "box": 9,
+    "hole": 8,
+    "moveTo": 7,
+    "translate": 7,
+    "close": 6,
+    "pushPoints": 6,
+    "rarray": 6,
+    "polyline": 5,
+    "fillet": 5,
+    "shell": 4,
+    "first": 3,
+    "threePointArc": 2,
+    "polarArray": 2,
+    "revolve": 2,
+    "transformed": 1,
+    "polygon": 1,
+    "cutThruAll": 1,
+    "cylinder": 1,
+    "cboreHole": 1,
+    "wire": 1,
+    "cskHole": 1,
+    "radiusArc": 1,
+    "rotate": 1,
+    "workplaneFromTagged": 1,
+    "tag": 1
+  },
+  "scores": {
+    "global_frequency": {
+      "top1": 39,
+      "top3": 86,
+      "macro_top1_recall_observed_ops": 0.02564102564102564
+    },
+    "previous_op_frequency": {
+      "top1": 163,
+      "top3": 271,
+      "macro_top1_recall_observed_ops": 0.24098629518890036
+    },
+    "history": {
+      "top1": 158,
+      "top3": 274,
+      "macro_top1_recall_observed_ops": 0.2255838426406988
+    },
+    "full": {
+      "top1": 158,
+      "top3": 270,
+      "macro_top1_recall_observed_ops": 0.2558931831727114
+    }
+  },
+  "support_intent": {
+    "fixture": "examples/selection_intent_m.json",
+    "routes": "Two written routes scored against independent geometric assertions.",
+    "results": {
+      "global_highest": {
+        "edits": [
+          {
+            "right_height_m": 0.019996,
+            "valid_brep": true,
+            "intent_pass": {
+              "keep_left": true,
+              "follow_highest": true
+            }
+          },
+          {
+            "right_height_m": 0.020004,
+            "valid_brep": true,
+            "intent_pass": {
+              "keep_left": false,
+              "follow_highest": true
+            }
+          }
+        ],
+        "all_edits_pass": {
+          "keep_left": false,
+          "follow_highest": true
+        }
+      },
+      "source_scoped": {
+        "edits": [
+          {
+            "right_height_m": 0.019996,
+            "valid_brep": true,
+            "intent_pass": {
+              "keep_left": true,
+              "follow_highest": true
+            }
+          },
+          {
+            "right_height_m": 0.020004,
+            "valid_brep": true,
+            "intent_pass": {
+              "keep_left": true,
+              "follow_highest": false
+            }
+          }
+        ],
+        "all_edits_pass": {
+          "keep_left": true,
+          "follow_highest": false
+        }
+      }
+    }
+  },
+  "paired_95pct_interval_top3_full_minus_history": [
+    -0.011142061281337047,
+    -0.011142061281337047
+  ],
+  "resampling": "4000 paired bootstrap draws by held-out part signature, seed 731. Generator-template independence was not tested."
+}

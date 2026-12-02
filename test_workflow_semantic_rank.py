@@ -167,7 +167,6 @@ class SemanticsTests(unittest.TestCase):
         for mutate in (
             lambda t: t["local_order"].pop(),
             lambda t: t["candidates"][1].update(id=t["candidates"][0]["id"]),
-            lambda t: t["candidates"][0]["kernel"].update(scope=""),
             lambda t: t["candidates"][0]["kernel"].update(status="looks_solid"),
         ):
             task = case("A")
@@ -177,6 +176,64 @@ class SemanticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             rank_cases([case("A"), case("A")], judge)
         self.assertFalse(judge.calls)
+
+    def test_empty_or_hidden_observations_are_unknown_while_zero_and_false_survive(
+        self,
+    ):
+        passed = {"status": "pass", "scope": "shape probe"}
+        empty = (
+            None,
+            {},
+            passed,
+            {**passed, "observations": None},
+            {
+                **passed,
+                "observations": {"probes": [{}, [], {"Gold": "unseen"}, None, "  "]},
+            },
+            {**passed, "observations": [float("nan"), float("inf")]},
+            {"status": "pass", "scope": "", "observations": {"gap": 0}},
+        )
+        proposals = [{"id": "missing", "action": ["OP.align"]}]
+        for i, kernel in enumerate(empty):
+            proposals.append({"id": str(i), "action": ["OP.align"], "kernel": kernel})
+        rejected_ids = [p["id"] for p in proposals]
+        for key, value in (("zero", 0), ("false", False)):
+            proposals.append(
+                {
+                    "id": key,
+                    "action": ["OP.align", key],
+                    "kernel": {**passed, "observations": {"reading": value}},
+                }
+            )
+        task = {
+            "id": "mixed",
+            "task": "inspect",
+            "candidates": proposals,
+            "local_order": [p["id"] for p in proposals],
+        }
+
+        def respond(tasks):
+            for t in tasks:
+                self.assertEqual(len(t["candidates"]), 2)
+                self.assertCountEqual(
+                    [type(c["observations"]["reading"]) for c in t["candidates"]],
+                    [int, bool],
+                )
+            return {
+                "cases": [
+                    {"case": t["case"], "ranking": [c["id"] for c in t["candidates"]]}
+                    for t in tasks
+                ]
+            }
+
+        for provider in (None, Judge(respond)):
+            one, two = rank_cases([task, {**task, "id": "mixed2"}], provider)
+            for result in (one, two):
+                self.assertEqual(
+                    result["excluded"], dict.fromkeys(rejected_ids, "unknown")
+                )
+                self.assertCountEqual(result["ranking"], ["zero", "false"])
+                self.assertEqual(result["source"], "deepseek" if provider else "local")
 
 
 if __name__ == "__main__":

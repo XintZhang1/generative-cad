@@ -15,7 +15,7 @@ from workflow_design_fixture import load_fixture
 from workflow_native_eval import FINISH
 from workflow_proposal_pool import generate_pool
 from workflow_runtime import WorkflowPredictor
-from workflow_semantic_rank import prepare, rank_cases
+from workflow_semantic_rank import action_tokens, prepare, rank_cases
 from workflow_train import write_json
 
 
@@ -98,8 +98,30 @@ def checked_pool(fixture, paths):
     counts = Counter()
     representatives = {}
     checks = []
+    raw_programs = set()
+    malformed = 0
     for draw in paths:
-        packets = draw["packets"]
+        packets = draw.get("packets") if isinstance(draw, dict) else None
+        if (
+            not isinstance(packets, list)
+            or not packets
+            or not all(
+                isinstance(p, dict) and action_tokens(p.get("tokens")) for p in packets
+            )
+        ):
+            malformed += 1
+            checks.append(
+                dict(
+                    status="fail",
+                    effect_key=None,
+                    witness={
+                        "scope": "complete passage",
+                        "finding": "Malformed or missing action tokens",
+                    },
+                )
+            )
+            continue
+        raw_programs.add(tuple(tuple(p["tokens"]) for p in packets))
         check = fixture.verify_sequence(packets)
         checks.append(check)
         if check["status"] != "pass":
@@ -119,14 +141,14 @@ def checked_pool(fixture, paths):
                 },
             }
     local_order = [key for key, _ in counts.most_common()]
-    raw = {tuple(tuple(p["tokens"]) for p in draw["packets"]) for draw in paths}
     return (
         list(representatives.values()),
         local_order,
         checks,
         dict(
             draws=len(paths),
-            token_distinct=len(raw),
+            token_distinct=len(raw_programs),
+            malformed_draws=malformed,
             valid_draws=sum(counts.values()),
             distinct_physical_effects=len(counts),
             effect_frequencies=dict(counts),

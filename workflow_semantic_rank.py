@@ -4,6 +4,7 @@ import argparse
 from hashlib import sha256
 from itertools import islice
 import json
+from math import isfinite
 from pathlib import Path
 
 from deepseek_api import DeepSeek, FAMILY, ProviderError
@@ -77,7 +78,19 @@ def observed_fields(value):
         }
     if isinstance(value, list):
         return [observed_fields(item) for item in value]
+    if isinstance(value, float) and not isfinite(value):
+        return None
     return value
+
+
+def has_observation(value):
+    if isinstance(value, dict):
+        return any(has_observation(item) for item in value.values())
+    if isinstance(value, list):
+        return any(has_observation(item) for item in value)
+    if isinstance(value, str):
+        return bool(value.strip())
+    return isinstance(value, (int, float, bool))
 
 
 def prepare(case, alias, seed):
@@ -90,17 +103,24 @@ def prepare(case, alias, seed):
     excluded = {}
     for candidate in candidates:
         key = candidate["id"]
-        witness = candidate["kernel"]
-        status = witness["status"]
+        witness = candidate.get("kernel")
+        if not isinstance(witness, dict):
+            excluded[key] = "unknown"
+            continue
+        status = witness.get("status") or "unknown"
         if status in ("fail", "unknown"):
             excluded[key] = status
             continue
         if status != "pass":
             raise ValueError("Unknown check status")
-        if not isinstance(witness.get("scope"), str) or not witness["scope"].strip():
-            raise ValueError(
-                "A passing proposal requires the scope of its local checks"
-            )
+        observations = observed_fields(witness.get("observations"))
+        if (
+            not isinstance(witness.get("scope"), str)
+            or not witness["scope"].strip()
+            or not has_observation(observations)
+        ):
+            excluded[key] = "unknown"
+            continue
         action = candidate["action"]
         if not (
             action_tokens(action)
@@ -116,7 +136,7 @@ def prepare(case, alias, seed):
         eligible[key] = {
             "action": action,
             "check_scope": witness["scope"],
-            "observations": observed_fields(witness["observations"]),
+            "observations": observations,
         }
 
     ranking = [key for key in order if key in eligible]

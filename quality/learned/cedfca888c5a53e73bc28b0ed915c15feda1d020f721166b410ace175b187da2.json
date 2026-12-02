@@ -1,0 +1,10 @@
+{
+  "id": "CAD-cedfca888c5a",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_proposal_pool.py"
+  ],
+  "digest": "cedfca888c5a53e73bc28b0ed915c15feda1d020f721166b410ace175b187da2",
+  "rejected_commit": "b9edc19180ccbf3af7a592113f5c40fa7da0ce58",
+  "reason": "Generated pool files and their content digests are one trial. Reserve a fresh trial directory before generation so a failed rerun preserves previous receipts."
+}

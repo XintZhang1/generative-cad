@@ -1,7 +1,10 @@
 import random
 import unittest
+from argparse import Namespace
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from workflow_proposal_pool import canonical_action, counts, generate_pool
+from workflow_proposal_pool import benchmark, canonical_action, counts, generate_pool
 
 
 class RecordingDecoder:
@@ -25,6 +28,26 @@ class RecordingDecoder:
 
 
 class ProposalPoolTests(unittest.TestCase):
+    def test_benchmark_requires_fresh_destination_and_valid_budget(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp) / "run"
+            args = Namespace(
+                out=folder, per_domain=1, draws=0, temperatures=(1.0,), batch_size=1
+            )
+            with self.assertRaises(ValueError):
+                benchmark(args)
+            self.assertFalse(folder.exists())
+            folder.mkdir()
+            (folder / "sampling.json").write_bytes(b'{"frozen":true}')
+            (folder / "compact-pools.jsonl").write_bytes(b'{"original":"candidate"}\n')
+            original = {p.name: p.read_bytes() for p in folder.iterdir()}
+            args.draws = 2
+            with self.assertRaises(FileExistsError):
+                benchmark(args)
+            self.assertEqual(
+                {p.name: p.read_bytes() for p in folder.iterdir()}, original
+            )
+
     def test_aliases_keep_separate_reference_roles(self):
         summed = ["OP.derive_bore", "REL.sum", "S3", "S4"]
 

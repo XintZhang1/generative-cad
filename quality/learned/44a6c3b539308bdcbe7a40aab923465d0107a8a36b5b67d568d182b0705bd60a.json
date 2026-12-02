@@ -1,0 +1,10 @@
+{
+  "id": "CAD-44a6c3b53930",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_rank_pilot.py"
+  ],
+  "digest": "44a6c3b539308bdcbe7a40aab923465d0107a8a36b5b67d568d182b0705bd60a",
+  "rejected_commit": "b9edc19180ccbf3af7a592113f5c40fa7da0ce58",
+  "reason": "A malformed rejected packet can contain missing or nested tokens. Validate its diagnostic representation before hashing token programs; retain the rejected draw."
+}

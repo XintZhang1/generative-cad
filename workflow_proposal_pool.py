@@ -32,6 +32,15 @@ def canonical_action(tokens):
     return tuple(tokens)
 
 
+def validate_sampling(draws, temperatures, batch_size):
+    if min(draws, batch_size) < 1 or (draws > 1 and not temperatures):
+        raise ValueError(
+            "Need a positive draw budget, batch size and temperatures for sampling"
+        )
+    if any(not math.isfinite(t) or t <= 0 for t in temperatures):
+        raise ValueError("Sampling temperatures must be positive and finite")
+
+
 def generate_pool(
     engine,
     context,
@@ -42,12 +51,7 @@ def generate_pool(
     batch_size=8,
 ):
     """Greedy first, then equal allocation across temperatures with earlier bands taking any remainder."""
-    if min(draws, batch_size) < 1 or (draws > 1 and not temperatures):
-        raise ValueError(
-            "Need a positive draw budget, batch size and temperatures for sampling"
-        )
-    if any(not math.isfinite(t) or t <= 0 for t in temperatures):
-        raise ValueError("Sampling temperatures must be positive and finite")
+    validate_sampling(draws, temperatures, batch_size)
     schedule = [(0.0, 1)]
     if temperatures:
         quotient, remainder = divmod(draws - 1, len(temperatures))
@@ -230,7 +234,8 @@ def audit_completed_pools(folder):
 def benchmark(args):
     if args.per_domain < 1:
         raise ValueError("Choose at least one family per domain")
-    args.out.mkdir(parents=True, exist_ok=True)
+    validate_sampling(args.draws, args.temperatures, args.batch_size)
+    args.out.mkdir(parents=True, exist_ok=False)
     cases, corpus_sha = select_cases(args.corpus, args.per_domain, args.seed)
     report = dict(
         corpus_sha256=corpus_sha,
@@ -315,7 +320,12 @@ if __name__ == "__main__":
     cli.add_argument("--corpus", type=Path, default=base / "workflow_rows.jsonl")
     cli.add_argument("--compact", type=Path, default=base / "compact/best.pt")
     cli.add_argument("--large", type=Path, default=base / "large-pointer/best.pt")
-    cli.add_argument("--out", type=Path, default=Path("out/workflow-diversity"))
+    cli.add_argument(
+        "--out",
+        type=Path,
+        default=Path("out/workflow-diversity"),
+        help="New directory for generation; choose a fresh path for each run. With --audit-pools, use an existing study. Default: %(default)s",
+    )
     cli.add_argument("--seed", type=int, default=421)
     cli.add_argument("--draws", type=int, default=16)
     cli.add_argument(

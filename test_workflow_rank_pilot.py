@@ -62,3 +62,22 @@ class RankPilotTests(unittest.TestCase):
         self.assertEqual(metrics["effect_frequencies"], {"physical-site": 2})
         self.assertEqual(checks[-1]["status"], "fail")
         self.assertEqual([c["id"] for c in candidates], order)
+
+    def test_malformed_saved_packets_do_not_discard_the_valid_pool(self):
+        packets = [{"tokens": ["OP.FINISH"], "ended": True}]
+        malformed = [
+            None,
+            {},
+            {"packets": None},
+            {"packets": [{}]},
+            {"packets": [{"tokens": ["bad", {"nested": []}], "ended": True}]},
+        ]
+        _, order, checks, metrics = checked_pool(
+            TwoStageFixture(), [*malformed, {"packets": packets}]
+        )
+        self.assertEqual(metrics["malformed_draws"], len(malformed))
+        self.assertEqual(metrics["token_distinct"], 1)
+        self.assertEqual(
+            [c["status"] for c in checks], ["fail"] * len(malformed) + ["pass"]
+        )
+        self.assertEqual(order, ["physical-site"])

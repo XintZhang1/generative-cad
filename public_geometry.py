@@ -1,5 +1,3 @@
-"""OCC replay of visible Fusion sketch regions and the selected last extrusion."""
-
 import io
 import math
 
@@ -38,7 +36,8 @@ def region_face(sketch, region):
     normal = gp_Dir(*axes[2])
 
     def point(local):
-        return gp_Pnt(*((origin + local @ axes) * 10))  # Public archives store cm.
+        millimetres_per_centimetre = 10
+        return gp_Pnt(*((origin + local @ axes) * millimetres_per_centimetre))
 
     def wire(loop):
         cs = loop["profile_curves"]

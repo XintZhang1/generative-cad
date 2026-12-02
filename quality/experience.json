@@ -1,0 +1,5 @@
+[
+  {"id":"CAD001","check":"foreign_write","reason":"Fix the defining algorithm instead of replacing an imported object's state at runtime."},
+  {"id":"CAD002","check":"call","values":["setattr","delattr","builtins.setattr","builtins.delattr","unittest.mock.patch","unittest.mock.patch.object","pytest.MonkeyPatch","monkeypatch.setattr"],"reason":"Use an explicit interface or dependency injection instead of a runtime monkey patch."},
+  {"id":"CAD003","check":"literal_in_function","files":["kernel.py"],"function":"difference","values":[0.00001],"reason":"The absolute cubic-mm floor accepted two disjoint 0.012 mm cubes at revision 99dbe7e. Derive the volume error from length precision and boundary area."}
+]

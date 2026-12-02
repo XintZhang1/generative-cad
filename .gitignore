@@ -4,6 +4,10 @@ __pycache__/
 data/*
 models/*
 !models/public_ranking.json
+!models/sequence.pt
+!models/sequence_templates.json
+!models/sequence_training.json
+!models/diffusion.pt
 out/
 .cad/
 .env*

@@ -77,7 +77,9 @@ def accepted(doc, candidate):
 
 
 class Engine:
-    def __init__(self, model_dir=MODELS, device=None):
+    def __init__(self, model_dir=MODELS, device=None, evidence=None):
+        from evidence import Evidence
+        self.evidence=evidence or Evidence()
         self.model_dir, self.public_policy = model_dir, None
         self.device = torch.device(device) if device else device_for_run()
         self.policy = load_lm(model_dir, self.device)
@@ -88,10 +90,17 @@ class Engine:
         self.diffusion.to(self.device).eval()
 
     def recommend(self, doc, ops, state, limit):
+        from cad_sequence import context
         prefix, _ = language(doc, ops)
         result = []
-        for cmd, score in self.policy.rank(prefix, commands(ops)):
-            op, updated = instantiate(doc, ops, cmd)
+        factors=self.evidence.factors()
+        def proposals():
+            for cmd,score in self.policy.rank(prefix,commands(ops)):
+                op, updated = instantiate(doc, ops, cmd)
+                prior=factors.get("plate:"+context([*doc["history"],op]),1.0) if factors and op is not None else 1.0
+                yield score*prior,score,prior,cmd,op,updated
+        ranked=sorted(proposals(),key=lambda v:-v[0]) if factors else proposals()
+        for weighted,score,prior,cmd,op,updated in ranked:
             missing, next_state = [], state
             if op is not None:
                 try:
@@ -101,11 +110,16 @@ class Engine:
                     next_state = advance(state, f)
                 except NeedValues as exc:
                     missing, next_state = exc.names, None
-                except (ValueError, RuntimeError):
+                except (ValueError, RuntimeError) as exc:
+                    failed={**updated,"history":[*doc["history"],op]}
+                    self.evidence.record(failed,exc)
+                    self.evidence.wake()
                     continue
             candidate = {
                 "action": "finish" if cmd[0] == "STOP" else cmd[0].lower(),
                 "probability": score,
+                "modelability": prior,
+                "score": weighted,
                 "command": list(cmd),
                 "operation": op,
                 "unbound": missing,
@@ -120,7 +134,14 @@ class Engine:
     def analyze(self, source):
         start = perf_counter()
         doc = as_document(source)
-        ops, state, proof = simplified(doc)
+        try:
+            ops, state, proof = simplified(doc)
+        except NeedValues:
+            raise
+        except (ValueError,RuntimeError) as exc:
+            self.evidence.record(doc,exc)
+            self.evidence.wake()
+            raise
         geometry_ms = elapsed(start)
         start = perf_counter()
         candidates = self.recommend(doc, ops, state, 3)
@@ -323,7 +344,21 @@ def main():
     parser.add_argument("--bind", action="append", default=[], metavar="SYMBOL=MM")
     args = parser.parse_args()
     out = args.out or ROOT / "out" / args.history.stem
-    events = as_document(json.loads(args.history.read_text(encoding="utf-8-sig")))
+    raw=args.history.read_text(encoding="utf-8-sig")
+    source=json.loads(raw)
+    from cad_sequence import is_sequence
+    if is_sequence(source):
+        from cad_studio import load_bytes
+        from sequence_runtime import SequenceService, predict
+        service=SequenceService()
+        source=load_bytes(args.history.read_bytes(),".json",service.evidence.home)
+        for assignment in args.bind:
+            name,val=assignment.split("=",1)
+            source.setdefault("bindings",{})[name]=float(val)
+        from isolated_replay import run
+        print(json.dumps(run(source,out,horizon=args.horizon),ensure_ascii=False))
+        return
+    events = as_document(source)
     for assignment in args.bind:
         name, val = assignment.split("=", 1)
         events["bindings"][name] = float(val)

@@ -1,0 +1,15 @@
+{
+  "steps": 350,
+  "programs": {
+    "test": 528,
+    "val": 478,
+    "train": 501
+  },
+  "test": {
+    "predictions": 11956,
+    "top1": 5779,
+    "top3": 9092
+  },
+  "training_command_types": 59,
+  "templates": 353
+}

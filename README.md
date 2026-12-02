@@ -1,5 +1,43 @@
 # 符号生成式 CAD
 
+## 通用建模序列
+
+在桌面工作台点「通用序列」，或在项目虚拟环境运行以下命令。示例圆套依次创建毛坯、修改高度、选择端面、钻孔、选择圆边并倒圆。每次推演在独立目录保存源序列、简化序列、推荐详情和可生成的 STEP、扩散图。
+
+~~~powershell
+python cad_studio.py examples/flanged_sleeve.json --gui
+python cad_studio.py examples/flanged_sleeve.json --mode assist
+python cad_studio.py --catalog
+~~~
+
+原始文件按内容摘要存于本地。固定版本 CadQuery 2.8 的 Workplane、Sketch、Shape 方法及拓扑构造器由可执行目录列出。可重放操作包含旋转、扫掠、放样、抽壳、各种圆角和倒角、布尔、阵列、变换及几何构造。特定厂商方言和带回调的 Python 程序需要适配。回放在首个失败或未知操作停下。编辑以稳定的对象 ID 定位。纯选择操作会保留当前实体供预览。[CadQuery API](https://cadquery.readthedocs.io/en/stable/apireference.html)
+
+本地 decoder-only Transformer 学习下一条操作类型和符号上下文。参数模板从训练划分学习，保留引用和代数关系。新尺寸交由用户绑定。低延迟本地模式为默认，`assist` 用 DeepSeek V4.1 Flash 的 low 对候选和关系做修正，`teacher` 用 max 给出本地可追溯的教学标签。模型路由每次检查服务端 `deepseek-flash` 的身份。凭据来自 `DEEPSEEK_API_KEY`、`DEEPSEEK_KEY_FILE` 或本地凭据路径文件。模型只接收匿名符号，不接收用户尺寸绑定。[DeepSeek 模型版本](https://api-docs.deepseek.com/quick_start/pricing/)
+
+数据管线按官方测试、验证、训练划分取样，解析有支持语义的 Python AST，保留命令顺序并跨划分去重。脚本固定数据集 revision，可通过分片数扩大规模。公开训练集是合成 CAD 历史。运行时另做真实 OCC 回放；解析成功和实体有效分别计数。仓库随附通用解码器及程序化零件训练的扩散权重。旧板件与 Fusion 专用权重按下文在本地复现。[Autodesk AI Lab Zero-to-CAD](https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-1m)
+
+~~~powershell
+python sequence_corpus.py --shards 3
+python sequence_model.py --steps 350
+python quality_gate.py measure --out holdout.json --workers 4
+~~~
+
+## 后台维护与功能重构
+
+本地 SQLite 保存失败历史、指令位置、运行版本和候选状态，后台进程为新故障创建独立 Git 分支和工作树。DeepSeek max 提出根因、数学不变量和源码修改。Codex CLI 对不可变父子提交的差异给出结构化审查。录入独立几何参考后，原版本须复现失败、候选须符合参考，再通过单元测试及同机成对的留出集回归。已获准候选以普通快进推送到指定仓库的 main，基线前移会要求重新验证。运行旧版本、子版本和旁支时，推荐权重取相应祖先的最近故障证据。
+
+~~~powershell
+git config core.hooksPath .githooks
+python maintenance.py status
+python maintenance.py drain
+python quality_lint.py --staged
+python quality_gate.py compare --base PATH_TO_BASE_CHECKOUT --target . --out .cad/paired
+~~~
+
+每次提交检查暂存快照。能定位到新增错误语句的审查结论会生成 AST 规则，修复分支携带该规则再审。数值算法重构记录在 [功能重构计划](quality/refactors.json)，设计与证据要求见 [架构决策](ARCHITECTURE.md)。真实零件、维护工单、凭据和受限数据集留在本地。
+
+## 板件工作台
+
 双击 [启动工作台.cmd](启动工作台.cmd) 打开独立桌面程序。程序在本机运行，用 OCCT 建立精确实体，用 SolveSpace 求解草图，用 GPT-2 式因果解码器续写建模指令。图像扩散模型接收实体的投影，生成完工预览。使用工作台无需宿主 CAD、插件或在线推理服务。
 
 ![安装板的当前实体、下一步和完工预测](out/mounting_plate/comparison.png)

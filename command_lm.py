@@ -2,6 +2,8 @@
 
 import json
 import math
+import os
+from pathlib import Path
 import random
 
 import numpy as np
@@ -14,7 +16,7 @@ from prepare import ROOT, read_lines, write_json
 from symbolic import empty_doc, instantiate, language
 
 
-MODELS = ROOT / "models"
+MODELS = Path(os.environ.get("CAD_MODEL_DIR", ROOT / "models"))
 CONTEXT, WIDTH, HEADS, LAYERS = 256, 96, 4, 4
 
 

@@ -1,0 +1,353 @@
+"""Declarative CadQuery histories. Each call has a stable ID and an explicit receiver."""
+
+from copy import deepcopy
+from dataclasses import dataclass
+from math import isfinite
+import json
+import os
+from pathlib import Path
+import re
+
+from history import DesignError
+from symbolic import NeedValues, value
+
+
+DIALECT = "cadquery-2.8"
+WORKPLANE = frozenset(
+    """
+add ancestors bezier box cboreHole center chamfer circle clean close combine compounds
+consolidateWires copyWorkplane cskHole cut cutBlind cutThruAll cylinder edges ellipse ellipseArc
+end extrude faces fillet findSolid first hLine hLineTo hole interpPlate intersect item last
+line lineTo loft mirror mirrorX mirrorY move moveTo newObject offset2D placeSketch polarArray
+polarLine polarLineTo polygon polyline pushPoints radiusArc rarray rect revolve rotate
+rotateAboutCenter sagittaArc section shell shells siblings sketch slot2D solids sphere
+spline splineApprox split sweep tag tangentArcPoint text threePointArc toPending transformed
+translate twistExtrude union vLine vLineTo val vals vertices wedge wire wires workplane workplaneFromTagged
+""".split()
+)
+SKETCH = frozenset(
+    """
+add arc assemble bezier chamfer circle clean close constrain copy delete distribute edge edges
+ellipse face faces fillet finalize hull located moved offset parray polygon push rarray rect
+regularPolygon replace reset segment select slot solve spline subtract tag trapezoid val vals vertices wires
+""".split()
+)
+FACTORIES = {
+    "Edge": "makeBezier makeCircle makeEllipse makeLine makeSpline makeSplineApprox makeTangentArc makeThreePointArc",
+    "Wire": "assembleEdges makeCircle makeEllipse makeHelix makePolygon",
+    "Face": "makeFromWires makeNSidedSurface makePlane makeRuledSurface makeSplineApprox",
+    "Shell": "makeShell",
+    "Solid": "extrudeLinear makeBox makeCone makeCylinder makeLoft makeSolid makeSphere makeTorus makeWedge revolve sweep sweep_multi",
+    "Compound": "makeCompound makeText",
+}
+CONSTRUCT = frozenset(
+    ("Workplane", "Sketch", "Vector", "Location", "Plane")
+) | frozenset(
+    cls + "." + name for cls, names in FACTORIES.items() for name in names.split()
+)
+SHAPE = frozenset(
+    "cut fuse intersect split clean fix mirror scale rotate translate moved located".split()
+)
+CATALOG = {
+    "Workplane": WORKPLANE,
+    "Sketch": SKETCH,
+    "Shape": SHAPE,
+    "construct": CONSTRUCT,
+}
+NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
+PLANES = (
+    "XY",
+    "YZ",
+    "XZ",
+    "YX",
+    "ZY",
+    "ZX",
+    "front",
+    "back",
+    "left",
+    "right",
+    "top",
+    "bottom",
+)
+
+
+class ReplayError(DesignError):
+    def __init__(self, status, index, op, detail):
+        self.status, self.index, self.op = status, index, op
+        super().__init__(f"{status} at step {index + 1} ({op}): {detail}")
+
+
+def walk(tree, leaf):
+    if isinstance(tree, (tuple, list)):
+        return [walk(x, leaf) for x in tree]
+    if isinstance(tree, dict):
+        return {k: walk(v, leaf) for k, v in tree.items()}
+    return leaf(tree)
+
+
+def is_sequence(doc):
+    return isinstance(doc, dict) and "dialect" in doc
+
+
+def canonical(doc):
+    if not is_sequence(doc) or not isinstance(doc.get("history"), list):
+        raise DesignError("Expected a dialect and an ordered history.")
+    if doc["dialect"] != DIALECT:
+        raise ReplayError("unsupported_dialect", 0, "dialect", str(doc["dialect"]))
+    if doc.get("units", "mm") != "mm":
+        raise DesignError("CadQuery histories use mm and degrees.")
+    result = deepcopy(doc)
+    for k in ("bindings", "relations"):
+        if not isinstance(result.setdefault(k, {}), dict):
+            raise DesignError(f"{k} must be an object.")
+    from symbolic import as_document
+
+    as_document({k: result[k] for k in ("bindings", "relations")} | {"history": []})
+    ops, seen = [], {}
+    for i, event in enumerate(result["history"]):
+        if not isinstance(event, dict) or not isinstance(event.get("op"), str):
+            raise ReplayError("invalid_input", i, "?", "Missing operation name.")
+        op = event["op"]
+        if op == "edit":
+            target = event.get("target")
+            if (
+                not isinstance(target, str)
+                or target not in seen
+                or set(event) - {"op", "target", "args", "kwargs"}
+            ):
+                raise ReplayError(
+                    "invalid_input", i, op, "Invalid edit target or fields."
+                )
+            step = seen[target]
+        else:
+            name = event.get("id")
+            if not isinstance(name, str) or not NAME.fullmatch(name) or name in seen:
+                raise ReplayError(
+                    "invalid_input", i, op, "Expected a unique identifier."
+                )
+            if set(event) - {"op", "id", "on", "args", "kwargs"}:
+                raise ReplayError(
+                    "invalid_input", i, op, "Unexpected fields for this dialect."
+                )
+            step = {"id": name, "op": op}
+            if "on" in event:
+                step["on"] = event["on"]
+            seen[name] = step
+            ops.append(step)
+
+        def symbolize(item):
+            if type(item) in (int, float):
+                if not isfinite(item):
+                    raise ReplayError("invalid_input", i, op, "Non-finite literal.")
+                name = f"literal_{i}_{len(result['bindings'])}"
+                while name in result["bindings"] or name in result["relations"]:
+                    name += "_"
+                result["bindings"][name] = item
+                return "$" + name
+            return item
+
+        for field, kind in (("args", list), ("kwargs", dict)):
+            if field in event:
+                if not isinstance(event[field], kind):
+                    raise ReplayError("invalid_input", i, op, f"Invalid {field}.")
+                step[field] = walk(event[field], symbolize)
+    result["history"] = ops
+    return result
+
+
+def vocabulary():
+    return sorted(CONSTRUCT | WORKPLANE | SKETCH | SHAPE)
+
+
+@dataclass
+class Execution:
+    document: dict
+    objects: dict
+    result: object
+    shape: object
+    volume: float
+
+
+def geometry(obj):
+    import cadquery as cq
+
+    if isinstance(obj, cq.Workplane):
+        shapes = [s for s in obj.vals() if isinstance(s, cq.Shape)]
+        if not any(shape.Solids() for shape in shapes):
+            try:
+                body = obj.findSolid()
+            except ValueError:
+                pass
+            else:
+                if isinstance(body, cq.Shape):
+                    shapes = [body]
+    elif isinstance(obj, cq.Sketch):
+        shapes = [s for s in obj if isinstance(s, cq.Shape)]
+    elif isinstance(obj, cq.Shape):
+        shapes = [obj]
+    elif isinstance(obj, (list, tuple)):
+        shapes = [s for s in obj if isinstance(s, cq.Shape)]
+    else:
+        shapes = []
+    if not shapes:
+        return None, 0.0
+    shape = shapes[0] if len(shapes) == 1 else cq.Compound.makeCompound(shapes)
+    if not shape.isValid():
+        raise ValueError("Invalid OCCT B-rep.")
+    return shape.wrapped, sum(s.Volume() for s in shape.Solids())
+
+
+def _execute(document):
+    import cadquery as cq
+
+    objects = {}
+    output = None
+    for i, step in enumerate(document["history"]):
+        op = step["op"]
+        checkpoint = os.getenv("CAD_REPLAY_JOURNAL")
+        if checkpoint:
+            (Path(checkpoint) / "step.json").write_text(
+                json.dumps([i, op]), encoding="utf8"
+            )
+        if op not in CONSTRUCT | WORKPLANE | SKETCH | SHAPE:
+            raise ReplayError("unsupported_command", i, op, "No native adapter.")
+
+        def resolve(item):
+            if isinstance(item, str) and item.startswith(("$", "-$")):
+                num = value(document, item)
+                return int(num) if float(num).is_integer() else num
+            if isinstance(item, str) and item.startswith("@"):
+                if item[1:] not in objects:
+                    raise ValueError("Unknown or forward object reference.")
+                return objects[item[1:]]
+            return item
+
+        try:
+            args = walk(step.get("args", []), resolve)
+            kwargs = walk(step.get("kwargs", {}), resolve)
+            if op in CONSTRUCT and "on" not in step:
+                if "." in op:
+                    cls, method = op.split(".")
+                    action = getattr(getattr(cq, cls), method)
+                else:
+                    action = getattr(cq, op)
+            else:
+                receiver = objects[step["on"]]
+                allowed = (
+                    WORKPLANE
+                    if isinstance(receiver, cq.Workplane)
+                    else SKETCH
+                    if isinstance(receiver, cq.Sketch)
+                    else SHAPE
+                    if isinstance(receiver, cq.Shape)
+                    else ()
+                )
+                if op not in allowed:
+                    raise ReplayError(
+                        "invalid_receiver", i, op, "Incompatible receiver type."
+                    )
+                action = getattr(receiver, op)
+            output = action(*args, **kwargs)
+            objects[step["id"]] = output
+        except (ReplayError, NeedValues):
+            raise
+        except Exception as exc:
+            raise ReplayError("operation_failed", i, op, str(exc)) from exc
+    result_id = document.get("result")
+    if result_id is not None:
+        if result_id not in objects:
+            raise DesignError("Unknown result object.")
+        output = objects[result_id]
+    try:
+        shape, volume = geometry(output)
+    except Exception as exc:
+        raise ReplayError(
+            "invalid_geometry", len(objects) - 1, step["op"], str(exc)
+        ) from exc
+    return Execution(document, objects, output, shape, volume)
+
+
+def replay(source):
+    journal = os.getenv("CAD_REPLAY_JOURNAL")
+    if journal:
+        (Path(journal) / "active.json").write_text(json.dumps(source), encoding="utf8")
+    doc = canonical(source)
+    result = _execute(doc)
+    if len(source["history"]) != len(doc["history"]):
+        prefix = []
+        for item in source["history"]:
+            prefix.append(item)
+            if item["op"] == "edit":
+                previous = {**source, "history": prefix.copy()}
+                previous.pop("result", None)
+                _execute(canonical(previous))
+    return result
+
+
+def context(history, index=None):
+    if index is None:
+        index = len(history) - 1
+    if index < 0 or not isinstance(history[index], dict):
+        return "start"
+    last = history[index]
+    receiver = next(
+        (
+            x
+            for x in reversed(history[:index])
+            if isinstance(x, dict) and x.get("id") == last.get("on")
+        ),
+        {},
+    )
+    return str(receiver.get("op", "root")) + "/" + str(last.get("op", "?"))
+
+
+def symbolic_view(doc, *, with_aliases=False):
+    aliases, ids = {}, {}
+
+    def alias(name):
+        return aliases.setdefault(name, f"S{len(aliases)}")
+
+    def token(item):
+        if isinstance(item, str) and item.startswith(("$", "-$")):
+            return (
+                ("-" if item.startswith("-") else "")
+                + "$"
+                + alias(item.split("$", 1)[1])
+            )
+        if isinstance(item, str) and item.startswith("@"):
+            return "@" + ids.get(item[1:], "unknown")
+        if item in PLANES or (
+            isinstance(item, str) and re.fullmatch(r"[<>|+%-][XYZ]", item)
+        ):
+            return item
+        if isinstance(item, bool) or item is None:
+            return item
+        return "TEXT"
+
+    steps = []
+    for step in doc["history"]:
+        identity = f"F{len(ids)}"
+        steps.append(
+            {
+                "op": step["op"],
+                "id": identity,
+                "on": ids.get(step.get("on")),
+                "args": walk(step.get("args", []), token),
+                "kwargs": walk(step.get("kwargs", {}), token),
+            }
+        )
+        ids[step["id"]] = identity
+    relations = {}
+    for name in list(aliases):
+        pending = [name]
+        while pending:
+            current = pending.pop()
+            rel = doc["relations"].get(current)
+            if rel and alias(current) not in relations:
+                relations[alias(current)] = [
+                    rel["kind"],
+                    *[alias(a) for a in rel["args"]],
+                ]
+                pending.extend(rel["args"])
+    view = {"history": steps, "relations": relations}
+    return (view, aliases) if with_aliases else view

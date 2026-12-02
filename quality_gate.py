@@ -1,0 +1,364 @@
+import argparse
+from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import io
+import json
+import math
+import os
+from pathlib import Path
+import random
+from statistics import median
+import subprocess
+import sys
+import tempfile
+from time import perf_counter, sleep
+
+
+ROOT = Path(__file__).resolve().parent
+PUBLIC = ROOT / "data" / "zero-to-cad" / "cases.jsonl"
+
+
+def digest(path):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def worker(config):
+    target, rows, write, check, log, activecase = config
+    sys.path.insert(0, str(target))
+    from cad_sequence import replay
+    from kernel import difference
+    from OCP.BRep import BRep_Builder
+    from OCP.BRepTools import BRepTools
+    from OCP.TopoDS import TopoDS_Shape
+    import cadquery as cq
+
+    cq.Workplane("XY").box(1, 1, 1).val().Volume()
+    for row in rows:
+        key = row["signature"]
+        activecase.write_text(key, encoding="ascii")
+        start = perf_counter()
+        try:
+            active = replay(row["document"])
+        except Exception as exc:
+            outcome = [
+                getattr(exc, "status", type(exc).__name__),
+                getattr(exc, "index", None),
+                getattr(exc, "op", None),
+            ]
+            with log.open("a", encoding="utf8") as f:
+                f.write(
+                    json.dumps(
+                        {
+                            "id": key,
+                            "status": outcome,
+                            "ms": (perf_counter() - start) * 1000,
+                        }
+                    )
+                    + "\n"
+                )
+            continue
+        elapsed = (perf_counter() - start) * 1000
+        report = {
+            "id": key,
+            "status": ["ok"],
+            "ms": elapsed,
+            "equivalent": True,
+            "family": row["document"]["history"][-1]["op"],
+        }
+        shape = active.shape
+        if shape is None:
+            report["status"] = ["no_shape"]
+        else:
+            stream = io.BytesIO()
+            BRepTools.Write_s(shape, stream)
+            data = stream.getvalue()
+            obj = cq.Shape.cast(shape)
+            topology = [
+                len(obj.Solids()),
+                len(obj.Shells()),
+                len(obj.Faces()),
+                len(obj.Wires()),
+                len(obj.Edges()),
+                len(obj.Vertices()),
+            ]
+            report.update(topology=topology, volume=active.volume, area=obj.Area())
+            if write:
+                (Path(write) / (key + ".brep")).write_bytes(data)
+            if check:
+                base = Path(check) / (key + ".brep")
+                if base.exists() and (old := base.read_bytes()) != data:
+                    previous = TopoDS_Shape()
+                    BRepTools.Read_s(previous, io.BytesIO(old), BRep_Builder())
+                    if active.volume > 0:
+                        try:
+                            report["equivalent"] = difference(previous, shape)[
+                                "equivalent"
+                            ]
+                        except (RuntimeError, ValueError):
+                            report["equivalent"] = False
+                    else:
+                        report["equivalent"] = False
+        with log.open("a", encoding="utf8") as f:
+            f.write(json.dumps(report) + "\n")
+
+
+def supervise(job):
+    target, rows, write, check, scratch = job
+    scratch.mkdir()
+    active = scratch / "active"
+    cases = scratch / "inputs.json"
+    log = scratch / "results.jsonl"
+    log.touch()
+    records = {}
+    while pending := (list(r for r in rows if r["signature"] not in records)):
+        active.unlink(missing_ok=True)
+        cases.write_text(json.dumps(pending), encoding="utf8")
+        cmd = [
+            sys.executable,
+            __file__,
+            "batch",
+            "--target",
+            str(target),
+            "--corpus",
+            str(cases),
+            "--out",
+            str(scratch),
+        ]
+        for flag, value in (("--write", write), ("--check", check)):
+            if value:
+                cmd.extend([flag, str(value)])
+        with (scratch / "worker.log").open("ab") as output:
+            process = subprocess.Popen(cmd, stdout=output, stderr=output)
+            start = perf_counter()
+            seen = None
+            timed_out = False
+            while process.poll() is None:
+                sleep(0.1)
+                if active.exists():
+                    key = active.read_text(encoding="ascii")
+                    if key and seen != key:
+                        seen = key
+                        start = perf_counter()
+                if perf_counter() - start > float(
+                    os.environ.get("CAD_CASE_TIMEOUT", "90")
+                ):
+                    timed_out = True
+                    process.kill()
+                    process.wait()
+                    break
+        records = {
+            r["id"]: r
+            for r in (
+                json.loads(s) for s in log.read_text(encoding="utf8").splitlines()
+            )
+        }
+        if process.returncode:
+            key = active.read_text(encoding="ascii") if active.exists() else None
+            if (
+                key not in {r["signature"] for r in pending}
+                or key in records
+                or (not timed_out and 0 < process.returncode < 128)
+            ):
+                raise RuntimeError(
+                    (scratch / "worker.log").read_text(
+                        encoding="utf8", errors="replace"
+                    )[-1500:]
+                )
+            record = {
+                "id": key,
+                "status": ["timeout" if timed_out else "native_crash"],
+                "ms": (perf_counter() - start) * 1000,
+            }
+            with log.open("a", encoding="utf8") as f:
+                f.write(json.dumps(record) + "\n")
+            records[key] = record
+        elif len(records) != len(rows):
+            raise RuntimeError(
+                "CAD worker ended without completing its assigned cases."
+            )
+    return [records[row["signature"]] for row in rows]
+
+
+def run(target, corpus, out, limit, workers, write=None, check=None):
+    rows = sorted(
+        (json.loads(s) for s in corpus.open(encoding="utf8")),
+        key=lambda x: x["signature"],
+    )
+    rows = [r for r in rows if r["split"] == "test"]
+    if limit:
+        rows = rows[:limit]
+    if not rows:
+        raise ValueError("No held-out cases.")
+    if write:
+        Path(write).mkdir(exist_ok=True, parents=True)
+    chunks = [rows[i::workers] for i in range(workers)]
+    with (
+        tempfile.TemporaryDirectory(dir=out.parent) as tmp,
+        ThreadPoolExecutor(workers) as pool,
+    ):
+        jobs = [
+            (target, chunk, write, check, Path(tmp) / str(i))
+            for i, chunk in enumerate(chunks)
+            if chunk
+        ]
+        records = [row for group in pool.map(supervise, jobs) for row in group]
+    out.write_text(json.dumps(records, separators=(",", ":")), encoding="utf8")
+    return records
+
+
+def evaluate(base, candidate):
+    old = {r["id"]: r for r in base}
+    if set(old) != {r["id"] for r in candidate}:
+        raise ValueError("Regression case identities changed.")
+    bad = []
+    ratios = defaultdict(list)
+    for row in candidate:
+        prior = old[row["id"]]
+        if prior["status"] == ["ok"]:
+            if (
+                row["status"] != ["ok"]
+                or prior["topology"] != row.get("topology")
+                or not row.get("equivalent")
+                or not all(
+                    math.isclose(prior[k], row[k], rel_tol=1e-8, abs_tol=1e-12)
+                    for k in ("area", "volume")
+                )
+            ):
+                bad.append(row["id"])
+            else:
+                ratio = row["ms"] / max(prior["ms"], 0.001)
+                ratios["all"].append(ratio)
+                ratios[row["family"]].append(ratio)
+        elif row["status"] != ["ok"] and row["status"] != prior["status"]:
+            bad.append(row["id"])
+    if not ratios["all"]:
+        raise ValueError("No comparable passing CAD cases.")
+    return bad, ratios
+
+
+def quantile(data, f):
+    return sorted(data)[min(len(data) - 1, int(f * (len(data) - 1)))]
+
+
+def compare(base, head, corpus, out, limit=0, workers=2):
+    out.mkdir(parents=True, exist_ok=True)
+
+    def measure(target, idx, write=None, check=None):
+        destination = out / (idx + ".json")
+        cmd = [
+            sys.executable,
+            __file__,
+            "measure",
+            "--target",
+            str(target),
+            "--corpus",
+            str(corpus),
+            "--out",
+            str(destination),
+            "--limit",
+            str(limit),
+            "--workers",
+            str(workers),
+        ]
+        for flag, val in (("--write", write), ("--check", check)):
+            if val:
+                cmd.extend([flag, str(val)])
+        subprocess.run(
+            cmd, check=True, timeout=3 * 3600, env={**os.environ, "CAD_BACKGROUND": "0"}
+        )
+        return json.loads(destination.read_text(encoding="utf8"))
+
+    with tempfile.TemporaryDirectory(dir=out) as shapes:
+        a = measure(base, "base-a", write=shapes)
+        b = measure(head, "head-a", check=shapes)
+        b2 = measure(head, "head-b", check=shapes)
+        a2 = measure(base, "base-b", check=shapes)
+    bad, ratios = evaluate(a, b)
+    bad2, ratios2 = evaluate(a2, b2)
+    control_errors, noise = evaluate(a, a2)
+    errors = sorted(set(bad + bad2 + control_errors))
+    metrics = {}
+    slow = []
+    rng = random.Random(1701)
+    for group, first in ratios.items():
+        second = ratios2.get(group, [])
+        if len(first) != len(second) or not first:
+            continue
+        paired = [math.sqrt(x * y) for x, y in zip(first, second)]
+        reference = noise.get(group, [1])
+        jitter = median(abs(math.log(x)) for x in reference)
+        bounds = {}
+        for stat in (0.5, 0.95):
+            observed = quantile(paired, stat)
+            lower = quantile(
+                [
+                    quantile(rng.choices(paired, k=len(paired)), stat)
+                    for _ in range(150)
+                ],
+                0.025,
+            )
+            budget = (
+                math.exp(jitter)
+                if stat == 0.5
+                else math.exp(quantile([abs(math.log(x)) for x in reference], 0.95))
+            )
+            bounds[str(stat)] = {
+                "ratio": observed,
+                "lower95": lower,
+                "control_noise_ratio": budget,
+            }
+            if lower > budget:
+                slow.append([group, stat])
+        metrics[group] = bounds
+    report = {
+        "corpus_sha256": digest(corpus),
+        "cases": len(a),
+        "base_pass": sum(x["status"] == ["ok"] for x in a),
+        "candidate_pass": sum(x["status"] == ["ok"] for x in b),
+        "geometry_regressions": errors,
+        "performance_regressions": slow,
+        "timing": metrics,
+        "passed": not errors and not slow,
+    }
+    (out / "gate.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+    return report
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser()
+    p.add_argument("action", choices=("measure", "compare", "batch"))
+    p.add_argument("--target", type=Path, default=ROOT)
+    p.add_argument("--base", type=Path)
+    p.add_argument("--corpus", type=Path, default=PUBLIC)
+    p.add_argument("--workers", type=int, default=2)
+    p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--write", type=Path)
+    p.add_argument("--check", type=Path)
+    a = p.parse_args()
+    if a.action == "batch":
+        worker(
+            (
+                a.target,
+                json.loads(a.corpus.read_text(encoding="utf8")),
+                a.write,
+                a.check,
+                a.out / "results.jsonl",
+                a.out / "active",
+            )
+        )
+    elif a.action == "measure":
+        rows = run(a.target, a.corpus, a.out, a.limit, a.workers, a.write, a.check)
+        print(
+            "CAD replay",
+            len(rows),
+            dict(Counter(r["status"][0] for r in rows)),
+            flush=True,
+        )
+    else:
+        if not a.base:
+            p.error("--base is required")
+        report = compare(a.base, a.target, a.corpus, a.out, a.limit, a.workers)
+        print("Gate", report["passed"], "cases", report["cases"])
+        sys.exit(not report["passed"])

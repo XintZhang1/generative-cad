@@ -97,8 +97,9 @@ def description(cmd):
 
 
 class Workbench:
-    def __init__(self, root, engine, path=EXAMPLE):
+    def __init__(self, root, engine, path=EXAMPLE, *, dialogs=filedialog, fields=field_dialog):
         self.root, self.engine = root, engine
+        self.dialogs, self.fields = dialogs, fields
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.mail = Queue()
         self.revision, self.ticket = 0, None
@@ -124,6 +125,7 @@ class Workbench:
         ttk.Button(bar, text="添加特征", command=self.add_feature).pack(side="left", padx=3)
         ttk.Button(bar, text="参数与关系", command=self.parameters).pack(side="left", padx=3)
         ttk.Button(bar, text="公开草图", command=self.public_window).pack(side="left", padx=3)
+        ttk.Button(bar, text="通用序列", command=self.sequence_window).pack(side="left", padx=3)
         ttk.Button(bar, text="保存历史", command=self.save_history).pack(side="right")
         ttk.Button(bar, text="打开历史", command=self.load_history).pack(side="right", padx=6)
         panes = ttk.Panedwindow(main, orient="horizontal")
@@ -343,7 +345,7 @@ class Workbench:
     def complete_and_commit(self, doc, missing):
         doc = as_document(doc)
         if missing:
-            values = field_dialog(self.root, "给新特征的符号赋值", [(n, n, "") for n in missing])
+            values = self.fields(self.root, "给新特征的符号赋值", [(n, n, "") for n in missing])
             if values is None:
                 return
             try:
@@ -356,7 +358,7 @@ class Workbench:
         self.commit(doc)
 
     def new_plate(self):
-        values = field_dialog(
+        values = self.fields(
             self.root,
             "新底板 · mm",
             [(k, t, "") for k, t in (("L", "长度 L"), ("W", "宽度 W"), ("T", "板厚 T"))],
@@ -411,7 +413,7 @@ class Workbench:
             if self.forecast:
                 for name in self.forecast.unbound:
                     values.setdefault(name, None)
-            edited = field_dialog(
+            edited = self.fields(
                 self.root, "符号绑定 · mm 或 half(R) 等关系", [(n, n, v) for n, v in values.items()]
             )
             if edited is None:
@@ -435,10 +437,15 @@ class Workbench:
             self.status.set(str(exc))
 
     def load_history(self):
-        name = filedialog.askopenfilename(filetypes=[("JSON", "*.json")])
+        name = self.dialogs.askopenfilename(filetypes=[("JSON", "*.json")])
         if name:
             try:
-                self.commit(as_document(json.loads(Path(name).read_text(encoding="utf-8-sig"))))
+                source=json.loads(Path(name).read_text(encoding="utf-8-sig"))
+                from cad_sequence import is_sequence
+                if is_sequence(source):
+                    self.sequence_window(Path(name))
+                else:
+                    self.commit(as_document(source))
             except (OSError, ValueError) as exc:
                 messagebox.showerror("读取失败", str(exc), parent=self.root)
 
@@ -446,7 +453,7 @@ class Workbench:
         if self.analysis is None:
             self.status.set("完成本次序列的几何验证后即可保存。")
             return
-        name = filedialog.asksaveasfilename(defaultextension=".json", filetypes=[("JSON", "*.json")])
+        name = self.dialogs.asksaveasfilename(defaultextension=".json", filetypes=[("JSON", "*.json")])
         if name:
             try:
                 Path(name).write_text(json_text(self.analysis.doc) + "\n", encoding="utf-8")
@@ -458,12 +465,16 @@ class Workbench:
             return
         self.export_shape(self.forecast.final_state.shape)
 
+    def sequence_window(self, path=None):
+        from cad_studio import studio
+        studio(tk.Toplevel(self.root),path)
+
     def export_current(self):
         if self.analysis is not None:
             self.export_shape(self.analysis.state.shape)
 
     def export_shape(self, shape):
-        name = filedialog.asksaveasfilename(defaultextension=".step", filetypes=[("STEP", "*.step")])
+        name = self.dialogs.asksaveasfilename(defaultextension=".step", filetypes=[("STEP", "*.step")])
         if name:
             try:
                 write_step(shape, name)
@@ -564,5 +575,9 @@ class Workbench:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    Workbench(root, Engine())
+    if (EXAMPLE.parent.parent/"models"/"commands.pt").exists():
+        Workbench(root, Engine())
+    else:
+        from cad_studio import studio
+        studio(root)
     root.mainloop()

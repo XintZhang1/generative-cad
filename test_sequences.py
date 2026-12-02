@@ -1,0 +1,237 @@
+from copy import deepcopy
+import json
+import math
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+import cadquery as cq
+from cad_sequence import (
+    CATALOG,
+    DIALECT,
+    ReplayError,
+    replay,
+    symbolic_view,
+)
+from cad_studio import EXAMPLE, load_bytes
+from deepseek_api import DeepSeek, ProviderError
+from evidence import Evidence, ROOT
+from kernel import difference
+from quality_gate import evaluate
+from quality_lint import issues
+from sequence_corpus import parse_program
+from sequence_runtime import SequenceService
+
+
+class SequenceTests(unittest.TestCase):
+    def test_native_catalog_contract(self):
+        for cls, ops in CATALOG.items():
+            for op in ops:
+                if cls == "construct":
+                    owner, _, member = op.partition(".")
+                    target = getattr(cq, owner)
+                    if member:
+                        target = getattr(target, member)
+                else:
+                    target = getattr(getattr(cq, cls), op)
+                self.assertTrue(callable(target), (cls, op))
+
+    def test_scale_equivalence(self):
+        for length in (0.012, 0.12, 1.2):
+            base = cq.Workplane().box(length, length, length).val()
+            offset = base.translate((3 * length, 0, 0))
+            self.assertFalse(difference(base.wrapped, offset.wrapped)["equivalent"])
+            self.assertTrue(difference(base.wrapped, base.wrapped)["equivalent"])
+        cube = cq.Workplane().box(1, 1, 1)
+        bore = cube.faces(">Z").workplane().hole(0.01)
+        self.assertFalse(
+            difference(cube.val().wrapped, bore.val().wrapped)["equivalent"]
+        )
+
+    def test_modeling_families(self):
+        samples = [
+            ("cq.Workplane('XY').rect(6,4).extrude(3)", 72),
+            ("cq.Workplane('XZ').moveTo(4,0).rect(2,3).revolve()", 48 * math.pi),
+            (
+                "cq.Workplane('XY').circle(3).workplane(offset=6).circle(2).loft()",
+                38 * math.pi,
+            ),
+            ("cq.Workplane('XY').box(8,8,8).edges('|Z').fillet(1)", None),
+            ("cq.Workplane('XY').box(8,8,8).edges('|Z').chamfer(1)", None),
+            ("cq.Workplane('XY').box(8,8,8).faces('>Z').shell(-1)", None),
+            (
+                "cq.Workplane('XY').circle(2).sweep(cq.Workplane('XZ').lineTo(0,6))",
+                24 * math.pi,
+            ),
+            (
+                "cq.Workplane('XY').box(6,6,6).cut(cq.Workplane('XY').sphere(2))",
+                216 - 32 * math.pi / 3,
+            ),
+            (
+                "cq.Workplane('XY').box(6,6,6).intersect(cq.Workplane('XY').sphere(2))",
+                32 * math.pi / 3,
+            ),
+            (
+                "cq.Workplane('XY').box(4,4,4).union(cq.Workplane('XY').box(4,4,4).translate((2,0,0)))",
+                96,
+            ),
+            ("cq.Workplane('XY').sketch().rect(6,4).finalize().extrude(3)", 72),
+            (
+                "cq.Workplane('XY').box(6,6,6).rotate((0,0,0),(0,0,1),45).mirror('XY')",
+                216,
+            ),
+        ]
+        for expr, expected in samples:
+            with self.subTest(expr=expr):
+                result = replay(parse_program("import cadquery as cq\nresult=" + expr))
+                self.assertGreater(result.volume, 0)
+                if expected is not None:
+                    self.assertAlmostEqual(expected, result.volume, places=5)
+        torus = replay(
+            {
+                "dialect": DIALECT,
+                "history": [{"op": "Solid.makeTorus", "id": "t", "args": [8, 2]}],
+            }
+        )
+        self.assertAlmostEqual(torus.volume, 64 * math.pi**2, places=5)
+
+    def test_archive_and_failure_barrier(self):
+        raw = b' {"dialect":"vendor.unknown","history":[{"op":"custom","parameter":6}]} \r\n'
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            doc = load_bytes(raw, ".json", home)
+            self.assertEqual(next((home / "originals").iterdir()).read_bytes(), raw)
+            with self.assertRaisesRegex(ReplayError, "unsupported_dialect"):
+                replay(doc)
+        doc = {
+            "dialect": DIALECT,
+            "history": [
+                {"id": "wp", "op": "Workplane"},
+                {"id": "x", "on": "wp", "op": "newVendorFillet"},
+                {"id": "body", "on": "wp", "op": "box", "args": [3, 4, 5]},
+            ],
+        }
+        with self.assertRaises(ReplayError) as e:
+            replay(doc)
+        self.assertEqual((e.exception.index, e.exception.op), (1, "newVendorFillet"))
+
+    def test_symbolic_prediction_and_current_body(self):
+        doc = json.loads(EXAMPLE.read_text(encoding="utf8"))
+        current = replay(doc)
+        changed = deepcopy(doc)
+        changed["bindings"] = {k: 2 * v for k, v in doc["bindings"].items()}
+        large = replay(changed)
+        self.assertEqual(symbolic_view(current.document), symbolic_view(large.document))
+        self.assertAlmostEqual(large.volume, 8 * current.volume, places=6)
+        self.assertEqual(len(current.document["history"]), len(doc["history"]) - 1)
+        with_selection = deepcopy(current.document)
+        with_selection["history"].append(
+            {"id": "faces", "on": "part", "op": "faces", "args": [">Z"]}
+        )
+        self.assertAlmostEqual(replay(with_selection).volume, current.volume)
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = SequenceService(evidence=Evidence(state_dir=tmp))
+            options = svc.recommend(current)
+            self.assertTrue(options)
+            self.assertTrue(
+                all(
+                    x["status"] in ("executed", "needs_binding", "finish")
+                    for x in options
+                )
+            )
+
+    def test_versioned_modelability(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-C", tmp, *args], text=True
+                ).strip()
+
+            git("init", "-q")
+
+            def commit(msg):
+                git(
+                    "-c",
+                    "user.email=cad@example.invalid",
+                    "-c",
+                    "user.name=CAD",
+                    "commit",
+                    "-q",
+                    "--allow-empty",
+                    "-m",
+                    msg,
+                )
+                return git("rev-parse", "HEAD")
+
+            one = commit("first")
+            db = Evidence(root, version=one)
+            doc = {
+                "dialect": DIALECT,
+                "history": [
+                    {"id": "a", "op": "Workplane"},
+                    {"id": "x", "on": "a", "op": "fillet"},
+                ],
+            }
+            err = ReplayError("operation_failed", 1, "fillet", "radius out of range")
+            key = db.record(doc, err)
+            db.record(doc, err)
+            two = commit("candidate")
+            self.assertEqual(
+                Evidence(root, version=two).factors(),
+                {DIALECT + ":Workplane/fillet": 0.5},
+            )
+            with db.connection() as c:
+                c.execute(
+                    "INSERT INTO observations(id,revision,outcome) VALUES(?,?,'fixed')",
+                    (key, two),
+                )
+                self.assertEqual(
+                    c.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 1
+                )
+            self.assertFalse(Evidence(root, version=two).factors())
+            self.assertTrue(db.factors())
+
+    def test_exact_provider_route_and_lint(self):
+        class BadProvider(DeepSeek):
+            def request(self, *args, **kwargs):
+                return {"data": [{"id": "deepseek-flash", "name": "Other"}]}
+
+        with self.assertRaises(ProviderError):
+            BadProvider().verify()
+        rules = json.loads(
+            (ROOT / "quality/experience.json").read_text(encoding="utf8")
+        )
+        self.assertTrue(
+            issues("import math as m\nm.sqrt = lambda x: x", "source.py", rules)
+        )
+        self.assertTrue(
+            issues(
+                "from unittest.mock import patch as p\np('kernel.volume')",
+                "source.py",
+                rules,
+            )
+        )
+        self.assertFalse(
+            issues("def apply(shape):\n    return shape.Volume()", "source.py", rules)
+        )
+        base = {
+            "id": "a",
+            "status": ["ok"],
+            "topology": [1],
+            "volume": 1,
+            "area": 1,
+            "ms": 1,
+            "family": "cut",
+        }
+        bad, _ = evaluate(
+            [base, {**base, "id": "b"}],
+            [{**base, "status": ["error"]}, {**base, "id": "b", "equivalent": True}],
+        )
+        self.assertEqual(bad, ["a"])
+
+
+if __name__ == "__main__":
+    unittest.main()

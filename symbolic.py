@@ -10,7 +10,8 @@ from kernel import simplify
 
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
-ARITY = {"equal": 1, "opposite": 1, "half": 1, "double": 1, "midpoint": 2}
+ARITY = {"equal": 1, "opposite": 1, "half": 1, "double": 1, "midpoint": 2,
+         "sum": 2, "difference": 2, "product": 2, "ratio": 2}
 BASE = ("BASE", "RECT", "HORIZONTAL", "VERTICAL", "L_FREE", "W_FREE", "T_FREE", "END_OP")
 LABEL = {
     "BOSS": "圆形凸台",
@@ -115,7 +116,17 @@ def value(doc, expr, path=()):
         if missing:
             raise NeedValues(missing)
         k = rel["kind"]
-        if k == "midpoint":
+        if k == "sum":
+            result = args[0] + args[1]
+        elif k == "difference":
+            result = args[0] - args[1]
+        elif k == "product":
+            result = args[0] * args[1]
+        elif k == "ratio":
+            if args[1] == 0:
+                raise DesignError("Undefined ratio with a zero denominator.")
+            result = args[0] / args[1]
+        elif k == "midpoint":
             result = (args[0] + args[1]) / 2
         else:
             result = {"equal": 1.0, "opposite": -1.0, "half": 0.5, "double": 2.0}[k] * args[0]

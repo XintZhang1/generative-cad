@@ -6,7 +6,6 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
 
 import torch
 from kernel import difference, replay
@@ -117,7 +116,13 @@ class SymbolicCAD(unittest.TestCase):
 
         root = tk.Tk()
         root.withdraw()
-        ui = Workbench(root, self.engine)
+        class Dialogs:
+            path = ""
+            def asksaveasfilename(self, **options):
+                return self.path
+            askopenfilename = asksaveasfilename
+        dialogs = Dialogs()
+        ui = Workbench(root, self.engine, dialogs=dialogs, fields=lambda *args: {"L":"80","W":"60","T":"10"})
 
         def ready():
             end = time.monotonic() + 20
@@ -135,21 +140,19 @@ class SymbolicCAD(unittest.TestCase):
             self.assertEqual(len(ui.analysis.events), 8)
             with tempfile.TemporaryDirectory() as tmp:
                 path = Path(tmp) / "part.json"
-                with patch("workbench.filedialog.asksaveasfilename", return_value=str(path)):
-                    ui.save_history()
+                dialogs.path=str(path)
+                ui.save_history()
                 self.assertIn("bindings", json.loads(path.read_text(encoding="utf-8")))
                 ui.undo_operation()
                 ready()
                 self.assertEqual(len(ui.analysis.events), 7)
-                with patch("workbench.filedialog.askopenfilename", return_value=str(path)):
-                    ui.load_history()
+                ui.load_history()
                 ready()
                 step = Path(tmp) / "current.step"
-                with patch("workbench.filedialog.asksaveasfilename", return_value=str(step)):
-                    ui.export_current()
+                dialogs.path=str(step)
+                ui.export_current()
                 self.assertTrue(difference(read_step(step), ui.analysis.state.shape)["equivalent"])
-            with patch("workbench.field_dialog", return_value={"L": "80", "W": "60", "T": "10"}):
-                ui.new_plate()
+            ui.new_plate()
             ready()
             self.assertEqual(len(ui.analysis.events), 1)
             ui.rotate(20)

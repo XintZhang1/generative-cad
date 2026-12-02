@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+root=$(git rev-parse --show-toplevel)
+interpreter=python
+if test -f "$root/.venv/Scripts/python.exe"; then interpreter="$root/.venv/Scripts/python.exe"; fi
+if test -x "$root/.venv/bin/python"; then interpreter="$root/.venv/bin/python"; fi
+git diff --cached --check
+"$interpreter" "$root/quality_lint.py" --root "$root" --staged

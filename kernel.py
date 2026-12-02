@@ -1,5 +1,3 @@
-"""SolveSpace sketch constraints, OCCT feature replay, equivalence and STEP I/O."""
-
 from dataclasses import dataclass
 from functools import lru_cache
 from math import isfinite
@@ -13,6 +11,7 @@ from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism
 from OCP.GProp import GProp_GProps
+from OCP.Precision import Precision
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
 from OCP.TopAbs import TopAbs_SOLID
@@ -23,7 +22,7 @@ from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
 from history import DesignError, group_holes, members, resolve
 
 
-_sketch_lock = Lock()  # libslvs exposes a process-wide sketch workspace.
+_sketch_lock = Lock()
 
 
 def solved():
@@ -184,7 +183,6 @@ def replay(operations, *, require_effect=False):
 
 
 def replay_events(events, *, require_effect=False):
-    """Reference interpreter for an already validated event tape. Edits trigger regeneration."""
     feature_tree, by_id = [], {}
     state = None
     for event in events:
@@ -205,12 +203,15 @@ def replay_events(events, *, require_effect=False):
 
 
 def difference(a, b):
-    # Check both oriented differences. Equal volume alone misses displaced holes.
     pieces = (boolean(a, b), boolean(b, a))
     if not all(BRepCheck_Analyzer(shape).IsValid() for shape in pieces):
         raise DesignError("OCCT could not certify the Boolean difference.")
     left, right = (abs(volume(shape)) for shape in pieces)
-    tolerance = max(1e-5, 1e-9 * max(volume(a), volume(b)))
+    surface = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(a, surface)
+    area_a = surface.Mass()
+    BRepGProp.SurfaceProperties_s(b, surface)
+    tolerance = (area_a + surface.Mass()) * Precision.Confusion_s()
     return {
         "raw_only_mm3": left,
         "simplified_only_mm3": right,

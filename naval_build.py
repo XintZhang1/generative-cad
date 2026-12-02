@@ -7,6 +7,7 @@ from hashlib import sha256
 import json
 import math
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 
 import cadquery as cq
@@ -37,37 +38,47 @@ def dump(path, data):
 
 
 def publish_delivery(staged, out):
-    if not out.exists():
-        staged.rename(out)
-        return
+    from maintenance import lease
+
+    out = out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with lease(out / ".cad-publish.lock") as acquired:
+        if not acquired:
+            raise BlockingIOError(f"Another build is publishing to {out}")
+        with TemporaryDirectory(dir=out, prefix=".cad-publish-") as temp:
+            work = Path(temp)
+            candidate = work / "candidate"
+            shutil.move(staged, candidate)
+            install_delivery(candidate, out, work / "previous")
+
+
+def install_delivery(staged, out, previous):
     receipt = Path("ai-provenance.json")
     files = sorted(p.relative_to(staged) for p in staged.rglob("*") if p.is_file())
-    with TemporaryDirectory(dir=staged.parent) as temp:
-        previous = Path(temp)
-        with ExitStack() as rollback:
-            for name in (receipt, *(p for p in files if p != receipt)):
-                target = out / name
-                if not target.resolve().is_relative_to(out.resolve()):
-                    raise ValueError(f"Delivery path outside the output directory: {name}")
-                missing = []
-                parent = target.parent
-                while not parent.exists():
-                    missing.append(parent)
-                    parent = parent.parent
-                for folder in reversed(missing):
-                    folder.mkdir()
-                    rollback.callback(folder.rmdir)
-                if target.is_file():
-                    backup = previous / name
-                    backup.parent.mkdir(parents=True, exist_ok=True)
-                    target.replace(backup)
-                    rollback.callback(backup.replace, target)
-                if name != receipt:
-                    (staged / name).replace(target)
-                    rollback.callback(target.unlink, missing_ok=True)
-            if (staged / receipt).is_file():
-                (staged / receipt).replace(out / receipt)
-            rollback.pop_all()
+    with ExitStack() as rollback:
+        for name in (receipt, *(p for p in files if p != receipt)):
+            target = out / name
+            if not target.resolve().is_relative_to(out):
+                raise ValueError(f"Delivery path outside the output directory: {name}")
+            missing = []
+            parent = target.parent
+            while not parent.exists():
+                missing.append(parent)
+                parent = parent.parent
+            for folder in reversed(missing):
+                folder.mkdir()
+                rollback.callback(folder.rmdir)
+            if target.is_file():
+                backup = previous / name
+                backup.parent.mkdir(parents=True, exist_ok=True)
+                target.replace(backup)
+                rollback.callback(backup.replace, target)
+            if name != receipt:
+                (staged / name).replace(target)
+                rollback.callback(target.unlink, missing_ok=True)
+        if (staged / receipt).is_file():
+            (staged / receipt).replace(out / receipt)
+        rollback.pop_all()
 
 
 def table(path, rows):
@@ -361,7 +372,8 @@ def design_for_views(title, rows):
 
 def build(source, run, out, views=True):
     out.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=out.parent) as temp:
+    staging_parent = out if out.is_dir() else out.parent
+    with TemporaryDirectory(dir=staging_parent, prefix=".cad-stage-") as temp:
         staged = Path(temp) / "delivery"
         passed = build_staged(source, run, staged, views)
         if passed:

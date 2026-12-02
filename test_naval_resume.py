@@ -7,6 +7,7 @@ import unittest
 
 from deepseek_api import FAMILY, MODEL
 from history import DesignError
+from maintenance import lease
 from naval_build import build, publish_delivery
 from naval_program import generate_program, STAGES
 from verify_provider_run import read_program_files, verify
@@ -96,9 +97,28 @@ class NavalResumeTests(unittest.TestCase):
         (blocked / "existing").write_bytes(b"preserved")
         with self.assertRaises(OSError):
             publish_delivery(staged, delivery)
-        self.assertEqual({p.name for p in delivery.iterdir()}, {*old, blocked.name})
+        self.assertEqual({p.name for p in delivery.iterdir()}, {*old, blocked.name, ".cad-publish.lock"})
         self.assertEqual({name: (delivery / name).read_bytes() for name in old}, old)
         self.assertEqual((blocked / "existing").read_bytes(), b"preserved")
+
+    def test_delivery_blocks_competing_publish_until_lock_released(self):
+        delivery = self.out / "delivery"
+        staged = self.out / "candidate"
+        delivery.mkdir()
+        staged.mkdir()
+        product = "hull.step"
+        (delivery / product).write_bytes(b"original hull")
+        (staged / product).write_bytes(b"revised hull")
+
+        with lease(delivery / ".cad-publish.lock") as obtained:
+            self.assertTrue(obtained)
+            with self.assertRaises(BlockingIOError):
+                publish_delivery(staged, delivery)
+            self.assertEqual((delivery / product).read_bytes(), b"original hull")
+            self.assertEqual((staged / product).read_bytes(), b"revised hull")
+
+        publish_delivery(staged, delivery)
+        self.assertEqual((delivery / product).read_bytes(), b"revised hull")
 
     def test_rejected_provider_response_preserves_delivery(self):
         report = self.generate()

@@ -1,0 +1,10 @@
+{
+  "id": "CAD-10808c1fdf16",
+  "check": "rejected_statement",
+  "files": [
+    "cad_multistep_return.py"
+  ],
+  "digest": "10808c1fdf162ed94674227dc94cb3e656b46b568e746a4275dbfa82178b7319",
+  "rejected_commit": "37a5a157238370ff5091a70a961ff0fbf69a93d2",
+  "reason": "cad_multistep_return.py:211 When either trained arm samples a two-decision trajectory, the training log saves the candidate indices and reward but omits both sampling probabilities. With exploration enabled, the policy changes after each update, so the final weights cannot recover the probabilities used for those draws. Record the actual exploration-adjusted probability of each sampled decision so the documented policy-gradient evidence can be checked."
+}

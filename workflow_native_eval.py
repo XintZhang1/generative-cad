@@ -206,7 +206,7 @@ class NAPAWeb(PassageSection):
     host, host_role, allowance_symbol = "S5", "frame", "S1"
 
     def __init__(self, root):
-        from hashlib import file_digest
+        from hashlib import file_digest, sha256
         from itertools import groupby
         from xml.etree import ElementTree as ET
         from zipfile import ZipFile
@@ -218,11 +218,13 @@ class NAPAWeb(PassageSection):
         from OCP.gp import gp_Pnt
 
         folder = root / "data" / "ship-kcs"
-        manifest = json.loads((folder / "NAPA-OHCM.source.json").read_bytes())
+        manifest_bytes = (folder / "NAPA-OHCM.source.json").read_bytes()
+        manifest = json.loads(manifest_bytes)
         archive = folder / "NAPA-OHCM_MID-SHIP-V286.zip"
         with archive.open("rb") as stream:
             if file_digest(stream, "sha256").hexdigest() != manifest["sha256"]:
                 raise ValueError("NAPA OCX bytes differ from the source manifest")
+        self.input_hashes = {archive.name: manifest["sha256"], "NAPA-OHCM.source.json": sha256(manifest_bytes).hexdigest()}
         with ZipFile(archive) as z:
             doc = ET.fromstring(z.read("NAPA-OHCM_MID-SHIP-V286.3docx"))
         member = "P:P1/MDKBEAM#12"
@@ -342,6 +344,7 @@ def _frozen_public_kcs(root):
             if file_digest(stream, "sha256").hexdigest() != digest:
                 raise ValueError(f"Public KCS fixture identity mismatch: {name}")
     scene = KCSSection(root)
+    scene.input_hashes = expected.copy()
     routes = scene.inspect(scene.station)
     states = {}
     for role in scene.route_symbols:

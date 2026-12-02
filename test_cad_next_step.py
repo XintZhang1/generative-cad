@@ -1,14 +1,17 @@
+from concurrent.futures import Future
+from dataclasses import replace
 from io import StringIO
 import json
 from pathlib import Path
 from threading import Event
+from types import SimpleNamespace
 from unittest import TestCase, skipUnless
 
 import torch
 
 from cad_cpu_loop import compact_runtime
-from cad_kernel_loop import NativePassage, PassageSession
-from cad_next_step import LocalNextStep, serve
+from cad_kernel_loop import NativePassage, Node, PassageSession, View
+from cad_next_step import LocalNextStep, position, serve
 from workflow_design_fixture import load_fixture
 
 
@@ -25,6 +28,115 @@ class ProtocolTests(TestCase):
             ["INVALID_JSON", "EXPECTED_OBJECT", "UNKNOWN_OPERATION", None],
         )
         self.assertEqual(replies[-1]["status"], "closed")
+
+    def test_reject_during_precompute_then_find_same_service_or_abstain(self):
+        base = Node(View("r", 1.0, ()), (), (), 6, 0, 10.0)
+        scene = SimpleNamespace(
+            route_symbols={"water": ("W", "Dw"), "ballast": ("B", "Db")},
+            allowance_symbol="A",
+        )
+        session = SimpleNamespace(
+            current=base,
+            kernel=SimpleNamespace(
+                scene=scene, context=lambda n: ["TASK", "KERNEL", "HISTORY"]
+            ),
+        )
+        ballast = replace(base, steps=(("OP.locate_crossing", "B", "H"),))
+        water = replace(base, steps=(("OP.locate_crossing", "W", "H"),))
+        bore = replace(base, steps=(("OP.derive_bore", "REL.sum", "Db", "A"),))
+        swap = replace(base, steps=(("OP.derive_bore", "REL.sum", "A", "Db"),))
+        calls = []
+
+        def terminal(first, role):
+            end = replace(
+                first, steps=first.steps + (("OP.FINISH",),), passed_edits=("current",)
+            )
+            return [first, end], {"events": [], "selected_service": role}
+
+        def propose(engine, session, start, role, *, horizon, **kwargs):
+            if horizon > 1:
+                return terminal(start, role)
+            sequence = [
+                water,
+                ballast,
+                ballast,
+                water,
+                bore,
+                bore,
+                swap,
+                ballast,
+                water,
+                swap,
+            ]
+            chosen = sequence[min(len(calls), len(sequence) - 1)]
+            calls.append(chosen)
+            return [base, chosen], {"events": []}
+
+        class Adapter:
+            def scores(self, engine, context, actions):
+                return [int(a[1] == "B") for a in actions]
+
+        client = LocalNextStep(None, session, Adapter(), propose=propose)
+        self.addCleanup(client.close)
+
+        def call(op, **fields):
+            return client.handle({"op": op, **fields})
+
+        # A cached water passage returned under the ballast focus cannot service a ballast request.
+        mislabeled = Future()
+        suffix, result = terminal(water, "water")
+        mislabeled.set_result({"ballast": ([base, *suffix], result)})
+        client.jobs[position(base)] = mislabeled
+        self.assertEqual(
+            call("next", priority="trim_transfer")["code"], "NO_VERIFIED_STEP"
+        )
+        # Foreground also initially generates the wrong route. Only the correct second draw is offered.
+        first = call("next", role="ballast")
+        self.assertEqual(first["tokens"], list(ballast.steps[-1]))
+        self.assertEqual(len(calls), 2)
+        future = Future()
+        client.jobs[position(base)] = future
+        self.assertEqual(
+            call("feedback", rating="reject", ticket=first["ticket"])["status"],
+            "feedback",
+        )
+        self.assertEqual(
+            call("choose", ticket=first["ticket"])["code"], "UNKNOWN_OR_STALE_TICKET"
+        )
+        self.assertEqual(
+            call("apply", tokens=list(ballast.steps[-1]), ticket=first["ticket"])[
+                "code"
+            ],
+            "UNKNOWN_OR_STALE_TICKET",
+        )
+        self.assertEqual(call("next", role="ballast")["status"], "pending")
+        tail, result = terminal(ballast, "ballast")
+        # Water has a valid first step and a failed suffix; the priority adapter only sees ballast.
+        future.set_result(
+            {
+                "ballast": ([base, *tail], result),
+                "water": ([base, water], {"selected_service": "water", "events": []}),
+            }
+        )
+        call("wait")
+        second = call("next", priority="trim_transfer")
+        self.assertEqual(second["scored_alternatives"], 1)
+        self.assertEqual(second["verification"], "complete_native_suffix")
+        self.assertEqual(second["tokens"], list(bore.steps[-1]))
+        self.assertEqual(second["selected_service"], "ballast")
+        self.assertEqual(
+            call("feedback", rating="reject", ticket=second["ticket"])["status"],
+            "feedback",
+        )
+        blocked = call("next", role="ballast")
+        self.assertEqual(blocked["code"], "NO_ALTERNATIVE_IN_BUDGET")
+        count = len(calls)
+        self.assertEqual(call("next", role="ballast"), blocked)
+        self.assertEqual(len(calls), count)
+        self.assertEqual(
+            call("next", priority="trim_transfer")["code"], "NO_ALTERNATIVE_IN_BUDGET"
+        )
+        self.assertEqual(call("next", role="water")["tokens"], list(water.steps[-1]))
 
 
 CHECKPOINT = Path(__file__).parent / "out/workflow-decoder/compact-cpu-int8.pt"
@@ -123,6 +235,102 @@ class NativeProtocolTests(TestCase):
         self.assertEqual(
             len(self.send("choose", ticket=rec["ticket"])["passed_edits"]), 4
         )
+
+    def test_choosing_a_verified_alternative_serves_the_entire_native_suffix_from_cache(
+        self,
+    ):
+        scene = self.fixture.scene
+        route, od = scene.route_symbols["ballast"]
+        program = [
+            ["OP.derive_bore", "REL.sum", od, scene.allowance_symbol],
+            ["OP.locate_crossing", route, scene.host],
+            ["OP.cut_passage", scene.host, route],
+            ["OP.FINISH"],
+        ]
+        calls = []
+
+        def propose(engine, session, start, role, *, horizon, **kwargs):
+            calls.append(horizon)
+            path = [start]
+            for tokens in program[len(start.steps) : len(start.steps) + horizon]:
+                path.append(
+                    session.prepare(path[-1], {"tokens": tokens, "ended": True})
+                )
+            return path, {"events": [], "selected_service": role}
+
+        class Adapter:
+            def scores(self, engine, context, actions):
+                return [int(a[1] == route) for a in actions]
+
+        client = LocalNextStep(self.engine, self.session, Adapter(), propose=propose)
+        self.addCleanup(client.close)
+        client.handle({"op": "precompute"})
+        client.handle({"op": "wait"})
+        original = client.handle({"op": "next", "priority": "trim_transfer"})
+        self.assertEqual(original["tokens"], program[1])
+        client.handle(
+            {"op": "feedback", "ticket": original["ticket"], "rating": "reject"}
+        )
+        first = client.handle({"op": "next", "priority": "trim_transfer"})
+        self.assertEqual(first["tokens"], program[0])
+        self.assertEqual(first["verification"], "complete_native_suffix")
+        self.assertEqual(calls, [1, 5])
+        client.handle({"op": "choose", "ticket": first["ticket"]})
+        for step in program[1:]:
+            following = client.handle({"op": "next"})
+            self.assertEqual(following["source"], "precomputed")
+            self.assertEqual(following["tokens"], step)
+            self.assertEqual(
+                client.handle({"op": "choose", "ticket": following["ticket"]})[
+                    "status"
+                ],
+                "committed",
+            )
+        self.assertTrue(self.session.current.finished)
+        self.assertEqual(calls, [1, 5])
+
+    def test_apply_with_ticket_and_revision_depth_guards(self):
+        root = self.send("state")
+        expected = {"revision": root["revision"], "depth": 0}
+        scene = self.fixture.scene
+        rec = self.send("next", role="ballast")
+        # The user manually changes the route on a still-live suggestion.
+        tokens = [
+            "OP.locate_crossing",
+            scene.route_symbols["service_water"][0],
+            scene.host,
+        ]
+        selected = self.send(
+            "apply", tokens=tokens, ticket=rec["ticket"], expected=expected
+        )
+        self.assertEqual(selected["depth"], 1)
+        self.assertEqual(self.send("feedback", rating="reject")["target"], "committed")
+        self.assertEqual(self.session.current.steps[-1], tuple(tokens))
+
+        def conflicts(expected):
+            old = self.session.current
+            for op, args in (
+                ("apply", {"tokens": tokens}),
+                ("revise", {"step_index": 0, "tokens": tokens}),
+                ("edit", {"station_m": root["station_m"]}),
+            ):
+                self.assertEqual(
+                    self.send(op, expected=expected, **args)["code"], "STATE_CONFLICT"
+                )
+                self.assertIs(self.session.current, old)
+
+        conflicts(expected)
+        self.assertEqual(
+            self.send("apply", ticket=rec["ticket"], tokens=tokens)["code"],
+            "UNKNOWN_OR_STALE_TICKET",
+        )
+        same_depth = {"revision": root["revision"], "depth": 1}
+        edited = self.send(
+            "edit", expected=same_depth, station_m=root["station_m"] + 0.05
+        )
+        self.assertEqual(edited["depth"], 1)
+        self.assertNotEqual(edited["revision"], root["revision"])
+        conflicts(same_depth)
 
     def test_queued_job_cannot_publish_after_revision_change(self):
         release = Event()

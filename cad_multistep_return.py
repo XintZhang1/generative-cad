@@ -178,18 +178,24 @@ class Policy(torch.nn.Module):
 def trajectory(policy, project, intent, generator, two_steps, exploration):
     state = project.first[intent]
     if not state.actions:
-        return None, -1.0, [None, None]
+        return None, -1.0, [None, None], [None, None]
     first = policy.distribution(state, 1, exploration)
     i = int(torch.multinomial(first.detach(), 1, generator=generator))
     logp = first[i].log()
+    route_probability = first[i].detach().item()
     state = project.second[intent][i]
     if not state.actions:
-        return logp, -1.0, [i, None]
+        return logp, -1.0, [i, None], [route_probability, None]
     second = policy.distribution(state, 2, exploration)
     j = int(torch.multinomial(second.detach(), 1, generator=generator))
     if two_steps:
         logp = logp + second[j].log()
-    return logp, terminal(project.outcomes[i][j], intent), [i, j]
+    return (
+        logp,
+        terminal(project.outcomes[i][j], intent),
+        [i, j],
+        [route_probability, second[j].detach().item()],
+    )
 
 
 def train(policy, projects, args, two_steps, log):
@@ -203,7 +209,7 @@ def train(policy, projects, args, two_steps, log):
         losses, returns = [], []
         for _ in range(args.batch):
             project, intent = rng.choice(projects), rng.randrange(2)
-            logp, reward, choices = trajectory(
+            logp, reward, choices, probabilities = trajectory(
                 policy, project, intent, generator, two_steps, args.exploration
             )
             if logp is not None:
@@ -216,6 +222,11 @@ def train(policy, projects, args, two_steps, log):
                         project=project.seed,
                         intent=intent,
                         choices=choices,
+                        conditional_probabilities=probabilities,
+                        baseline_before_update=baseline,
+                        gradient_log_probability=logp.detach().item()
+                        if logp is not None
+                        else None,
                         reward=reward,
                     )
                 ),
@@ -342,6 +353,7 @@ def main(args):
         coverage={"train": coverage(train_set), "test": coverage(test_set)},
         test={},
         generated_service_foci=list(SERVICES),
+        training_receipts="conditional_probabilities records the selected locate probability and the selected bore probability conditional on that locate, both under the sampling distribution including exploration. A missing draw is null. gradient_log_probability includes only draws assigned credit in that arm. The per-trajectory loss is minus the advantage (reward minus baseline_before_update) times this log probability.",
         conditions=[
             "nominal dimensions",
             "selected pipe OD enlarged 10%",

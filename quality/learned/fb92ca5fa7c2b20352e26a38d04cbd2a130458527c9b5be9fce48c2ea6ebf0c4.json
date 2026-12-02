@@ -1,0 +1,10 @@
+{
+  "id": "CAD-fb92ca5fa7c2",
+  "check": "rejected_statement",
+  "files": [
+    "cad_next_step.py"
+  ],
+  "digest": "fb92ca5fa7c2b20352e26a38d04cbd2a130458527c9b5be9fce48c2ea6ebf0c4",
+  "rejected_commit": "37a5a157238370ff5091a70a961ff0fbf69a93d2",
+  "reason": "cad_next_step.py:70 When a rollout locates a crossing but later exhausts retries after a native cut rejection, collection still publishes its first edge. Priority ranking can then recommend that edge as its best precomputed branch even though the rollout found no validated completion. Require a finished rollout for priority-ranked branches, or explicitly report that only the immediate step was validated."
+}

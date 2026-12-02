@@ -583,7 +583,7 @@
     "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
     "settings": {
       "checkpoint": "out\\workflow-decoder\\compact-cpu-int8.pt",
-      "out": "out\\cpu-two-step-return-v2",
+      "out": "out\\cpu-two-step-return-reviewed",
       "train_projects": 12,
       "test_projects": 8,
       "samples": 8,
@@ -715,6 +715,7 @@
       "ballast",
       "service_water"
     ],
+    "training_receipts": "conditional_probabilities records the selected locate probability and the selected bore probability conditional on that locate, both under the sampling distribution including exploration. A missing draw is null. gradient_log_probability includes only draws assigned credit in that arm. The per-trajectory loss is minus the advantage (reward minus baseline_before_update) times this log probability.",
     "conditions": [
       "nominal dimensions",
       "selected pipe OD enlarged 10%",
@@ -727,7 +728,54 @@
       "incomplete": -1.0
     },
     "features": "First step: task tag / observed service category. Second: operand multiplicities for selected OD, other OD, and allowance. Zero-initialized 4- and 9-weight residuals on the frozen decoder scores.",
-    "scope": "Restricted to two observed services, locate then sum, followed by up to two greedy compact actions. No rerolls for cut/FINISH. Empty pools count as task failures. Commuted operands share one candidate. Both non-frozen arms sample with the same epsilon mixture; test uses its unperturbed policy. Rewards are native and service-based, with no human labels."
+    "scope": "Restricted to two observed services, locate then sum, followed by up to two greedy compact actions. No rerolls for cut/FINISH. Empty pools count as task failures. Commuted operands share one candidate. Both non-frozen arms sample with the same epsilon mixture; test uses its unperturbed policy. Rewards are native and service-based, with no human labels.",
+    "replayed_gradient_receipts": {
+      "sha256": {
+        "both_steps_test.json": "3bbe9753971edc671b86d8cc0629fa12ea4f02d9922f844578b54f2037be60fd",
+        "both_steps_train.jsonl": "0d6d6f1ac1873a5a2dedf3bc0a350e1da66afdb98ad201ee282852d13931376f",
+        "first_only_test.json": "cac533f70f6a74e277269909caabd7982cf6dfcbf8c28d7bd4827420f58e1025",
+        "first_only_train.jsonl": "de08c10b5fc6cf942d936e8b135908c7eabdeaa6e428d348166a7f331d7cd036",
+        "frozen_test.json": "7b9e558c1afa53f6acad86de7fb924042023a3ef2d4753a85a6e85f7200d6d10",
+        "generated.jsonl": "dfedeb613786231e0212022ee1a3fc6b994d4db50673dbbbbbeb53c29731fe57",
+        "study.json": "f4c2003dfa2527c0fc0890f49b4a6cb3ca00e2c52dd61b0d409911d4db6eeb64"
+      },
+      "same_bytes_as_prior": [
+        "both_steps_test.json",
+        "first_only_test.json",
+        "frozen_test.json",
+        "generated.jsonl"
+      ],
+      "same_heldout_metrics_and_weights": true,
+      "same_coverage": true,
+      "gradient_receipts": {
+        "first_only": {
+          "draws": 1920,
+          "maximum_log_probability_residual": 1.193794738618692e-07,
+          "minimum_sampled_probabilities": [
+            0.1005074754357338,
+            0.308672159910202
+          ],
+          "maximum_sampled_probabilities": [
+            0.8995466232299805,
+            0.6913278698921204
+          ],
+          "all_choices_rewards_and_baselines_verified": true
+        },
+        "both_steps": {
+          "draws": 1920,
+          "maximum_log_probability_residual": 3.9724585576550453e-07,
+          "minimum_sampled_probabilities": [
+            0.10046344250440598,
+            0.10014207661151886
+          ],
+          "maximum_sampled_probabilities": [
+            0.8995946049690247,
+            0.8998683094978333
+          ],
+          "all_choices_rewards_and_baselines_verified": true
+        }
+      }
+    }
   },
   "interactive": {
     "fixture": "kcs",
@@ -750,7 +798,25 @@
     "out/cpu-loop/learn-interactions/bench.json": "00cf11d64cc48cc3d1100ce5c61e05c8456f6bbf51bad1f3b90107889d81a278",
     "out/cpu-loop/verified/report.json": "17324bee6f1d94ded4074bd56ec0fc14afc3b147caa4a45676f24da551e8af7f",
     "out/cpu-loop/verified/traces.jsonl": "41201d8bfdbe69de6feeffce1b0b6491ffb694ebe766715b2802c70371af9f16",
-    "out/cpu-two-step-return-v2/study.json": "742f11aa3a95a563f33d7c55a93dbdfc93c68730c508b05a063cb7292d7471ce",
-    "out/cpu-two-step-return-v2/generated.jsonl": "dfedeb613786231e0212022ee1a3fc6b994d4db50673dbbbbbeb53c29731fe57"
+    "out/cpu-loop/reviewed-session.json": "1b609b464b7b55a31611c4b0d92e8891eb928236c471e3a0d8509fdbfe2f4436",
+    "out/cpu-two-step-return-reviewed/study.json": "f4c2003dfa2527c0fc0890f49b4a6cb3ca00e2c52dd61b0d409911d4db6eeb64",
+    "out/cpu-two-step-return-reviewed/verification.json": "247880d52324dd18ff31d5d96487639222bd0e4a2e2337a584a64023eacee054",
+    "out/cpu-two-step-return-reviewed/generated.jsonl": "dfedeb613786231e0212022ee1a3fc6b994d4db50673dbbbbbeb53c29731fe57",
+    "out/cpu-two-step-return-reviewed/both_steps_train.jsonl": "0d6d6f1ac1873a5a2dedf3bc0a350e1da66afdb98ad201ee282852d13931376f",
+    "out/cpu-two-step-return-reviewed/first_only_train.jsonl": "de08c10b5fc6cf942d936e8b135908c7eabdeaa6e428d348166a7f331d7cd036",
+    "out/cpu-loop/learn-interactions/release-parity.json": "ad6c577928d0ff0d74c51eb1eeceed46660487ad675fedb46dae217b325b7153"
+  },
+  "reviewed_native_session": {
+    "fixture": "napa",
+    "agent": "test_agent",
+    "requests": 25,
+    "native_terminal_events": 2,
+    "separate_interventions": 1,
+    "human_ratings": 0,
+    "sha256": "064ff7a7f277ae451274b8bdf844fe9d3c2892ab01d89854aed7023fcf33e660",
+    "fixture_inputs_sha256": {
+      "NAPA-OHCM_MID-SHIP-V286.zip": "7f64eff2ef7bf5a20ec27d3d49437daa1daf5b2930508e325599bdca161b5416",
+      "NAPA-OHCM.source.json": "53c2f5a49c894690dbe90b5ffe609e7db1e78412fd8dc38256db754151dcc772"
+    }
   }
 }

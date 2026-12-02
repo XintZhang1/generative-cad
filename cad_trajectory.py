@@ -19,6 +19,11 @@ def implementation_hash():
         "cad_cpu_decode.py",
         "cad_cpu_loop.py",
         "workflow_native_eval.py",
+        "workflow_design_fixture.py",
+        "workflow_corpus.py",
+        "naval_hull.py",
+        "naval_piping.py",
+        "naval_project.py",
         "naval_acceptance.py",
         "naval_structure.py",
         "naval_build.py",
@@ -28,8 +33,8 @@ def implementation_hash():
     return digest.hexdigest()
 
 
-def snapshot(client):
-    node = client.session.current
+def snapshot(client, node=None):
+    node = client.session.current if node is None else node
     return {
         "revision": node.view.revision,
         "steps": node.steps,
@@ -54,7 +59,7 @@ class SessionJournal:
         feedback_source="unspecified",
     ):
         self.metadata = dict(
-            schema="cad-interaction/1",
+            schema="cad-interaction/2",
             session=uuid4().hex,
             checkpoint_sha256=checkpoint_sha256,
             adapter_sha256=adapter_sha256,
@@ -66,6 +71,8 @@ class SessionJournal:
         )
         self.stream = Path(path).open("x", encoding="utf8")
         self.last = None
+        self.offers = {}
+        self.confirmed = {}
         self.index = 0
         self.origin = monotonic_ns()
 
@@ -76,10 +83,39 @@ class SessionJournal:
     def start(self, client):
         if self.last is not None:
             raise ValueError("Session already recorded")
+        self.metadata["fixture_inputs_sha256"] = dict(getattr(client.session.kernel.scene, "input_hashes", {}))
         self.last = snapshot(client)
         self._write(dict(kind="start", **self.metadata, state=self.last))
 
-    def record(self, client, request, result):
+    def decision_before(self, client, request):
+        """Capture the causal parent before a revision can replace the old node map."""
+        op = request.get("op")
+        if op not in ("next", "choose", "apply", "feedback", "revise"):
+            return None
+        session = client.session
+        with session.lock:
+            node = session.current
+            ticket = request.get("ticket")
+            intent = self.offers.get(ticket, []) if isinstance(ticket, str) else []
+            previous = None
+            if op == "revise" or (op == "feedback" and "ticket" not in request):
+                index = (
+                    request.get("step_index") if op == "revise" else len(node.steps) - 1
+                )
+                if type(index) is not int or not 0 <= index < len(node.steps):
+                    return None
+                intent = self.confirmed.get(
+                    (node.view.revision, node.steps[: index + 1]), []
+                )
+                previous = node.steps[index]
+                node = session.nodes[node.steps[:index]]
+            return dict(
+                parent=snapshot(client, node),
+                previous_action=previous,
+                offered_intents=intent,
+            )
+
+    def record(self, client, request, result, decision=None):
         current = snapshot(client)
         self.index += 1
         op = request.get("op")
@@ -100,9 +136,37 @@ class SessionJournal:
             before=self.last,
             after=current,
         )
+        if decision is not None:
+            event["decision"] = decision
+        if op == "next" and result.get("status") == "proposal":
+            intent = {
+                key: request[key] for key in ("role", "priority") if key in request
+            }
+            if not intent and result.get("role"):
+                intent = {"continued_role": result["role"]}
+            offered = self.offers.setdefault(result["ticket"], [])
+            if intent not in offered:
+                offered.append(intent)
+        if result.get("status") == "committed":
+            node = client.session.current
+            if op in ("choose", "apply") and "ticket" in request and decision is not None:
+                self.confirmed[(node.view.revision, node.steps)] = decision[
+                    "offered_intents"
+                ]
+            if op in ("edit", "revise"):
+                keep = len(node.steps) if op == "edit" else len(node.steps) - 1
+                self.confirmed = {
+                    (node.view.revision, prefix): intents
+                    for (revision, prefix), intents in self.confirmed.items()
+                    if revision == self.last["revision"]
+                    and len(prefix) <= keep
+                    and node.steps[: len(prefix)] == prefix
+                }
+            self.offers.clear()
         if result.get("status") == "committed" and current["finished"]:
             # This physical witness can be evaluated later with the work order at the decision point.
-            event["terminal_witness"] = dict(
+            kind = "intervention_witness" if op == "edit" else "terminal_witness"
+            event[kind] = dict(
                 source="native",
                 checks=current["observation"]["passed_edits"],
                 route=next(

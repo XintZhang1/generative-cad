@@ -1,0 +1,10 @@
+{
+  "id": "CAD-726f1253a1a9",
+  "check": "rejected_statement",
+  "files": [
+    "cad_trajectory.py"
+  ],
+  "digest": "726f1253a1a9efc6fd766c810511b149a382ed0570a55565a1a1e886a3231ef0",
+  "rejected_commit": "37a5a157238370ff5091a70a961ff0fbf69a93d2",
+  "reason": "cad_trajectory.py:15 When fixture construction or the underlying KCS or NAPA input changes, a new session can carry the same native implementation hash and fixture name even though it used different geometry. The digest omits workflow_design_fixture.py and the geometry inputs. Record the fixture implementation and input content digests so journal consumers can identify the geometry behind a terminal witness."
+}

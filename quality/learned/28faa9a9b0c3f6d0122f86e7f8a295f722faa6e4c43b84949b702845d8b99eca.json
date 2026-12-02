@@ -1,0 +1,10 @@
+{
+  "id": "CAD-28faa9a9b0c3",
+  "check": "rejected_statement",
+  "files": [
+    "cad_next_step.py"
+  ],
+  "digest": "28faa9a9b0c3f6d0122f86e7f8a295f722faa6e4c43b84949b702845d8b99eca",
+  "rejected_commit": "37a5a157238370ff5091a70a961ff0fbf69a93d2",
+  "reason": "cad_next_step.py:176 When an explicit role request produces a valid crossing for the other service, the service offers it under the requested role and allows the user to commit it. The compiler deliberately permits either crossing, and the foreground path never checks the selected service. The same mismatch can enter the cache because precomputation indexes paths by the requested role. Filter or retry mismatched proposals before offering them for an explicit role."
+}

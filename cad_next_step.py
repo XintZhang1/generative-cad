@@ -24,19 +24,29 @@ def position(node):
     return node.view.revision, node.steps
 
 
+def action_key(tokens):
+    if tokens[:2] == ("OP.derive_bore", "REL.sum"):
+        return (*tokens[:2], *sorted(tokens[2:]))
+    return tokens
+
+
 class LocalNextStep:
     """JSONL calls run serially. One worker builds private branches against a captured node."""
 
-    def __init__(self, engine, session, adapter=None, *, mode="resample"):
+    def __init__(self, engine, session, adapter=None, *, mode="resample", propose=walk):
         self.engine = engine
         self.session = session
         self.adapter = adapter
         self.mode = mode
+        self.propose = propose
         self.worker = ThreadPoolExecutor(
             max_workers=1, thread_name_prefix="cad-proposals"
         )
         self.jobs = {}
         self.edges = {}
+        self.verified_edges = {}
+        self.declined = {}
+        self.replacements = {}
         self.failures = {}
         self.computed = set()
         self.tickets = {}
@@ -69,8 +79,12 @@ class LocalNextStep:
             if key[0] != self.session.current.view.revision:
                 continue
             for role, (path, result) in plans.items():
-                for parent, child in zip(path, path[1:]):
-                    self.edges[(*position(parent), role)] = child
+                complete = (
+                    path[-1].finished
+                    and bool(path[-1].passed_edits)
+                    and result["selected_service"] == role
+                )
+                self._publish_edges(path, role, complete)
                 if (
                     not path[-1].finished
                     and result["events"]
@@ -78,6 +92,22 @@ class LocalNextStep:
                 ):
                     self.failures[(*position(path[-1]), role)] = self._failure(result)
             self.computed.add(key)
+
+    def _publish_edges(self, path, role, complete):
+        for parent, child in zip(path, path[1:]):
+            if not self._matches(child, role):
+                continue
+            edge = (*position(parent), role)
+            declined = action_key(child.steps[-1]) in self.declined.get(edge, ())
+            if not declined:
+                self.edges[edge] = child
+            if complete:
+                if declined:
+                    # Keep the service visible to the intent scorer without superseding a live alternative.
+                    # _for_role checks the declined set before issuing a ticket.
+                    self.verified_edges.setdefault(edge, child)
+                else:
+                    self.verified_edges[edge] = child
 
     def _precompute(self):
         self._collect()
@@ -106,11 +136,11 @@ class LocalNextStep:
             required_edit=result.get("required_edit"),
         )
 
-    def _offer(self, child, role, source):
-        token = next((t for t, n in self.tickets.items() if n is child), None)
+    def _offer(self, child, role, source, *, terminal=False):
+        token = next((t for t, (n, _) in self.tickets.items() if n is child), None)
         if token is None:
             token = token_urlsafe(24)
-            self.tickets[token] = child
+            self.tickets[token] = (child, role)
         return dict(
             status="proposal",
             tokens=list(child.steps[-1]),
@@ -120,19 +150,41 @@ class LocalNextStep:
             revision=child.view.revision,
             parent_depth=len(child.steps) - 1,
             source=source,
+            verification="complete_native_suffix" if terminal else "native_next_step",
         )
 
     def _service(self, node):
         crossing = next(
             (s[1] for s in node.steps if s[0] == "OP.locate_crossing"), None
         )
+        bindings = self.session.kernel.scene.route_symbols
+        if crossing is None:
+            bore = next(
+                (s for s in node.steps if s[:2] == ("OP.derive_bore", "REL.sum")), ()
+            )
+            return next(
+                (
+                    r
+                    for r, (_, od) in bindings.items()
+                    if bore
+                    and sorted(bore[2:])
+                    == sorted((od, self.session.kernel.scene.allowance_symbol))
+                ),
+                None,
+            )
         return next(
-            (
-                r
-                for r, (ref, _) in self.session.kernel.scene.route_symbols.items()
-                if ref == crossing
-            ),
+            (r for r, (ref, _) in bindings.items() if ref == crossing),
             None,
+        )
+
+    def _matches(self, node, role):
+        if self._service(node) != role:
+            return False
+        _, od = self.session.kernel.scene.route_symbols[role]
+        return all(
+            sorted(s[2:]) == sorted((od, self.session.kernel.scene.allowance_symbol))
+            for s in node.steps
+            if s[:2] == ("OP.derive_bore", "REL.sum")
         )
 
     def _rank(self, current, priority):
@@ -147,7 +199,7 @@ class LocalNextStep:
                 return dict(status="pending")
         options = {}
         for role in sorted(self.session.kernel.scene.route_symbols):
-            child = self.edges.get((*key, role))
+            child = self.verified_edges.get((*key, role))
             if child is not None:
                 options.setdefault(child.steps, (role, child))
         if not options:
@@ -161,9 +213,10 @@ class LocalNextStep:
             context,
             [list(c.steps[-1]) for _, c in pairs],
         ).result()
-        role, child = pairs[max(range(len(scores)), key=scores.__getitem__)]
+        role, _ = pairs[max(range(len(scores)), key=scores.__getitem__)]
+        proposal = self._for_role(current, role, terminal=True)
         return {
-            **self._offer(child, role, "precomputed_adapter"),
+            **proposal,
             "priority": priority,
             "scored_alternatives": len(pairs),
         }
@@ -185,24 +238,96 @@ class LocalNextStep:
             return dict(
                 status="error", code="KNOWN_ROLE_REQUIRED", roles=sorted(bindings)
             )
+        return self._for_role(current, role)
+
+    def _for_role(self, current, role, terminal=False):
         key = position(current)
-        child = self.edges.get((*key, role))
-        if child is not None:
-            return self._offer(child, role, "precomputed")
-        if (*key, role) in self.failures:
-            return self.failures[(*key, role)]
+        edge = (*key, role)
+        excluded = self.declined.get(edge, set())
+        child = (self.verified_edges if terminal else self.edges).get(edge)
+        if child is not None and action_key(child.steps[-1]) not in excluded:
+            return self._offer(
+                child,
+                role,
+                "precomputed_adapter" if terminal else "precomputed",
+                terminal=terminal,
+            )
+        trial_key = (edge, terminal)
+        if trial_key in self.replacements:
+            child = self.replacements[trial_key]
+            if child is not None:
+                return self._offer(
+                    child, role, "verified_alternative", terminal=terminal
+                )
+            return dict(
+                status="unavailable", code="NO_ALTERNATIVE_IN_BUDGET", role=role
+            )
+        if not excluded and edge in self.failures:
+            return self.failures[edge]
         if any(
             revision == key[0] and current.steps[: len(steps)] == steps
             for revision, steps in self.jobs
         ):
             return dict(status="pending")
         # Share the CPU decoder with the single background worker, including foreground misses.
-        path, result = self.worker.submit(
-            walk, self.engine, self.session, current, role, horizon=1, mode=self.mode
-        ).result()
-        if len(path) < 2:
-            return self._failure(result)
-        return self._offer(path[1], role, "generated")
+        for draw in range(4):
+            alternate = bool(excluded) or draw > 0
+            opts = (
+                dict(
+                    seed=104729 * (len(excluded) + 1) + draw,
+                    temperature=1.2,
+                    attempts=1,
+                )
+                if alternate
+                else {}
+            )
+            path, result = self.worker.submit(
+                self.propose,
+                self.engine,
+                self.session,
+                current,
+                role,
+                horizon=1,
+                mode=self.mode,
+                **opts,
+            ).result()
+            if len(path) < 2:
+                if result.get("required_edit") or not alternate:
+                    return self._failure(result)
+                continue
+            child = path[1]
+            if (
+                not self._matches(child, role)
+                or action_key(child.steps[-1]) in excluded
+            ):
+                continue
+            if terminal:
+                tail, result = self.worker.submit(
+                    self.propose,
+                    self.engine,
+                    self.session,
+                    child,
+                    role,
+                    horizon=5,
+                    mode=self.mode,
+                ).result()
+                if not (
+                    tail[-1].finished
+                    and tail[-1].passed_edits
+                    and result["selected_service"] == role
+                ):
+                    continue
+                self._publish_edges(tail, role, complete=True)
+            if alternate:
+                self.replacements[trial_key] = child
+            return self._offer(
+                child,
+                role,
+                "verified_alternative" if alternate else "generated",
+                terminal=terminal,
+            )
+        self.replacements[trial_key] = None
+        return dict(status="unavailable", code="NO_ALTERNATIVE_IN_BUDGET", role=role)
 
     def _feedback(self, req):
         rating = req.get("rating")
@@ -212,10 +337,20 @@ class LocalNextStep:
             return dict(status="error", code="INVALID_FEEDBACK")
         if "ticket" in req:
             token = req["ticket"]
-            node = self.tickets.get(token) if isinstance(token, str) else None
-            if node is None:
+            offer = self.tickets.get(token) if isinstance(token, str) else None
+            if offer is None:
                 return dict(status="error", code="UNKNOWN_OR_STALE_TICKET")
+            node, role = offer
             target = "proposal"
+            if rating == "reject":
+                edge = (*position(self.session.current), role)
+                rejected = action_key(node.steps[-1])
+                self.declined.setdefault(edge, set()).add(rejected)
+                for t, (n, r) in list(self.tickets.items()):
+                    if r == role and action_key(n.steps[-1]) == rejected:
+                        del self.tickets[t]
+                self.replacements.pop((edge, True), None)
+                self.replacements.pop((edge, False), None)
         else:
             node = self.session.current
             if not node.steps:
@@ -236,6 +371,9 @@ class LocalNextStep:
         self.jobs.clear()
         self.computed.clear()
         self.edges.clear()
+        self.verified_edges.clear()
+        self.declined.clear()
+        self.replacements.clear()
         self.failures.clear()
 
     def handle(self, req):
@@ -243,6 +381,21 @@ class LocalNextStep:
             return dict(status="error", code="EXPECTED_OBJECT")
         op = req.get("op")
         try:
+            if op in ("apply", "revise", "edit") and "expected" in req:
+                expected = req["expected"]
+                current = self.session.current
+                if (
+                    not isinstance(expected, dict)
+                    or expected.get("revision") != current.view.revision
+                    or type(expected.get("depth")) is not int
+                    or expected["depth"] != len(current.steps)
+                ):
+                    return dict(
+                        status="error",
+                        code="STATE_CONFLICT",
+                        revision=current.view.revision,
+                        depth=len(current.steps),
+                    )
             if op == "state":
                 return dict(status="ok", **self.state())
             if op == "precompute":
@@ -256,11 +409,16 @@ class LocalNextStep:
                 return self._feedback(req)
             if op == "choose":
                 token = req.get("ticket")
-                child = self.tickets.get(token) if isinstance(token, str) else None
-                if child is None:
+                offer = self.tickets.get(token) if isinstance(token, str) else None
+                if offer is None:
                     return dict(status="error", code="UNKNOWN_OR_STALE_TICKET")
-                self.session.choose(child)
+                self.session.choose(offer[0])
             elif op == "apply":
+                if "ticket" in req and (
+                    not isinstance(req["ticket"], str)
+                    or req["ticket"] not in self.tickets
+                ):
+                    return dict(status="error", code="UNKNOWN_OR_STALE_TICKET")
                 self.session.apply_user_action(req.get("tokens"))
             elif op == "revise":
                 self.session.revise_action(req.get("step_index"), req.get("tokens"))
@@ -299,11 +457,16 @@ def serve(client, source=sys.stdin, output=sys.stdout, journal=None):
         except (ValueError, RecursionError):
             result = dict(status="error", code="INVALID_JSON")
         else:
+            decision = (
+                journal.decision_before(client, request)
+                if journal is not None and isinstance(request, dict)
+                else None
+            )
             result = client.handle(request)
             if result["status"] == "feedback":
                 result["persisted"] = journal is not None
             if journal is not None and isinstance(request, dict):
-                journal.record(client, request, result)
+                journal.record(client, request, result, decision)
         print(json.dumps(result, allow_nan=False), file=output, flush=True)
         if result["status"] == "closed":
             break

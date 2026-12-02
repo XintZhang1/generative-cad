@@ -29,20 +29,26 @@ CLAUSE_BOUNDARY = re.compile(r"[。；，!?！？;\n]|[.,](?!\d)|但是|而是|\
 
 
 def unqualified_slide_tail(text, datum_names):
-    pieces = CLAUSE_BOUNDARY.split(text, maxsplit=1)
-    if len(pieces) == 2 and re.match(
-        r"^[\s,，;；]*(?:(?:but|however|但(?:是)?)\s*[,，]?\s*)?"
-        r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)",
-        pieces[1],
-        re.I,
-    ):
-        return False
+    boundary = CLAUSE_BOUNDARY.search(text)
+    tail = text
+    if boundary:
+        tail = text[: boundary.start()]
+        following = text[boundary.end() :].strip()
+        if boundary.group() in (".", "。", "!", "！", "?", "？"):
+            exception = r"(?:unless\b|except\b|除非)"
+        else:
+            exception = (
+                r"^[\s,，;；]*(?:(?:but|however|但(?:是)?)\s*[,，]?\s*)?"
+                r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)"
+            )
+        if re.match(exception, following, re.I):
+            return False
     suffix = re.fullmatch(
         r"\s*(?:(?:or|and)\s+(?:move|translate|rotate|slide|adjust)\s*)*(?:at all\s*)?"
         r"(?:(?:along|on)\s+(?P<datum>[$@]?[a-z_][\w-]*(?:\s+[$@]?[a-z_][\w-]*)*?)\s*)?"
         r"(?:(?:during|before|while)\s+(?:(?:the|trial|initial|final)\s+)*"
         r"(?:fitting|installation|assembly|tightening|locking))?\s*",
-        pieces[0],
+        tail,
         re.I,
     )
     if suffix is None:
@@ -52,39 +58,16 @@ def unqualified_slide_tail(text, datum_names):
     )
     if not datum or datum in datum_names or re.fullmatch(r"[$@][\w-]+", datum):
         return True
-    words = datum.split()
-    if len(words) > 1 and words[-1] not in {
-        "axis",
-        "bar",
-        "baseline",
-        "bearing",
-        "bore",
-        "centerline",
-        "channel",
-        "datum",
-        "dovetail",
-        "edge",
-        "face",
-        "groove",
-        "guide",
-        "line",
-        "path",
-        "pin",
-        "plane",
-        "rail",
-        "seat",
-        "shaft",
-        "slot",
-        "spindle",
-        "surface",
-        "track",
-        "tube",
-    }:
+    if re.fullmatch(
+        r"(?:for|back|rear|in|out|up|down|left|right)wards?|sideways|"
+        r"(?:un)?locked|(?:dis)?engaged|released|loose|(?:un)?loaded|open|closed",
+        datum.split()[-1],
+    ):
         return False
     return not re.search(
         r"\b(?:(?!assembly\b)[a-z]+ly|if|unless|except|without|beyond|more|less|than|past|until|under|over|"
         r"within|by|above|below|during|before|after|when|while|with|at|for|provided|once|only|"
-        r"and|or|far|farther|further|faster|slower|forward[s]?|backward[s]?|little|some|enough|up to|from|towards?|to|between|"
+        r"and|or|far|farther|further|faster|slower|little|some|enough|up to|from|towards?|to|between|"
         r"half|quarter|mm|cm|m|(?:milli|centi)?met(?:er|re)s?|inches)\b",
         datum,
         re.I,

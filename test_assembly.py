@@ -97,6 +97,24 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
         self.assertEqual(
+            desired_motion(
+                "The carriage must not slide. After assembly, inspect the pin."
+            )[0],
+            "fixed",
+        )
+        for reference in ("the lower flange", "the cam follower", "the forward rail"):
+            self.assertEqual(
+                desired_motion(f"The carriage must not slide along {reference}")[0],
+                "fixed",
+            )
+        for qualifier in ("sideways", "unlocked", "rearward"):
+            self.assertEqual(
+                desired_motion(
+                    f"The carriage must not slide along the lower flange {qualifier}"
+                )[0],
+                "unspecified",
+            )
+        self.assertEqual(
             desired_motion("The carriage must not slide along the rail backward")[0],
             "unspecified",
         )

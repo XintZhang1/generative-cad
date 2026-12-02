@@ -233,9 +233,16 @@ class LocalNextStep:
             if isinstance(c, EligibleStep) and (role is None or role == r)
         }
         if not eligible:
-            failure = outcomes.get(
-                role, {"status": "unavailable", "code": "NO_VERIFIED_STEP"}
-            )
+            if len(outcomes) == 1:
+                failure = next(iter(outcomes.values()))
+            elif any(outcome["status"] == "pending" for outcome in outcomes.values()):
+                failure = {"status": "pending"}
+            else:
+                failure = {
+                    "status": "unavailable",
+                    "code": "NO_VERIFIED_STEP",
+                    "service_failures": outcomes,
+                }
             return {
                 **failure,
                 "priority": priority,

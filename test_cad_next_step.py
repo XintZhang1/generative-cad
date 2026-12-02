@@ -138,6 +138,10 @@ class ProtocolTests(TestCase):
         count = len(calls)
         self.assertEqual(call("next", role="ballast"), blocked)
         self.assertEqual(len(calls), count)
+        first_priority = call("next", priority="wash_release")
+        self.assertEqual(first_priority["code"], "NO_ALTERNATIVE_IN_BUDGET")
+        self.assertIsNone(first_priority["intent_role"])
+        self.assertEqual(first_priority["scored_alternatives"], 0)
         # A newly available complete water branch cannot silently change the original order.
         ready = Future()
         water_suffix, water_result = terminal(water, "water")

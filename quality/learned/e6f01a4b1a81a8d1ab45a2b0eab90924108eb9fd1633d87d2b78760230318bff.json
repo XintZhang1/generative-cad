@@ -1,0 +1,10 @@
+{
+  "id": "CAD-e6f01a4b1a81",
+  "check": "rejected_statement",
+  "files": [
+    "cad_next_step.py"
+  ],
+  "digest": "e6f01a4b1a81a8d1ab45a2b0eab90924108eb9fd1633d87d2b78760230318bff",
+  "rejected_commit": "04eff18752de61fcf2e1e41d708fb44405d49610",
+  "reason": "cad_next_step.py:238 When a direct-role rejection exhausts the only verified service before a priority is first requested, `_resolve_role` returns `NO_ALTERNATIVE_IN_BUDGET`. The patch leaves `role` unset, so `outcomes.get(role, ...)` discards that result and reports `NO_VERIFIED_STEP`. Preserve the sole resolution failure without binding the priority, and add a regression test for this case."
+}

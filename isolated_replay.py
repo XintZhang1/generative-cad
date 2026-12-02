@@ -10,7 +10,7 @@ from evidence import Evidence, ROOT
 from sequence_runtime import predict
 
 
-def run(doc, out, mode="local", horizon=3, raw=None):
+def run(doc, out, mode="local", horizon=3, raw=None, kernel_candidate=False):
     db = Evidence()
     folder = db.home / "sessions"
     folder.mkdir(exist_ok=True)
@@ -22,6 +22,7 @@ def run(doc, out, mode="local", horizon=3, raw=None):
             "mode": mode,
             "horizon": horizon,
             "raw": raw,
+            "kernel_candidate": kernel_candidate,
         }
         (job / "input.json").write_text(json.dumps(args), encoding="utf8")
         try:

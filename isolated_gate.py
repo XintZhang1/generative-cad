@@ -12,6 +12,7 @@ import tempfile
 
 
 MODEL_FILES = (
+    "kernel_state.pt",
     "sequence.pt",
     "sequence_templates.json",
     "commands.pt",
@@ -54,6 +55,19 @@ def clean_env():
         "PYTHONNOUSERSITE": "1",
         **{k: str(scratch) for k in ("USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA")},
     }
+
+
+def stop_worker(process):
+    if os.name == "nt" and process.poll() is None:
+        subprocess.run(
+            ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+    if process.poll() is None:
+        process.kill()
+    process.wait()
 
 
 def verified_factory_change(tree, base, head):

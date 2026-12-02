@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import cached_property
 from math import isfinite
 import json
 import os
@@ -175,6 +176,13 @@ class Execution:
     shape: object
     volume: float
     construction_shape: object
+    native_history: dict
+
+    @cached_property
+    def kernel_tokens(self):
+        from kernel_tokens import kernel_state
+
+        return kernel_state(self)
 
 
 def geometry(obj):
@@ -249,6 +257,7 @@ def _execute(document, positions=None, trigger=None):
     from collections import Counter
 
     objects = {}
+    histories = {}
     prepared = set()
     output = None
     uses = Counter()
@@ -294,6 +303,7 @@ def _execute(document, positions=None, trigger=None):
             return item
 
         try:
+            traced = None
             if op == "localTolerance":
                 from functools import partial
 
@@ -320,6 +330,12 @@ def _execute(document, positions=None, trigger=None):
                         "invalid_receiver", i, op, "Incompatible receiver type."
                     )
                 action = getattr(receiver, op)
+                if (
+                    isinstance(receiver, cq.Shape)
+                    and op in ("cut", "intersect", "fuse")
+                    and getattr(type(receiver), op) is getattr(cq.Shape, op)
+                ):
+                    traced = receiver
             names = parameter_names(action, op) if document.get("units") == "m" else []
             args = [
                 walk(v, lambda x: resolve(x, names[j] if j < len(names) else ""))
@@ -329,7 +345,34 @@ def _execute(document, positions=None, trigger=None):
                 k: walk(v, lambda x: resolve(x, k))
                 for k, v in step.get("kwargs", {}).items()
             }
-            output = apply_object(action(*args, **kwargs), prepared)
+            if (
+                step.get("on")
+                and isinstance(objects[step["on"]], cq.Sketch)
+                and op in ("segment", "arc")
+            ):
+
+                def vector_arg(arg):
+                    return (
+                        tuple(arg)
+                        if isinstance(arg, list)
+                        and len(arg) in (2, 3)
+                        and all(type(x) in (float, int) for x in arg)
+                        else arg
+                    )
+
+                args = [vector_arg(arg) for arg in args]
+                kwargs = {k: vector_arg(v) for k, v in kwargs.items()}
+            if traced is not None:
+                from inspect import signature
+                from kernel_tokens import native_boolean
+
+                signature(action).bind(*args, **kwargs)
+                output, histories[step["id"]] = native_boolean(
+                    traced, op, *args, **kwargs
+                )
+            else:
+                output = action(*args, **kwargs)
+            output = apply_object(output, prepared)
             objects[step["id"]] = output
         except (ReplayError, NeedValues):
             raise
@@ -345,7 +388,7 @@ def _execute(document, positions=None, trigger=None):
     except Exception as exc:
         raise ReplayError("invalid_geometry", i, step["op"], str(exc)) from exc
     exposed = topology_shape(shape) if shape is not None else None
-    return Execution(document, objects, output, exposed, volume, shape)
+    return Execution(document, objects, output, exposed, volume, shape, histories)
 
 
 def replay(source):

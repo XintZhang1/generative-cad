@@ -1,11 +1,14 @@
 from collections import Counter, defaultdict
+from hashlib import sha256
 import json
+from pathlib import Path
 import random
 
 import torch
 from cad_sequence import (
     CONSTRUCT,
     PLANES,
+    SHAPE,
     SKETCH,
     WORKPLANE,
     symbolic_view,
@@ -220,13 +223,72 @@ def train(steps=350):
     print(report, flush=True)
 
 
+class StateEmbedding(torch.nn.Module):
+    def __init__(self, tokens, width):
+        super().__init__()
+        self.lookup = {token: i + 1 for i, token in enumerate(tokens)}
+        self.word = torch.nn.Embedding(len(tokens) + 1, width, padding_idx=0)
+        torch.nn.init.zeros_(self.word.weight)
+
+    def forward(self, observations):
+        unknown = self.lookup["STATE.UNSEEN"]
+        rows = [
+            list(dict.fromkeys(self.lookup.get(t, unknown) for t in tokens))
+            for tokens in observations
+        ]
+        length = max(1, max(len(row) for row in rows))
+        indices = torch.tensor(
+            [r + [0] * (length - len(r)) for r in rows], device=self.word.weight.device
+        )
+        return (
+            self.word(indices).sum(1)
+            / indices.ne(0).sum(1, keepdim=True).clamp_min(1).sqrt()
+        )
+
+
 class SequencePolicy:
-    def __init__(self):
+    def __init__(self, model_dir=None, *, use_kernel=True, kernel_candidate=False):
+        from kernel_tokens import SCHEMA, contract_hash
+
         device = device_for_run()
-        saved = torch.load(WEIGHTS, map_location="cpu", weights_only=True)
+        folder = Path(model_dir or WEIGHTS.parent)
+        weights = folder / WEIGHTS.name
+        saved = torch.load(weights, map_location="cpu", weights_only=True)
         self.model = CommandGPT(saved["vocab"]).to(device).eval()
         self.model.load_state_dict(saved["weights"])
-        self.templates = json.loads(TEMPLATES.read_text(encoding="utf8"))
+        self.templates = json.loads(
+            (folder / TEMPLATES.name).read_text(encoding="utf8")
+        )
+        self.state = None
+        self.use_kernel = use_kernel
+        self.state_status = "native_masks" if use_kernel else "history_only"
+        state_file = folder / "kernel_state.pt"
+        if use_kernel and state_file.is_file():
+            data = torch.load(state_file, map_location="cpu", weights_only=True)
+            if (
+                data["schema"] != SCHEMA
+                or data["contract_sha256"] != contract_hash()
+                or sha256(weights.read_bytes()).hexdigest() != data["base_sha256"]
+            ):
+                self.state_status = "native_masks_incompatible_checkpoint"
+                return
+            if not data.get("trained"):
+                self.state_status = "native_masks_untrained_state"
+                return
+            if not data.get("meets_ranking_gate") and not kernel_candidate:
+                self.state_status = "native_masks_candidate_not_promoted"
+                return
+            self.state = (
+                StateEmbedding(data["tokens"], self.model.word.embedding_dim)
+                .to(device)
+                .eval()
+            )
+            self.state.load_state_dict(data["weights"])
+            self.state_status = (
+                "experimental_kernel_embedding"
+                if kernel_candidate
+                else "kernel_embedding_and_native_masks"
+            )
 
     @torch.inference_mode()
     def options(self, execution):
@@ -246,11 +308,34 @@ class SequencePolicy:
             if isinstance(execution.result, cq.Workplane)
             else SKETCH
             if isinstance(execution.result, cq.Sketch)
+            else SHAPE
+            if isinstance(execution.result, cq.Shape)
             else frozenset()
         )
         parent = next((s["op"] for s in doc["history"] if s["id"] == receiver), "root")
         choices = {STOP: None}
+        signals = execution.kernel_tokens if self.use_kernel else []
         for op in sorted(allowed | CONSTRUCT):
+            if "OP." + op not in model.lookup:
+                continue
+            if (
+                ("BODY.NO_SOLID" in signals or "BODY.NO_GEOMETRY" in signals)
+                and isinstance(execution.result, cq.Workplane)
+                and op
+                in {
+                    "fillet",
+                    "chamfer",
+                    "shell",
+                    "cutBlind",
+                    "cutThruAll",
+                    "hole",
+                    "cboreHole",
+                    "cskHole",
+                }
+            ):
+                continue
+            if "TARGET.EMPTY" in signals and op in {"fillet", "chamfer"}:
+                continue
             key = ("root" if op in CONSTRUCT else parent) + "/" + op
             template = self.templates.get(key)
             if template is None:
@@ -261,7 +346,8 @@ class SequencePolicy:
                 candidate = instantiate(doc, op, receiver, template)
                 if candidate is not None:
                     choices[op] = candidate
-        logits = model(ids)[0, -1, [model.lookup["OP." + k] for k in choices]]
+        state = self.state([signals]) if self.state is not None else None
+        logits = model(ids, state)[0, -1, [model.lookup["OP." + k] for k in choices]]
         probabilities = logits.softmax(0).cpu().tolist()
         return sorted(
             [(op, p, choices[op]) for op, p in zip(choices, probabilities)],

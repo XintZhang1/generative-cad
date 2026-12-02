@@ -16,16 +16,6 @@ from OCP.TopoDS import TopoDS
 PAPER = np.array([242, 245, 246], dtype=np.uint8)
 
 
-def geometry_digest(shape):
-    from hashlib import sha256
-    from io import BytesIO
-    from OCP.BinTools import BinTools, BinTools_FormatVersion
-
-    data = BytesIO()
-    BinTools.Write_s(shape, data, False, False, BinTools_FormatVersion.BinTools_FormatVersion_CURRENT)
-    return sha256(data.getbuffer()).digest()
-
-
 def triangles(shape):
     mesh = BRepMesh_IncrementalMesh(shape, 0.08, False, 0.21, False)
     if not mesh.IsDone():

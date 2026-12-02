@@ -57,6 +57,7 @@ class SymbolicCAD(unittest.TestCase):
         np.testing.assert_array_equal(first["current"], again["current"])
         self.engine.frames(a, f, size=72, azimuth=20, steps=1)
         self.assertIsNot(self.engine.last_projection, snapshot)
+        self.engine.frames(a, f, size=72, steps=1)
         changed = deepcopy(self.source)
         changed["bindings"]["T"] *= 1.5
         b = self.engine.analyze(changed)

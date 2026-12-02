@@ -166,6 +166,11 @@ if __name__ == "__main__":
     p.add_argument("--catalog", action="store_true")
     p.add_argument("--mode", choices=("local", "assist", "teacher"), default="local")
     p.add_argument("--gui", action="store_true")
+    p.add_argument(
+        "--kernel-candidate",
+        action="store_true",
+        help="Evaluate the experimental supervised kernel-state weights in a CLI replay.",
+    )
     p.add_argument("--horizon", type=int, default=3)
     p.add_argument("--out", type=Path, default=ROOT / "out" / "sequences")
     a = p.parse_args()
@@ -183,5 +188,5 @@ if __name__ == "__main__":
         doc = load_bytes(raw, a.source.suffix, service.evidence.home)
         from isolated_replay import run
 
-        report = run(doc, a.out, a.mode, a.horizon)
+        report = run(doc, a.out, a.mode, a.horizon, kernel_candidate=a.kernel_candidate)
         print(json.dumps(report, indent=2, ensure_ascii=False))

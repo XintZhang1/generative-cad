@@ -7,6 +7,8 @@ models/*
 !models/sequence.pt
 !models/sequence_templates.json
 !models/sequence_training.json
+!models/kernel_state.pt
+!models/kernel_training.json
 !models/diffusion.pt
 out/
 .cad/

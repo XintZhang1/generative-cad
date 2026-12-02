@@ -65,9 +65,12 @@ class CommandGPT(nn.Module):
     def ids(self, tokens):
         return [self.lookup.get(t, 1) for t in tokens]
 
-    def forward(self, tokens):
+    def forward(self, tokens, kernel_embedding=None):
         pos = torch.arange(tokens.shape[1], device=tokens.device)
         x = self.word(tokens) + self.position(pos)
+        if kernel_embedding is not None:
+            last = tokens.ne(0).sum(1) - 1
+            x = x + (pos[None, :] == last[:, None])[:, :, None] * kernel_embedding[:, None, :]
         return F.linear(self.norm(self.blocks(x)), self.word.weight)
 
     @torch.inference_mode()

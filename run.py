@@ -1,6 +1,7 @@
 """Run a user's modelling history, validate alternatives and render a predicted completion."""
 
 import argparse
+from hashlib import sha256
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -25,7 +26,7 @@ from symbolic import (
     LABEL,
 )
 from prepare import ROOT, write_json
-from rendering import conditions, fit_camera, geometry_digest, save_rgb, studio_rgb, triangles
+from rendering import conditions, fit_camera, save_rgb, studio_rgb, triangles
 
 
 EXAMPLE = ROOT / "examples" / "mounting_plate.json"
@@ -195,12 +196,12 @@ class Engine:
         start = perf_counter()
         states = [s for s in (analysis.state, forecast.next_state, forecast.final_state) if s is not None]
         unique_states = {id(s): s for s in states}
-        view = (size, azimuth, tuple(geometry_digest(s.geometry) for s in unique_states.values()))
+        meshes = [triangles(s.shape) for s in unique_states.values()]
+        view = (size, azimuth, tuple(sha256(mesh).digest() for mesh in meshes))
         previous = self.last_projection
         if previous is not None and previous[0] == view:
             projected = previous[1]
         else:
-            meshes = [triangles(s.shape) for s in unique_states.values()]
             camera = fit_camera(meshes, azimuth)
             projected = tuple(conditions(mesh, camera, size) for mesh in meshes)
             self.last_projection = (view, projected)

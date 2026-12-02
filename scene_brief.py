@@ -65,7 +65,7 @@ CN_DIGITS = {c: n for n, c in enumerate("零一二三四五六七八九")}
 CN_DIGITS.update({"〇": 0, "两": 2})
 CN_UNITS = {"十": 10, "百": 100, "千": 1000}
 COUNT_TOKEN = re.compile(
-    r"(?<![A-Za-z_0-9.$+−-])(?<![0-9],)"
+    r"(?<![A-Za-z_0-9.$])(?<![0-9],)"
     rf"(?:[0-9]{{1,3}}(?:,[0-9]{{3}})+|[0-9]+|[零〇一二两三四五六七八九十百千万亿]+|"
     rf"(?:{'|'.join(EN_TENS)})(?:[ -](?:{'|'.join(EN_SMALL[1:10])}))?|"
     rf"{'|'.join(EN_SMALL)})(?![A-Za-z_0-9]|[.,][0-9])",
@@ -79,6 +79,7 @@ COUNTED_OBJECT = re.compile(
     r"instances?|items?|copies|copy|times)\b",
     re.IGNORECASE,
 )
+RANGE_WORDS = {"-", "–", "—", "~", "～", "至", "到", "或", "分之", "/", "÷", "to", "or"}
 
 
 def count_value(text):
@@ -136,8 +137,20 @@ def measurements(context, units, declared_types):
         if not isfinite(number) or (number == 0 and supplied != 0):
             raise DesignError("The described length is outside the numeric range.")
         items.append((match.start(), match.end(), "length", number))
-    for match in COUNT_TOKEN.finditer(context):
-        label, _ = dimension_role(context[: match.start()], declared_types)
+    tokens = list(COUNT_TOKEN.finditer(context))
+    uncertain = set()
+    for left, right in zip(tokens, tokens[1:]):
+        if context[left.end() : right.start()].strip().lower() in RANGE_WORDS:
+            uncertain.update((left.start(), right.start()))
+    for match in tokens:
+        before = context[: match.start()]
+        if match.start() in uncertain or before.rstrip().endswith(
+            ("第", "+", "-", "−")
+        ):
+            continue
+        if match.group() == "零" and context.startswith("件", match.end()):
+            continue
+        label, _ = dimension_role(before, declared_types)
         if not (
             COUNTED_OBJECT.match(context, match.end())
             or (label and label.casefold() in {"count", "quantity"})

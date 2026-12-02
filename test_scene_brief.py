@@ -73,7 +73,9 @@ class SceneBriefTests(unittest.TestCase):
         self.assertEqual(result["bindings"], {"count": 8, "diameter": 0.005})
         self.assertIn("直径$diameter", task)
         self.assertNotIn("240", task)
-        blank, _ = prepare_brief({"context": "生成一个宽度待定的箱子"})
+        blank, _ = prepare_brief(
+            {"context": "生成宽度待定的箱子，图号 9，第2个基准，区间 3 至 6 个孔。"}
+        )
         self.assertNotIn("bindings", blank)
 
     def test_symbol_suffix_and_chinese_prose_have_separate_numeric_boundaries(self):
@@ -97,10 +99,27 @@ class SceneBriefTests(unittest.TestCase):
         self.assertEqual(new["bindings"], {"width": 0.08, "width_2": 0.09})
         self.assertEqual(task, "宽$width_2")
 
+    def test_length_only_provenance_from_older_documents_keeps_edited_values(self):
+        from hashlib import sha256
+
+        text = "放置4个孔，宽8cm。"
+        stored = {
+            "context": text,
+            "bindings": {"width": 0.10},
+            "quantities": {"width": "length"},
+            "brief_dimensions": {
+                "context_sha256": sha256(text.encode()).hexdigest(),
+                "symbols": ["width"],
+            },
+        }
+        restored, task = prepare_brief(stored)
+        self.assertEqual(restored["bindings"], {"width": 0.10, "count": 4})
+        self.assertEqual(task, "放置$count个孔，宽$width。")
+
     def test_an_explicit_repeated_symbol_and_an_edited_relation_stay_shared(self):
         source = {"context": "$span=8cm，另一个零件沿用 $span=80mm。"}
         measured, task = prepare_brief(source)
-        self.assertEqual(measured["bindings"], {"span": 0.08})
+        self.assertEqual(measured["bindings"], {"span": 0.08, "count": 1})
         del measured["bindings"]["span"]
         measured["bindings"]["half_span"] = 0.06
         measured["relations"] = {"span": {"kind": "double", "args": ["half_span"]}}

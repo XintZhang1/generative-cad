@@ -54,7 +54,13 @@ def extend(doc, events):
 
 def accept_mount(doc, branch):
     candidate = extend(doc, branch["events"])
-    return {**candidate, "assembly_constraints": branch["constraints"]}
+    accepted = {**candidate, "assembly_constraints": branch["constraints"]}
+    if branch.get("chosen_motion") in ("fixed", "slide"):
+        accepted["assembly_choice"] = {
+            "context": text_context(doc),
+            "motion": branch["chosen_motion"],
+        }
+    return accepted
 
 
 def recommendations(current, mode="local", provider=None, evidence=None):
@@ -62,6 +68,13 @@ def recommendations(current, mode="local", provider=None, evidence=None):
     mount = doc["mount"]
     explicit = mount.get("motion", "from_context")
     motion, reviewer = desired_motion(text_context(doc), explicit)
+    chosen = doc.get("assembly_choice", {})
+    if (
+        motion == "unspecified"
+        and chosen.get("context") == text_context(doc)
+        and chosen.get("motion") in ("fixed", "slide")
+    ):
+        motion, reviewer = chosen["motion"], "selected_candidate"
     parent = {
         k: doc[k]
         for k in ("dialect", "units", "bindings", "relations", "quantities")
@@ -117,8 +130,8 @@ def recommendations(current, mode="local", provider=None, evidence=None):
     ratings = {}
     if mode != "local" and shapes:
         inferred, ratings = judge_mates(provider, mode, doc, explicit, rows)
-        if explicit == "from_context" and motion == "unspecified":
-            motion = inferred
+        for item in ratings.values():
+            item["supported_intent"] = inferred
         reviewer = "DeepSeek-V4.1-Flash/" + mode
     minimum = (
         length_mm(doc, mount["required_travel"])
@@ -163,6 +176,8 @@ def recommendations(current, mode="local", provider=None, evidence=None):
                 "constraints": row["constraints"],
             },
         )
+        if motion == "unspecified":
+            row["candidate"]["chosen_motion"] = natural
     priorities = {"preferred": 0, "plausible": 1, "low": 2}
     rows.sort(
         key=lambda r: (
@@ -217,13 +232,10 @@ def predict_mount(current, service, mode, directory):
         )
         save(tested.shape, directory / "predicted.gcad", accepted)
         write_step(tested.shape, directory / "predicted.step")
-        write_step(
-            cq.Compound.makeCompound([frame, placed]).wrapped,
-            directory / "assembly.step",
-        )
         render_assembly(
             frame,
             placed,
+            top["seat_in_frame"],
             current.document.get("scene"),
             directory,
             service.evidence.model_dir,

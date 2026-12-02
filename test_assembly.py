@@ -64,6 +64,15 @@ class AssemblyTests(unittest.TestCase):
             {r["op"] for r in rows if r["status"] == "needs_intent"},
             {"round_bores", "parallel_slots"},
         )
+        for row in (r for r in rows if r["candidate"]):
+            selected = accept_mount(doc, row["candidate"])
+            motion, source, choices, _, _ = recommendations(replay(selected))
+            self.assertEqual(
+                (source, choices[0]["status"]), ("selected_candidate", "verified")
+            )
+            self.assertEqual(motion, "slide" if row["profile"] == "slots" else "fixed")
+            selected["context"] = "设计另一辆自行车"
+            self.assertEqual(recommendations(replay(selected))[0], "unspecified")
 
     def test_generated_mates_respond_to_task_and_survive_parameter_edit(self):
         doc = fixture()
@@ -86,6 +95,8 @@ class AssemblyTests(unittest.TestCase):
                 ("verified", "existing", adopted["assembly_constraints"]),
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
+        self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        self.assertEqual(desired_motion("尚未决定是否沿下管滑动")[0], "unspecified")
 
     def test_slots_have_finite_travel_and_lock_keeps_operator_symbol(self):
         doc = fixture()
@@ -156,6 +167,63 @@ class AssemblyTests(unittest.TestCase):
                 fixed, base, blocked, selected_pair(blocked, "<Z", [1, 0, 0], True), 0.8
             )
 
+    def test_blind_floor_is_independent_of_distant_geometry(self):
+        points = [(-30, 0), (30, 0)]
+        rail = (
+            cq.Workplane()
+            .rect(12000, 15)
+            .extrude(3)
+            .faces(">Z")
+            .workplane()
+            .pushPoints(points)
+            .hole(6)
+            .val()
+        )
+        plate = (
+            cq.Workplane()
+            .rect(100, 25)
+            .extrude(5)
+            .faces("<Z")
+            .workplane()
+            .pushPoints(points)
+            .hole(6, 4.996)
+            .val()
+        )
+        with self.assertRaisesRegex(InterfaceError, "obstructs"):
+            propose_mates(
+                rail,
+                selected_pair(rail, ">Z", [1, 0, 0]),
+                plate,
+                selected_pair(plate, "<Z", [1, 0, 0], True),
+                5,
+            )
+
+    def test_scene_maps_tilted_seat_to_world_station(self):
+        import numpy as np
+        from assembly_view import placed_scene
+
+        center = [40, 70, 10]
+        axes = [[0, 0, 1], [1, 0, 0], [0, 1, 0]]
+        seat = {"axes": axes, "center_m": (np.array(center) / 1000).tolist()}
+        frame = cq.Workplane().box(2, 4, 6).val().translate(tuple(center))
+        moving = frame.translate((10, 0, 0))
+        scene = {
+            "units": "m",
+            "nodes": {"a": [0, 0, 0], "b": [1, 0, 0]},
+            "support_tube": ["a", "b"],
+            "station": 0.25,
+            "seat_offset_m": 0.03,
+            "outward_hint": [0, 0, 1],
+            "tubes": [],
+        }
+        _, support, part, camera_basis = placed_scene(frame, moving, seat, scene)
+        np.testing.assert_allclose(support.Center().toTuple(), [250, 0, 30], atol=1e-8)
+        np.testing.assert_allclose(part.Center().toTuple(), [250, 0, 40], atol=1e-8)
+        np.testing.assert_allclose(camera_basis, np.eye(3))
+        scene["nodes"]["b"][0] = 501
+        with self.assertRaises(ValueError):
+            placed_scene(frame, moving, seat, scene)
+
     def test_nested_deepcad_rings_and_disconnected_profiles(self):
         from math import pi
         from assembly_benchmark import deepcad_face
@@ -222,5 +290,25 @@ class AssemblyTests(unittest.TestCase):
         )
         doc["context"] = "自行车"
         motion, _, rows, _, _ = recommendations(replay(doc), "teacher", provider)
+        self.assertEqual(motion, "unspecified")
+        self.assertEqual(rows[0]["status"], "needs_intent")
+
+        class ReversedReviewer:
+            def generate(self, mode, instruction, payload):
+                return {
+                    **provider.generate(mode, instruction, payload),
+                    "motion": "slide",
+                    "quote": "stationary",
+                }
+
+        doc["context"] = "Keep the bracket stationary during trial fitting."
+        motion, _, rows, _, _ = recommendations(
+            replay(doc), "teacher", ReversedReviewer()
+        )
+        self.assertEqual((motion, rows[0]["op"]), ("fixed", "round_bores"))
+        doc["context"] = "Decide whether the bracket should be stationary."
+        motion, _, rows, _, _ = recommendations(
+            replay(doc), "teacher", ReversedReviewer()
+        )
         self.assertEqual(motion, "unspecified")
         self.assertEqual(rows[0]["status"], "needs_intent")

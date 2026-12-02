@@ -9,19 +9,25 @@ import torch
 from assembly_constraints import location, unit
 from command_lm import device_for_run
 from diffusion import Denoiser, sample
-from local_topology import MM_PER_M
+from kernel import write_step
+from local_topology import LIMIT_M, MM_PER_M, check_domain
 from rendering import Camera, conditions, fit_camera, save_rgb, studio_rgb, triangles
 
 
-def placed_scene(frame, moving, scene):
+def placed_scene(frame, moving, seat, scene):
+    seat_axes = np.asarray(seat["axes"])
     if not scene:
-        return [triangles(frame.wrapped)], triangles(moving.wrapped), np.eye(3)
+        return [], frame, moving, seat_axes
     if scene.get("units") != "m":
         raise ValueError("Scene coordinates must use metres")
-    nodes = {
-        name: np.asarray(xyz, dtype=float) * MM_PER_M
-        for name, xyz in scene["nodes"].items()
-    }
+    nodes = {}
+    for name, xyz in scene["nodes"].items():
+        point = np.asarray(xyz, dtype=float)
+        if point.shape != (3,) or not np.all(
+            np.isfinite(point) & (np.abs(point) <= LIMIT_M)
+        ):
+            raise ValueError("Scene node is outside the metre coordinate domain")
+        nodes[name] = point * MM_PER_M
     a, b = [nodes[k] for k in scene["support_tube"]]
     x = unit(b - a)
     up = np.array(scene["outward_hint"], dtype=float)
@@ -30,8 +36,18 @@ def placed_scene(frame, moving, scene):
     station = scene["station"]
     if not 0 <= station <= 1:
         raise ValueError("Support station is outside the tube")
-    pose = location(R, a + station * (b - a) + z * scene["offset_m"] * MM_PER_M)
-    background = [triangles(frame.moved(pose).wrapped)]
+    anchor = a + station * (b - a)
+    if "seat_offset_m" in scene:
+        rotation = R @ seat_axes.T
+        seat_center = np.asarray(seat["center_m"]) * MM_PER_M
+        pose = location(
+            rotation,
+            anchor + z * scene["seat_offset_m"] * MM_PER_M - rotation @ seat_center,
+        )
+    else:
+        pose = location(R, anchor + z * scene["offset_m"] * MM_PER_M)
+        R = R @ seat_axes
+    components = []
 
     def rod(first, last, radius):
         delta = last - first
@@ -40,19 +56,18 @@ def placed_scene(frame, moving, scene):
         )
 
     for start, end, radius in scene["tubes"]:
-        background.append(
-            triangles(rod(nodes[start], nodes[end], radius * MM_PER_M).wrapped)
-        )
+        components.append(rod(nodes[start], nodes[end], radius * MM_PER_M))
     for center, radius, tire in scene.get("wheels", []):
         hub = nodes[center]
         ring = cq.Solid.makeTorus(
             radius * MM_PER_M, tire * MM_PER_M, tuple(hub), (0, 1, 0)
         )
-        background.append(triangles(ring.wrapped))
-        for angle in np.linspace(0, 2 * np.pi, 12, endpoint=False):
+        components.append(ring)
+        spokes = scene.get("spokes", {"count": 12, "radius_m": 0.0014})
+        for angle in np.linspace(0, 2 * np.pi, spokes["count"], endpoint=False):
             rim = hub + radius * MM_PER_M * np.array([np.cos(angle), 0, np.sin(angle)])
-            background.append(triangles(rod(hub, rim, 1.4).wrapped))
-    return background, triangles(moving.moved(pose).wrapped), R
+            components.append(rod(hub, rim, spokes["radius_m"] * MM_PER_M))
+    return components, frame.moved(pose), moving.moved(pose), R
 
 
 def visible_buffers(mesh, target, camera, size):
@@ -68,9 +83,21 @@ def visible_buffers(mesh, target, camera, size):
     return buffers, visible
 
 
-def render_assembly(frame, moving, scene, out, models):
-    background, target, basis = placed_scene(frame, moving, scene)
-    mesh = np.concatenate([*background, target])
+def render_assembly(frame, moving, seat, scene, out, models):
+    background, mounted_frame, mounted_part, basis = placed_scene(
+        frame, moving, seat, scene
+    )
+    target = triangles(check_domain(mounted_part.wrapped))
+    mesh = np.concatenate(
+        [
+            *(triangles(check_domain(s.wrapped)) for s in [*background, mounted_frame]),
+            target,
+        ]
+    )
+    write_step(
+        cq.Compound.makeCompound([mounted_frame, mounted_part]).wrapped,
+        out / "assembly.step",
+    )
     eye = unit(basis @ np.array([0.18, -0.55, 0.84]))
     right = unit(basis[:, 0] - (basis[:, 0] @ eye) * eye)
     axes = np.stack((right, np.cross(eye, right), eye))

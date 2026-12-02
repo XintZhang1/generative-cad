@@ -188,7 +188,7 @@ def verify_slide(fixed_body, fixed, moving_body, part, rotation, pin, depth, lo,
             normal=tuple(normal),
         )
         swept = cq.Workplane(plane).slot2D(span + pin, pin).extrude(2 * depth).val()
-        if swept.intersect(moved).Volume() > (pi * (pin / 2) ** 2 + span * pin) * EPS:
+        if swept.intersect(moved).Volume() > pi * (pin / 2) ** 2 * EPS:
             raise InterfaceError(
                 "Solid material obstructs a pin within the slot travel"
             )
@@ -302,7 +302,9 @@ def propose_mates(
         )
         for p in fixed.ports
     ]
-    pin_area = sum(pin.Area() for pin in pins)
+    pin_volume_tolerance = pi * (pin_diameter / 2) ** 2 * EPS
+    if any(pin.intersect(fixed_body).Volume() > pin_volume_tolerance for pin in pins):
+        raise InterfaceError("Solid material obstructs a mounting pin")
     samples = []
     for offset in poses:
         if part.slots:
@@ -321,19 +323,12 @@ def propose_mates(
             or seat.intersect(fixed.face).Area() <= EPS**2
         ):
             raise InterfaceError("The two seating faces have no contact patch")
-        if (
-            fixed_body.intersect(moved).Volume()
-            > (fixed_body.Area() + moved.Area()) * EPS
+        if any(
+            s.Volume() > s.Area() * EPS for s in fixed_body.intersect(moved).Solids()
         ):
             raise InterfaceError("The mounted bodies overlap")
         # Check pin passage in the actual solids, including material behind the selected seat.
-        if (
-            sum(
-                pin.intersect(moved).Volume() + pin.intersect(fixed_body).Volume()
-                for pin in pins
-            )
-            > pin_area * EPS
-        ):
+        if any(pin.intersect(moved).Volume() > pin_volume_tolerance for pin in pins):
             raise InterfaceError("Solid material obstructs a mounting pin")
         if not part.slots and any(
             np.linalg.norm(rotation @ a.center + translation - b.center) > EPS
@@ -356,6 +351,10 @@ def propose_mates(
         "pose_in_frame": {
             "rotation": rotation.tolist(),
             "translation_m": (translation / MM_PER_M).tolist(),
+        },
+        "seat_in_frame": {
+            "axes": fixed.axes.tolist(),
+            "center_m": (fixed.origin / MM_PER_M).tolist(),
         },
         "reference": "Frame fixed. SolveSpace evaluates the in-plane rigid pose after the opposed planar mate.",
     }

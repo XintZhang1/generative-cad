@@ -30,25 +30,25 @@ def desired_motion(text, explicit="from_context"):
         return explicit, "declared"
     if explicit != "from_context":
         raise DesignError("Unknown assembly motion requirement")
-    slide = re.search(
-        r"连续调位|沿下管调节|沿下管滑动|continuous adjustment|slide along|adjust along",
-        text,
-        re.I,
-    )
-    fixed = re.search(
-        r"固定孔位|固定定位|固定安装|固定孔距定位|fixed location|self.locat|不(?:需要|允许|可)调位|无需调位",
-        text,
-        re.I,
-    )
-    if re.search(
-        r"(无需|不需要|不允许|禁止|不能|no |without |do not )[^。；，,.]{0,6}(连续调位|沿下管滑动|slide along|continuous adjustment)",
-        text,
-        re.I,
-    ):
-        fixed, slide = True, False
+    slide = r"(?:沿下管(?:连续)?(?:调节|调位|滑动)|连续调位|调位|滑动|\bcontinuous adjustment\b|\bslid(?:e|es|ing)\b|\badjust along\b)"
+    fixed = r"(?:固定(?:孔位|定位|安装|孔距定位)|\bstationary\b|\bfixed(?: location)?\b|\bself[- ]locat\w*)"
+    negative = r"(?:无需|不需要|不允许|禁止|不能|不可|不要|不必|不|without\s+|no\s+|never\s+|not\s+(?:(?:need to|allow|be)\s+)?|cannot\s+)\s*$"
+    intents = set()
+    for match in re.finditer(f"(?P<slide>{slide})|(?P<fixed>{fixed})", text, re.I):
+        clause = re.split(r"[。；，,.!?！？;\n]", text[: match.start()])[-1]
+        if re.search(r"是否|能否|要不要|待定|\bwhether\b", clause, re.I):
+            continue
+        negated = re.search(negative, clause, re.I)
+        if not negated:
+            intents.add(match.lastgroup)
+        elif match.lastgroup == "slide":
+            intents.add("fixed")
+    if len(intents) == 1:
+        return intents.pop(), "local_intent_vocabulary"
     return (
-        "unspecified" if bool(fixed) == bool(slide) else "slide" if slide else "fixed"
-    ), "local_intent_vocabulary"
+        "unspecified",
+        "conflicting_intents" if intents else "local_intent_vocabulary",
+    )
 
 
 def judge_mates(provider, mode, doc, explicit, rows):
@@ -96,12 +96,8 @@ def judge_mates(provider, mode, doc, explicit, rows):
         not isinstance(quote, str)
         or not quote.strip()
         or quote not in brief
-        or not re.search(
-            r"固定|定位|调[位节整]|移[动位]|挪动|滑|锁[定紧]|行程|平移|\b(?:fix\w*|locat\w*|align\w*|"
-            r"adjust\w*|slid\w*|translat\w*|stationary|travel|lock\w*|move\w*)\b",
-            quote,
-            re.I,
-        )
+        or desired_motion(quote)[0] != motion
+        or desired_motion(brief)[0] != motion
     ):
         motion = "unspecified"
     return motion, ratings

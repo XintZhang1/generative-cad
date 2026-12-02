@@ -3,6 +3,7 @@
 import argparse
 from contextlib import ExitStack
 import csv
+import errno
 from hashlib import sha256
 import json
 import math
@@ -41,15 +42,38 @@ def publish_delivery(staged, out):
     from maintenance import lease
 
     out = out.resolve()
-    out.mkdir(parents=True, exist_ok=True)
+    if not out.exists():
+        with lease(out.parent / f".{out.name}.cad-create.lock") as acquired:
+            if not acquired:
+                raise BlockingIOError(f"Another build is publishing to {out}")
+            if not out.exists():
+                try:
+                    staged.rename(out)
+                except OSError as exc:
+                    if exc.errno != errno.EXDEV:
+                        raise
+                    with TemporaryDirectory(dir=out.parent) as temp:
+                        local = Path(temp) / "delivery"
+                        shutil.copytree(staged, local)
+                        local.rename(out)
+                return
     with lease(out / ".cad-publish.lock") as acquired:
         if not acquired:
             raise BlockingIOError(f"Another build is publishing to {out}")
         with TemporaryDirectory(dir=out, prefix=".cad-publish-") as temp:
             work = Path(temp)
             candidate = work / "candidate"
-            shutil.move(staged, candidate)
-            install_delivery(candidate, out, work / "previous")
+            with ExitStack() as restore_candidate:
+                try:
+                    staged.rename(candidate)
+                except OSError as exc:
+                    if exc.errno != errno.EXDEV:
+                        raise
+                    shutil.copytree(staged, candidate)
+                else:
+                    restore_candidate.callback(candidate.rename, staged)
+                install_delivery(candidate, out, work / "previous")
+                restore_candidate.pop_all()
 
 
 def install_delivery(staged, out, previous):
@@ -74,8 +98,9 @@ def install_delivery(staged, out, previous):
                 target.replace(backup)
                 rollback.callback(backup.replace, target)
             if name != receipt:
-                (staged / name).replace(target)
-                rollback.callback(target.unlink, missing_ok=True)
+                incoming = staged / name
+                incoming.replace(target)
+                rollback.callback(target.replace, incoming)
         if (staged / receipt).is_file():
             (staged / receipt).replace(out / receipt)
         rollback.pop_all()

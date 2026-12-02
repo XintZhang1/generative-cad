@@ -92,6 +92,7 @@ class NavalResumeTests(unittest.TestCase):
         for name in ("block-assembly.step", "new-component.step", "local_input.json",
                      "program.json", "ai-provenance.json", "result.json"):
             (staged / name).write_bytes(("new " + name).encode())
+        expected_candidate = {p.name: p.read_bytes() for p in staged.iterdir()}
         blocked = delivery / "result.json"
         blocked.mkdir()
         (blocked / "existing").write_bytes(b"preserved")
@@ -100,6 +101,27 @@ class NavalResumeTests(unittest.TestCase):
         self.assertEqual({p.name for p in delivery.iterdir()}, {*old, blocked.name, ".cad-publish.lock"})
         self.assertEqual({name: (delivery / name).read_bytes() for name in old}, old)
         self.assertEqual((blocked / "existing").read_bytes(), b"preserved")
+        self.assertEqual({p.name: p.read_bytes() for p in staged.iterdir()}, expected_candidate)
+
+    def test_first_publish_waits_for_creation_lock_and_installs_entire_candidate(self):
+        staged = self.out / "candidate"
+        (staged / "parts").mkdir(parents=True)
+        files = {
+            "parts/frame.step": b"finished frame",
+            "program.json": b"validated operations",
+            "ai-provenance.json": b"verified receipt",
+        }
+        for name, contents in files.items():
+            (staged / name).write_bytes(contents)
+        destination = self.out / "first-delivery"
+        with lease(destination.parent / ("." + destination.name + ".cad-create.lock")) as acquired:
+            self.assertTrue(acquired)
+            with self.assertRaises(BlockingIOError):
+                publish_delivery(staged, destination)
+            self.assertFalse(destination.exists())
+
+        publish_delivery(staged, destination)
+        self.assertEqual({name: (destination / name).read_bytes() for name in files}, files)
 
     def test_delivery_blocks_competing_publish_until_lock_released(self):
         delivery = self.out / "delivery"

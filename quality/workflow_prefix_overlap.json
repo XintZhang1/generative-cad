@@ -1,0 +1,95 @@
+{
+  "protocol": "Within each source domain, compare exact ordered full TASK/KERNEL/HISTORY token arrays before cropping. Match against all training rows in the primary corpus, long supplement and the union of recorded feedback for the two evaluated models. Exclude every fixed public prefix whose input occurs in training regardless of author target. Do not change the original split or train another model. Score retained prefixes once. Paired 95% percentile intervals in percentage points use 10,000 whole-part bootstrap draws, seed 731.",
+  "source_sha256": {
+    "workflow_rows.jsonl": "a739dd2869ca7e089c217baf26256d2536232f6f06ed84579558b6fad6fd6f88",
+    "long-rows-extended.jsonl": "e8d6e8f43d79c4275a5b901dd6dbc4b66ea4ec54fc6664d77aaae15ae79dedaf",
+    "reviewed-preferences.jsonl": "4f44da2490ada46ed60d0bac266f09272bc193271734333ef1ff25161436b283"
+  },
+  "checkpoint_sha256": {
+    "compact": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+    "large": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+    "legacy": "4d01fc50f1ee12e008a7cad7d404303a40bba2078f5784475c0e97f505bb7263"
+  },
+  "overlap": {
+    "public_fixed": {
+      "rows": 359,
+      "seen_context": 51,
+      "seen_context_and_target": 40
+    },
+    "primary_fusion_test": {
+      "rows": 1494,
+      "seen_context": 255,
+      "seen_context_and_target": 209
+    },
+    "primary_fusion_scored": {
+      "rows": 128,
+      "seen_context": 12,
+      "seen_context_and_target": 12
+    },
+    "long_validation": {
+      "rows": 7,
+      "seen_context": 0,
+      "seen_context_and_target": 0
+    },
+    "long_test": {
+      "rows": 4,
+      "seen_context": 0,
+      "seen_context_and_target": 0
+    }
+  },
+  "unseen_prefixes": 308,
+  "parts": 120,
+  "hits": {
+    "compact": 145,
+    "large": 144,
+    "legacy": 131,
+    "frequency": 142
+  },
+  "comparisons": {
+    "compact_minus_legacy": {
+      "delta_percentage_points": 4.545454545454546,
+      "ci95_percentage_points": [
+        0.0,
+        9.000080385852089
+      ],
+      "first_only": 33,
+      "second_only": 19
+    },
+    "large_minus_legacy": {
+      "delta_percentage_points": 4.220779220779221,
+      "ci95_percentage_points": [
+        -1.9543973941368076,
+        10.410094637223976
+      ],
+      "first_only": 48,
+      "second_only": 35
+    },
+    "compact_minus_frequency": {
+      "delta_percentage_points": 0.974025974025974,
+      "ci95_percentage_points": [
+        -4.1269841269841265,
+        6.10188566134394
+      ],
+      "first_only": 32,
+      "second_only": 29
+    },
+    "large_minus_frequency": {
+      "delta_percentage_points": 0.6493506493506493,
+      "ci95_percentage_points": [
+        -5.666666666666666,
+        6.863307618129211
+      ],
+      "first_only": 48,
+      "second_only": 46
+    },
+    "compact_minus_large": {
+      "delta_percentage_points": 0.3246753246753247,
+      "ci95_percentage_points": [
+        -4.823151125401929,
+        5.483870967741936
+      ],
+      "first_only": 36,
+      "second_only": 35
+    }
+  }
+}

@@ -15,115 +15,324 @@ from workflow_corpus import DEFAULT, ROOT, digest, lines, observed
 
 
 def align_predictions(folder, rows, corpus_hash):
-    report = json.loads((folder / 'report.json').read_bytes())
-    if report['corpus_sha256'] != corpus_hash or report['quantization'] != 'none':
-        raise ValueError('Stored predictions use a different corpus or quantization.')
-    predictions = [p for p in lines(folder / 'predictions.jsonl') if p['domain'] == 'public' and p['condition'] == 'full']
+    report = json.loads((folder / "report.json").read_bytes())
+    if report["corpus_sha256"] != corpus_hash or report["quantization"] != "none":
+        raise ValueError("Stored predictions use a different corpus or quantization.")
+    predictions = [
+        p
+        for p in lines(folder / "predictions.jsonl")
+        if p["domain"] == "public" and p["condition"] == "full"
+    ]
     values = []
     for row, pred in zip(rows, predictions, strict=True):
-        if pred['family'] != row['family'] or pred['expected'] != row['target']:
-            raise ValueError('Stored prediction order differs from stable evaluation order.')
-        values.append(pred['model'][0] if pred['model'] else None)
-    hits = sum(value == row['target'][0] for value, row in zip(values, rows))
-    if hits != report['domains']['public']['full']['operation']['correct'] or hits != report['public_operation_ranking']['top1']:
-        raise ValueError('Stored raw and reported command hit counts differ.')
-    return values, report['checkpoint_sha256']
+        if pred["family"] != row["family"] or pred["expected"] != row["target"]:
+            raise ValueError(
+                "Stored prediction order differs from stable evaluation order."
+            )
+        values.append(pred["model"][0] if pred["model"] else None)
+    hits = sum(value == row["target"][0] for value, row in zip(values, rows))
+    if (
+        hits != report["domains"]["public"]["full"]["operation"]["correct"]
+        or hits != report["public_operation_ranking"]["top1"]
+    ):
+        raise ValueError("Stored raw and reported command hit counts differ.")
+    return values, report["checkpoint_sha256"]
 
 
 def paired(a, b, examples, part_ids, resample):
-    delta = np.asarray([int(e['choices'][a] == e['expected']) - int(e['choices'][b] == e['expected']) for e in examples])
+    delta = np.asarray(
+        [
+            int(e["choices"][a] == e["expected"])
+            - int(e["choices"][b] == e["expected"])
+            for e in examples
+        ]
+    )
     blocks = np.bincount(part_ids, weights=delta)
     sizes = np.bincount(part_ids)
     distribution = blocks[resample].sum(axis=1) / sizes[resample].sum(axis=1)
-    return dict(delta_percentage_points=float(delta.mean() * 100),
-                ci95_percentage_points=(np.quantile(distribution, [0.025, 0.975]) * 100).tolist(),
-                first_only=int((delta == 1).sum()), second_only=int((delta == -1).sum()))
+    return dict(
+        delta_percentage_points=float(delta.mean() * 100),
+        ci95_percentage_points=(
+            np.quantile(distribution, [0.025, 0.975]) * 100
+        ).tolist(),
+        first_only=int((delta == 1).sum()),
+        second_only=int((delta == -1).sum()),
+    )
 
 
 @torch.inference_mode()
 def evaluate(folder):
-    legacy_report = json.loads((ROOT / 'quality/recommendation_audit.json').read_bytes())
-    raw = ROOT / 'data/zero-to-cad/cases.jsonl'
-    frozen = ROOT / '.cad/kernel-evidence-v1/prefixes.jsonl'
-    weights = ROOT / 'models/sequence.pt'
-    if [digest(raw), digest(frozen), digest(weights)] != [legacy_report['corpus_sha256'], legacy_report['prefix_file_sha256'], legacy_report['weights_sha256']['sequence.pt']]:
-        raise ValueError('Legacy corpus, frozen prefix evidence or checkpoint changed.')
-    corpus = folder / 'workflow_rows.jsonl'
-    rows = [r for r in lines(corpus) if r['split'] == 'test' and r['domain'] == 'public' and r['audit_public']]
+    legacy_report = json.loads(
+        (ROOT / "quality/recommendation_audit.json").read_bytes()
+    )
+    raw = ROOT / "data/zero-to-cad/cases.jsonl"
+    frozen = ROOT / ".cad/kernel-evidence-v1/prefixes.jsonl"
+    weights = ROOT / "models/sequence.pt"
+    if [digest(raw), digest(frozen), digest(weights)] != [
+        legacy_report["corpus_sha256"],
+        legacy_report["prefix_file_sha256"],
+        legacy_report["weights_sha256"]["sequence.pt"],
+    ]:
+        raise ValueError("Legacy corpus, frozen prefix evidence or checkpoint changed.")
+    corpus = folder / "workflow_rows.jsonl"
+    rows = [
+        r
+        for r in lines(corpus)
+        if r["split"] == "test" and r["domain"] == "public" and r["audit_public"]
+    ]
     # This matches workflow_evaluate.batches: stable sort by length of the original context.
-    rows.sort(key=lambda r: len(r['context']))
+    rows.sort(key=lambda r: len(r["context"]))
     current_hash = digest(corpus)
-    variants = {'compact': 'eval-compact', 'large': 'eval-large-pointer'}
+    variants = {"compact": "eval-compact", "large": "eval-large-pointer"}
     forecasts, checkpoints = {}, {}
     for name, work in variants.items():
-        forecasts[name], checkpoints[name] = align_predictions(folder / work, rows, current_hash)
-    checkpoints['legacy'] = digest(weights)
-    frozen_rows = {r['id']: r for r in lines(frozen) if r['split'] == 'test' and 'state' in r}
+        forecasts[name], checkpoints[name] = align_predictions(
+            folder / work, rows, current_hash
+        )
+    checkpoints["legacy"] = digest(weights)
+    frozen_rows = {
+        r["id"]: r for r in lines(frozen) if r["split"] == "test" and "state" in r
+    }
     source, counts, transitions = {}, Counter(), defaultdict(Counter)
     for item in lines(raw):
-        if item['split'] == 'test':
-            source[item['signature']] = item
-        if item['split'] == 'train':
-            ops = [e['op'] for e in item['document']['history']]
+        if item["split"] == "test":
+            source[item["signature"]] = item
+        if item["split"] == "train":
+            ops = [e["op"] for e in item["document"]["history"]]
             for previous, nxt in zip(ops, [*ops[1:], STOP]):
                 counts[nxt] += 1
                 transitions[previous][nxt] += 1
-    state = torch.load(weights, map_location='cpu', weights_only=True)
-    model = CommandGPT(state['vocab']).eval()
-    model.load_state_dict(state['weights'])
-    ops = [op for op in [*vocabulary(), STOP] if 'OP.' + op in model.lookup]
-    columns = [model.lookup['OP.' + op] for op in ops]
+    state = torch.load(weights, map_location="cpu", weights_only=True)
+    model = CommandGPT(state["vocab"]).eval()
+    model.load_state_dict(state["weights"])
+    ops = [op for op in [*vocabulary(), STOP] if "OP." + op in model.lookup]
+    columns = [model.lookup["OP." + op] for op in ops]
     examples = []
     for i, row in enumerate(rows):
-        family = row['family'].removeprefix('zero:')
-        pos = row['prefix_length']
-        key = f'{family}.{pos}'
+        family = row["family"].removeprefix("zero:")
+        pos = row["prefix_length"]
+        key = f"{family}.{pos}"
         original, evidence = source[family], frozen_rows.pop(key)
-        doc = original['document']
-        history = doc['history']
-        prefix = {**doc, 'history': history[:pos]}
+        doc = original["document"]
+        history = doc["history"]
+        prefix = {**doc, "history": history[:pos]}
         if pos < len(history):
-            prefix.pop('result', None)
+            prefix.pop("result", None)
         tokens = encode(symbolic_view(prefix))
-        expected = history[pos]['op'] if pos < len(history) else STOP
-        if (row['source_id'] != original['id'] or row['target'] != ['OP.' + expected] or expected != evidence['label']
-                or tokens != evidence['prefix'] or row['context'] != observed(['author_continuation'], evidence['state'], tokens)):
-            raise ValueError(f'Cannot verify identity of prefix {key}.')
-        previous = history[pos - 1]['op']
-        frequency = min(ops, key=lambda op: (-transitions[previous][op], -counts[op], op))
+        expected = history[pos]["op"] if pos < len(history) else STOP
+        if (
+            row["source_id"] != original["id"]
+            or row["target"] != ["OP." + expected]
+            or expected != evidence["label"]
+            or tokens != evidence["prefix"]
+            or row["context"]
+            != observed(["author_continuation"], evidence["state"], tokens)
+        ):
+            raise ValueError(f"Cannot verify identity of prefix {key}.")
+        previous = history[pos - 1]["op"]
+        frequency = min(
+            ops, key=lambda op: (-transitions[previous][op], -counts[op], op)
+        )
         output = model(torch.tensor([model.ids(tokens[-CONTEXT:])]))[0, -1, columns]
         choice = ops[int(output.topk(3).indices[0])]
         choices = {k: v[i] for k, v in forecasts.items()}
-        examples.append(dict(id=key, part=family, expected='OP.' + expected,
-                             choices={**choices, 'legacy': 'OP.' + choice, 'frequency': 'OP.' + frequency}))
-    if frozen_rows or len(examples) != legacy_report['test_prefixes']:
-        raise ValueError('Paired sample differs from the fixed-prefix benchmark.')
-    hits = {k: sum(e['choices'][k] == e['expected'] for e in examples) for k in examples[0]['choices']}
-    if (hits['legacy'], hits['frequency']) != tuple(legacy_report['scores'][k]['top1'] for k in ('history', 'previous_op_frequency')):
-        raise ValueError('Legacy command hit counts do not reproduce.')
-    parts = sorted({e['part'] for e in examples})
+        examples.append(
+            dict(
+                id=key,
+                part=family,
+                expected="OP." + expected,
+                choices={
+                    **choices,
+                    "legacy": "OP." + choice,
+                    "frequency": "OP." + frequency,
+                },
+            )
+        )
+    if frozen_rows or len(examples) != legacy_report["test_prefixes"]:
+        raise ValueError("Paired sample differs from the fixed-prefix benchmark.")
+    hits = {
+        k: sum(e["choices"][k] == e["expected"] for e in examples)
+        for k in examples[0]["choices"]
+    }
+    if (hits["legacy"], hits["frequency"]) != tuple(
+        legacy_report["scores"][k]["top1"] for k in ("history", "previous_op_frequency")
+    ):
+        raise ValueError("Legacy command hit counts do not reproduce.")
+    parts = sorted({e["part"] for e in examples})
     index = {part: i for i, part in enumerate(parts)}
-    ids = np.array([index[e['part']] for e in examples])
+    ids = np.array([index[e["part"]] for e in examples])
     resample = np.random.default_rng(731).integers(len(parts), size=(10000, len(parts)))
-    pairs = [('compact','legacy'), ('large','legacy'), ('compact','frequency'), ('large','frequency'), ('compact','large')]
-    return dict(parts=len(parts), prefixes=len(examples), hits=hits, checkpoint_sha256=checkpoints,
-                workflow_corpus_sha256=current_hash, baseline_corpus_sha256=digest(raw), frozen_sha256=digest(frozen),
-                comparisons={a+'_minus_'+b: paired(a,b,examples,ids,resample) for a,b in pairs},
-                protocol='Raw-first-token hits for compact/large from stored, full-condition CUDA predictions with only reserved output tokens suppressed; '
-                         'legacy ranks known operation vocabulary, frequency uses training transitions. No CAD replay. '
-                         'Recreate stable context-length order from the same corpus before joining by signature and cut position; '
-                         'stored predictions alone contain no cut ID. Paired percentile bootstrap draws whole tested parts with '
-                         'replacement 10000 times, seed 731, weighting by retained prefixes. Not corrected for multiple comparisons. '
-                         'Source has part signatures; project, original author and generator family were not sampling units.', rows=examples)
+    pairs = [
+        ("compact", "legacy"),
+        ("large", "legacy"),
+        ("compact", "frequency"),
+        ("large", "frequency"),
+        ("compact", "large"),
+    ]
+    return dict(
+        parts=len(parts),
+        prefixes=len(examples),
+        hits=hits,
+        checkpoint_sha256=checkpoints,
+        workflow_corpus_sha256=current_hash,
+        baseline_corpus_sha256=digest(raw),
+        frozen_sha256=digest(frozen),
+        comparisons={
+            a + "_minus_" + b: paired(a, b, examples, ids, resample) for a, b in pairs
+        },
+        protocol="Raw-first-token hits for compact/large from stored, full-condition CUDA predictions with only reserved output tokens suppressed; "
+        "legacy ranks known operation vocabulary, frequency uses training transitions. No CAD replay. "
+        "Recreate stable context-length order from the same corpus before joining by signature and cut position; "
+        "stored predictions alone contain no cut ID. Paired percentile bootstrap draws whole tested parts with "
+        "replacement 10000 times, seed 731, weighting by retained prefixes. Not corrected for multiple comparisons. "
+        "Source has part signatures; project, original author and generator family were not sampling units.",
+        rows=examples,
+    )
 
 
-if __name__ == '__main__':
+def unique_inputs(folder, original):
+    from hashlib import sha256
+    from workflow_evaluate import selected_tests
+
+    def fingerprint(row):
+        return sha256(
+            json.dumps(
+                row["context"], ensure_ascii=False, separators=(",", ":")
+            ).encode()
+        ).hexdigest()
+
+    primary_path = folder / "workflow_rows.jsonl"
+    supplement_path = folder / "long-rows-extended.jsonl"
+    primary, supplement = list(lines(primary_path)), list(lines(supplement_path))
+    training = [r for r in primary + supplement if r["split"] == "train"]
+    hashes = {path.name: digest(path) for path in (primary_path, supplement_path)}
+    for model in ("large-pointer", "compact"):
+        report = json.loads((folder / model / "training.json").read_bytes())
+        if (
+            report["corpus_sha256"] != hashes[primary_path.name]
+            or hashes[supplement_path.name] not in report["extra_sources"].values()
+        ):
+            raise ValueError("Long or primary source hash changed since training.")
+        if report.get("feedback_sha256"):
+            feedback = (
+                folder / Path(report["config"]["feedback"].replace("\\", "/")).name
+            )
+            if digest(feedback) != report["feedback_sha256"]:
+                raise ValueError("Additional feedback differs from training manifest.")
+            hashes[feedback.name] = report["feedback_sha256"]
+            training.extend(lines(feedback))
+    if any(r["split"] != "train" for r in training):
+        raise ValueError("Unexpected split among training rows.")
+    families = {(r["domain"], r["family"]) for r in training}
+    contexts = defaultdict(lambda: defaultdict(set))
+    for r in training:
+        contexts[r["domain"]][fingerprint(r)].add(tuple(r["target"]))
+
+    def overlap(group):
+        totals = Counter(rows=0, seen_context=0, seen_context_and_target=0)
+        for r in group:
+            if (r["domain"], r["family"]) in families:
+                raise ValueError("Evaluation family occurred in training.")
+            targets = contexts[r["domain"]].get(fingerprint(r), set())
+            totals.update(
+                rows=1,
+                seen_context=int(bool(targets)),
+                seen_context_and_target=int(tuple(r["target"]) in targets),
+            )
+        return dict(totals)
+
+    eval_spec = json.loads((folder / "eval-compact" / "report.json").read_bytes())
+    selected = selected_tests(
+        primary, eval_spec["held_out_counts"]["fusion"], eval_spec["seed"]
+    )
+    public = selected["public"]
+    groups = {
+        "public_fixed": public,
+        "primary_fusion_test": [
+            r for r in primary if r["domain"] == "fusion" and r["split"] == "test"
+        ],
+        "primary_fusion_scored": selected["fusion"],
+        "long_validation": [r for r in supplement if r["split"] == "val"],
+        "long_test": [r for r in supplement if r["split"] == "test"],
+    }
+    key = lambda r: f"{r['family'].removeprefix('zero:')}.{r['prefix_length']}"
+    flags = {key(r): bool(contexts["public"].get(fingerprint(r))) for r in public}
+    if len(flags) != len(original["rows"]):
+        raise ValueError("Frozen prefix identity count differs.")
+    examples = [e for e in original["rows"] if not flags[e["id"]]]
+    parts = sorted({r["part"] for r in examples})
+    idx = {part: i for i, part in enumerate(parts)}
+    ids = np.array([idx[e["part"]] for e in examples])
+    draws = np.random.default_rng(731).integers(len(parts), size=(10000, len(parts)))
+    hits = {
+        m: sum(e["choices"][m] == e["expected"] for e in examples)
+        for m in examples[0]["choices"]
+    }
+    pairs = {
+        (a, b): paired(a, b, examples, ids, draws)
+        for a, b in [
+            ("compact", "legacy"),
+            ("large", "legacy"),
+            ("compact", "frequency"),
+            ("large", "frequency"),
+            ("compact", "large"),
+        ]
+    }
+    result = dict(
+        protocol="Within each source domain, compare exact ordered full TASK/KERNEL/HISTORY token arrays before cropping. "
+        "Match against all training rows in the primary corpus, long supplement and the union of recorded feedback for the two evaluated models. "
+        "Exclude every fixed public prefix whose input occurs in training regardless of author target. Do not change the original split or train another model. "
+        "Score retained prefixes once. Paired 95% percentile intervals in percentage points use 10,000 whole-part bootstrap draws, seed 731.",
+        source_sha256=hashes,
+        checkpoint_sha256=original["checkpoint_sha256"],
+        overlap={name: overlap(group) for name, group in groups.items()},
+        unseen_prefixes=len(examples),
+        parts=len(parts),
+        hits=hits,
+        comparisons={a + "_minus_" + b: v for (a, b), v in pairs.items()},
+    )
+    return result, [
+        dict(e, exact_training_input=flags[e["id"]]) for e in original["rows"]
+    ]
+
+
+if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--folder', type=Path, default=DEFAULT)
-    cli.add_argument('--out', type=Path, default=DEFAULT / 'paired-public.json')
+    cli.add_argument("--folder", type=Path, default=DEFAULT)
+    cli.add_argument(
+        "--unique-contexts",
+        action="store_true",
+        help="Run the train/test exact-input overlap sensitivity analysis.",
+    )
+    cli.add_argument(
+        "--summary",
+        type=Path,
+        help="Optional aggregate output for the sensitivity analysis.",
+    )
+    cli.add_argument("--out", type=Path)
     args = cli.parse_args()
     torch.set_num_threads(3)
     result = evaluate(args.folder)
+    if args.unique_contexts:
+        result, flags = unique_inputs(args.folder, result)
+        if args.summary:
+            args.summary.parent.mkdir(parents=True, exist_ok=True)
+            args.summary.write_text(
+                json.dumps(result, indent=2) + "\n", encoding="utf8"
+            )
+        result["rows"] = flags
+    if args.out is None:
+        args.out = args.folder / (
+            "unique-public.json" if args.unique_contexts else "paired-public.json"
+        )
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2), encoding='utf8')
-    print(json.dumps({k: v for k,v in result.items() if k in ('parts','prefixes','hits','comparisons')}))
+    args.out.write_text(json.dumps(result, indent=2), encoding="utf8")
+    print(
+        json.dumps(
+            {
+                k: v
+                for k, v in result.items()
+                if k in ("parts", "prefixes", "hits", "comparisons")
+            }
+        )
+    )

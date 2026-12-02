@@ -25,6 +25,48 @@ ROUTES = {"ballast": ("S1", "S4"), "service_water": ("S0", "S2")}
 FINISH = ["OP.FINISH"]
 
 
+def terminated_action(predict_batch, context):
+    (proposal,) = predict_batch([context])
+    if proposal["ended"] is not True:
+        raise ValueError(f"Decoder reached its action budget without END: {proposal['tokens']}")
+    return proposal["tokens"]
+
+
+def inference_metadata(engine, *, sampled, typed_beam):
+    import torch
+
+    quantized = [
+        layer for layer in engine.model.modules()
+        if isinstance(layer, torch.ao.nn.quantized.dynamic.Linear)
+    ]
+    packed_weights = sum(layer.weight().numel() for layer in quantized)
+    packed_biases = sum(layer.bias().numel() for layer in quantized if layer.bias() is not None)
+    registered = sum(param.numel() for param in engine.model.parameters())
+    total = registered + packed_weights + packed_biases
+    precision = "dynamic_qint8" if quantized else "float32"
+    if engine.device.type == "cuda":
+        precision = "autocast_bfloat16" if torch.cuda.is_bf16_supported() else "autocast_float16"
+    modes = ["greedy"]
+    if sampled:
+        modes.append("seeded sampling")
+    if typed_beam:
+        modes.append("typed beam")
+    return {
+        "inference": f"{engine.device} {precision}, {', '.join(modes)}",
+        "quantization": "CPU dynamic int8 Linear" if quantized else "none",
+        "parameters": total,
+        "architecture_parameters": total,
+        "retained_float_parameters": registered + packed_biases,
+        "registered_float_parameters": registered,
+        "packed_qint8_weight_parameters": packed_weights,
+        "packed_float_bias_parameters": packed_biases,
+        "quantized_projections": len(quantized),
+        "context": engine.context,
+        "cpu_threads": torch.get_num_threads(),
+        "greedy_requires_decoder_end": True,
+    }
+
+
 class PassageSection:
     def inspect(self, station):
         plate = self.plate(station)
@@ -736,7 +778,7 @@ def mounting_trials(predict, root):
                     [*measured, "DOF." + state],
                     events(history),
                 )
-                action = list(predict(ctx))
+                action = terminated_action(predict, ctx)
                 history.append(action)
                 if action == FINISH:
                     break
@@ -880,7 +922,7 @@ def analysis_trials(predict, scene):
                         bank,
                         events(history),
                     )
-                    action = list(predict(ctx))
+                    action = terminated_action(predict, ctx)
                     history.append(action)
                     if action == FINISH:
                         break
@@ -957,7 +999,7 @@ def greedy_trials(predict, scene):
                         allowance=scene.allowance_symbol,
                         through=True,
                     )
-                    action = list(predict(context))
+                    action = terminated_action(predict, context)
                     proposals.append(action)
                     if action == FINISH:
                         break
@@ -1003,7 +1045,7 @@ def evaluate(
     seed=314159,
     temperature=0.8,
 ):
-    """predict sees only the visible token context, and returns one decoded action."""
+    """Greedy batches receive only the visible context and must return tokens and termination."""
     scene = KCSSection(Path(root))
     results = greedy_trials(predict, scene)
     report = dict(
@@ -1127,7 +1169,9 @@ if __name__ == "__main__":
     mode.add_argument("--grammar-control", action="store_true")
     mode.add_argument("--checkpoint", type=Path)
     parser.add_argument("--pool-size", type=int, default=8)
-    parser.add_argument("--typed-beam", action="store_true")
+    search = parser.add_mutually_exclusive_group()
+    search.add_argument("--typed-beam", action="store_true")
+    search.add_argument("--greedy-only", action="store_true")
     parser.add_argument(
         "--napa",
         action="store_true",
@@ -1151,16 +1195,15 @@ if __name__ == "__main__":
             model = WorkflowPredictor.load(stream, device="cpu")
         benchmark = evaluate_napa if args.napa else evaluate
         result = benchmark(
-            model.predict,
-            sample_batch=model.batch,
+            model.batch,
+            sample_batch=None if args.greedy_only else model.batch,
             pool_size=args.pool_size,
             score_actions=model.score_actions if args.typed_beam else None,
         )
         result.update(
             checkpoint_sha256=digest,
-            inference="CPU float32 greedy plus seeded sampling",
-            parameters=sum(p.numel() for p in model.model.parameters()),
-            context=model.context,
+            checkpoint=args.checkpoint.name,
+            **inference_metadata(model, sampled=not args.greedy_only, typed_beam=args.typed_beam),
         )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(result, indent=2), encoding="utf8")

@@ -189,7 +189,10 @@ def main():
     report = {
         "checkpoint_sha256": sha256(args.checkpoint.read_bytes()).hexdigest(),
         "corpus_sha256": sha256(args.data.read_bytes()).hexdigest(),
-        "quantization": "CPU dynamic int8 Linear" if args.int8 else "none",
+        "quantization": "CPU dynamic int8 Linear" if any(
+            isinstance(layer, torch.ao.nn.quantized.dynamic.Linear)
+            for layer in engine.model.modules()
+        ) else "none",
         "device": args.device,
         "seed": args.seed,
         "held_out_counts": {k: len(v) for k, v in selected.items()},
@@ -223,13 +226,14 @@ def main():
                 report["domains"][domain] = results
                 print(domain, json.dumps(results["full"]), flush=True)
         if args.native:
-            from workflow_native_eval import evaluate
+            from workflow_native_eval import evaluate, inference_metadata
 
             report["native"] = evaluate(
-                engine.predict,
+                engine.batch,
                 sample_batch=engine.batch,
                 score_actions=engine.score_actions,
             )
+            report["native"].update(inference_metadata(engine, sampled=True, typed_beam=True))
             write_json(args.out / "native.json", report["native"])
     report["speed"] = benchmark(
         engine, candidates[: args.repeats], args.seed, [1, 8, 16], args.repeats

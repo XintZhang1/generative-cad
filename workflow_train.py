@@ -157,6 +157,8 @@ def train(args):
         args.steps <= 0
         or args.context <= args.output_limit
         or min(args.tokens, args.batch, args.check_every) <= 0
+        or not 0 <= args.feedback_fraction <= 1
+        or not 0 <= args.long_fraction <= 1
     ):
         raise ValueError("Invalid training budget")
     args.out.mkdir(parents=True, exist_ok=True)
@@ -297,6 +299,12 @@ def train(args):
         report["feedback_sha256"] = sha256(args.feedback.read_bytes()).hexdigest()
         report["feedback_rows"] = len(feedback_rows)
         reviewed_samples = [encode(r) for r in feedback_rows]
+        if args.feedback_replay == "paired":
+            digest = sha256(json.dumps([architecture, words], sort_keys=True).encode())
+            for name, tensor in model.state_dict().items():
+                digest.update(name.encode())
+                digest.update(tensor.detach().cpu().contiguous().numpy().tobytes())
+            report["starting_state_sha256"] = digest.hexdigest()
     print(
         json.dumps(
             {

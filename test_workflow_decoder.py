@@ -1,3 +1,8 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 
 import numpy as np
@@ -17,6 +22,76 @@ from workflow_train import encode_row
 
 
 class WorkflowDecoderTests(unittest.TestCase):
+    def test_paired_arms_start_equal_when_feedback_introduces_a_new_symbol(self):
+        context = ["TASK", "KERNEL", "S0", "HISTORY"]
+        train = dict(
+            split="train",
+            domain="assembly",
+            family="train-part",
+            context=context,
+            target=["S0"],
+        )
+        validation = {**train, "split": "val", "family": "validation-part"}
+        feedback = {
+            **train,
+            "episode_id": "design-edit",
+            "target": ["S1"],
+            "rejected": ["S0"],
+            "checks": {"chosen": {"status": "pass"}, "rejected": {"status": "fail"}},
+        }
+        words = [PAD, UNKNOWN, START, END, *context]
+        architecture = dict(
+            width=16, heads=2, layers=1, context=20, symbol_ids=[words.index("S0")]
+        )
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            parent = WorkflowDecoder(len(words), **architecture)
+            torch.save(
+                dict(
+                    weights=parent.state_dict(),
+                    vocab=words,
+                    architecture=architecture,
+                    output_limit=4,
+                ),
+                root / "parent.pt",
+            )
+            (root / "rows").write_text(
+                "\n".join(map(json.dumps, (train, validation))), encoding="utf8"
+            )
+            (root / "feedback").write_text(json.dumps(feedback), encoding="utf8")
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    str(Path(__file__).with_name("workflow_cycle.py")),
+                    "--device",
+                    "cpu",
+                    "--parent",
+                    str(root / "parent.pt"),
+                    "--data",
+                    str(root / "rows"),
+                    "--feedback",
+                    str(root / "feedback"),
+                    "--out",
+                    str(root / "cycle"),
+                    "--steps",
+                    "1",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=120,
+            )
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            cycle = json.loads((root / "cycle/cycle.json").read_bytes())
+            for arm in ("control", "reviewed"):
+                folder = root / "cycle" / arm
+                self.assertEqual(
+                    torch.load(folder / "best.pt", weights_only=True)["vocab"][-1], "S1"
+                )
+                report = json.loads((folder / "training.json").read_bytes())
+                self.assertEqual(
+                    report["starting_state_sha256"], cycle["starting_state_sha256"]
+                )
+
     def test_learned_pointer_cannot_read_future_operands(self):
         torch.manual_seed(23)
         model = WorkflowDecoder(24, 32, 2, 4, 64, symbol_ids=[4, 5, 6]).eval()

@@ -70,6 +70,8 @@ def main():
         args.device,
         "--feedback-replay",
         "paired",
+        "--feedback",
+        str(args.feedback),
     ]
     for k in ("width", "layers", "heads", "context"):
         options.extend(["--" + k, str(architecture[k])])
@@ -78,16 +80,20 @@ def main():
     if architecture["width"] >= 768:
         options.append("--checkpoint-grad")
     reports = {}
+    starting_states = {}
     for arm in ("control", "reviewed"):
         out = args.out / arm
-        command = options + ["--out", str(out)]
-        if arm == "reviewed":
-            command += ["--feedback", str(args.feedback), "--feedback-fraction", "0.10"]
+        fraction = "0.10" if arm == "reviewed" else "0"
+        command = options + ["--out", str(out), "--feedback-fraction", fraction]
         with (args.out / (arm + ".log")).open("w", encoding="utf8") as log:
             subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=True)
-        reports[arm] = json.loads((out / "training.json").read_bytes())["history"][-1][
-            "validation"
-        ]
+        training = json.loads((out / "training.json").read_bytes())
+        reports[arm] = training["history"][-1]["validation"]
+        starting_states[arm] = training["starting_state_sha256"]
+    if starting_states["control"] != starting_states["reviewed"]:
+        raise RuntimeError(
+            "Paired arms did not start from identical weights and vocabulary"
+        )
     deltas = {}
     for domain, base in reports["control"].items():
         treatment = reports["reviewed"][domain]
@@ -104,6 +110,7 @@ def main():
         parent_sha256=sha256(args.parent.read_bytes()).hexdigest(),
         feedback_sha256=sha256(args.feedback.read_bytes()).hexdigest(),
         pairs=len(feedback),
+        starting_state_sha256=starting_states["control"],
         comparisons=reports,
         reviewed_minus_control=deltas,
         passed_validation_screen=eligible,

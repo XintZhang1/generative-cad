@@ -180,14 +180,22 @@
       "cae_prep": {
         "cases": 4,
         "passed": 0
-      }
+      },
+      "greedy_requires_decoder_end": true,
+      "inference": "cpu float32, greedy, seeded sampling, typed beam",
+      "parameters": 256147457,
+      "packed_qint8_weight_parameters": 0
     },
     "final-napa-native": {
       "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
       "passed_from_empty": 2,
       "passed_from_crossing": 2,
       "passed_stop_only": 2,
-      "cases_per_progress": 2
+      "cases_per_progress": 2,
+      "greedy_requires_decoder_end": true,
+      "inference": "cpu float32, greedy, seeded sampling, typed beam",
+      "parameters": 256147457,
+      "packed_qint8_weight_parameters": 0
     },
     "compact-int8-kcs-native": {
       "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
@@ -202,14 +210,22 @@
       "cae_prep": {
         "cases": 4,
         "passed": 4
-      }
+      },
+      "greedy_requires_decoder_end": true,
+      "inference": "cpu dynamic_qint8, greedy",
+      "parameters": 15820801,
+      "packed_qint8_weight_parameters": 14205312
     },
     "compact-int8-napa-native": {
       "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
       "passed_from_empty": 2,
       "passed_from_crossing": 2,
       "passed_stop_only": 2,
-      "cases_per_progress": 2
+      "cases_per_progress": 2,
+      "greedy_requires_decoder_end": true,
+      "inference": "cpu dynamic_qint8, greedy",
+      "parameters": 15820801,
+      "packed_qint8_weight_parameters": 14205312
     }
   },
   "paired_public_intervals": {
@@ -312,33 +328,34 @@
     "reviewed_minus_control": {
       "assembly": {
         "first_correct": 0,
-        "token_ce": -3.4386631222846717e-05,
+        "token_ce": -3.468065330272782e-05,
         "rows": 96
       },
       "cae_prep": {
         "first_correct": 0,
-        "token_ce": -3.423848404334129e-06,
+        "token_ce": -2.8392300009727532e-06,
         "rows": 96
       },
       "fusion": {
         "first_correct": 0,
-        "token_ce": -0.00394276521869541,
+        "token_ce": -0.004038805199652606,
         "rows": 96
       },
       "penetration": {
         "first_correct": 0,
-        "token_ce": 0.0006148020696380863,
+        "token_ce": 0.0006050109647322381,
         "rows": 96
       },
       "public": {
-        "first_correct": 5,
-        "token_ce": -0.0014438989261785773,
+        "first_correct": 4,
+        "token_ce": -0.001216161996126175,
         "rows": 96
       }
     },
     "passed_validation_screen": false,
     "automatically_deployed": false,
-    "interpretation": "Identical starting weights, seed, optimizer steps and ordinary minibatch draws. Reviewed arm substitutes verified preferences on 10% of updates in expectation. Single seed; compare native geometry and throughput before any release."
+    "interpretation": "Identical starting weights, seed, optimizer steps and ordinary minibatch draws. Reviewed arm substitutes verified preferences on 10% of updates in expectation. Single seed; compare native geometry and throughput before any release.",
+    "starting_state_sha256": "5e782676a60fc33407d258e24d9b04aa88bb896cc0da3f2832a6c06e762bf0bd"
   },
   "int8": {
     "format": "workflow-decoder-dynamic-qint8/1",
@@ -499,5 +516,22 @@
         "exact_actions_per_s": 108.96631600948479
       }
     ]
+  },
+  "compact_int8_penetration_ablation": {
+    "full": {
+      "correct": 94,
+      "total": 96,
+      "fraction": 0.9791666666666666
+    },
+    "omit_task": {
+      "correct": 42,
+      "total": 96,
+      "fraction": 0.4375
+    },
+    "omit_kernel": {
+      "correct": 16,
+      "total": 96,
+      "fraction": 0.16666666666666666
+    }
   }
 }

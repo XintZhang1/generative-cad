@@ -16,6 +16,8 @@ jobs:
           python-version: '3.12'
       - run: python quality_lint.py
       - run: pip install -r requirements.txt
+      - name: Check symbolic prediction, feedback and evaluation evidence
+        run: python -m unittest -v test_workflow_decoder test_workflow_queue test_workflow_feedback test_workflow_public_comparison test_workflow_native_gate
       - run: python -m unittest -v test_sequences test_topology test_kernel_state test_assembly test_symbol_relations test_scene_generation test_scene_benchmark test_scene_brief test_scene_replay_audit test_naval_piping test_naval_structure test_naval_resume test_naval_exchange test_process_stage test_stage_planning test_naval_completion
       - name: Replay public KCS design and inspect exchanged geometry
         timeout-minutes: 20

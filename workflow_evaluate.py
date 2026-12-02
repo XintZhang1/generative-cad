@@ -3,17 +3,24 @@
 import argparse
 from collections import Counter, defaultdict
 from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 import random
 from statistics import median
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 import torch
 
 from cad_sequence import vocabulary as public_operations
 from workflow_runtime import WorkflowPredictor, precision
-from workflow_train import read_rows, write_json
+from workflow_train import write_json
+
+
+def read_hashed_rows(path):
+    payload = path.read_bytes()
+    return [json.loads(line) for line in BytesIO(payload) if line.strip()], sha256(payload).hexdigest()
 
 
 def prefix_id(row):
@@ -195,8 +202,12 @@ def main():
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
-    engine = WorkflowPredictor.load(args.checkpoint, args.device, args.int8)
-    selected = selected_tests(read_rows(args.data), args.per_domain, args.seed)
+    with BytesIO(args.checkpoint.read_bytes()) as checkpoint:
+        checkpoint_hash = sha256(checkpoint.getbuffer()).hexdigest()
+        engine = WorkflowPredictor.load(checkpoint, args.device, args.int8)
+    rows, corpus_hash = read_hashed_rows(args.data)
+    selected = selected_tests(rows, args.per_domain, args.seed)
+    del rows
     candidates = [
         r["context"]
         for key in ("penetration", "assembly", "cae_prep")
@@ -205,8 +216,8 @@ def main():
     ]
     random.Random(args.seed).shuffle(candidates)
     report = {
-        "checkpoint_sha256": sha256(args.checkpoint.read_bytes()).hexdigest(),
-        "corpus_sha256": sha256(args.data.read_bytes()).hexdigest(),
+        "checkpoint_sha256": checkpoint_hash,
+        "corpus_sha256": corpus_hash,
         "quantization": "CPU dynamic int8 Linear" if any(
             isinstance(layer, torch.ao.nn.quantized.dynamic.Linear)
             for layer in engine.model.modules()
@@ -223,7 +234,7 @@ def main():
             engine, selected["public"], args.batch, args.tokens
         )
         report["domains"] = {}
-        with (args.out / "predictions.jsonl").open("w", encoding="utf8") as stream:
+        with BytesIO() as stream:
             for domain, rows in selected.items():
                 results = {}
                 omissions = [("full", ())]
@@ -237,15 +248,22 @@ def main():
                         engine, rows, omit, args.batch, args.tokens
                     )
                     for item in detail:
-                        stream.write(
+                        stream.write((
                             json.dumps(
-                                {"domain": domain, "condition": name, "corpus_sha256": report["corpus_sha256"], **item},
+                                {"domain": domain, "condition": name, "corpus_sha256": corpus_hash,
+                                 "checkpoint_sha256": checkpoint_hash, **item},
                                 ensure_ascii=False,
                             )
                             + "\n"
-                        )
+                        ).encode("utf8"))
                 report["domains"][domain] = results
                 print(domain, json.dumps(results["full"]), flush=True)
+            predictions = stream.getvalue()
+        report["predictions_sha256"] = sha256(predictions).hexdigest()
+        with TemporaryDirectory(dir=args.out) as temp:
+            staged = Path(temp) / "predictions.jsonl"
+            staged.write_bytes(predictions)
+            staged.replace(args.out / staged.name)
         if args.native:
             from workflow_native_eval import evaluate, inference_metadata
 

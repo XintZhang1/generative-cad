@@ -13,13 +13,13 @@
   "prediction_receipts": {
     "compact": {
       "file": "eval-compact/predictions.jsonl",
-      "sha256": "9961538d0503729cc546484b005a7f239a586bb3a6e6937a9373a3f5648373f2",
+      "sha256": "302d5282d5a3dcc42e1844d84e2db4f9d4fa41cfdaa942094e00facaa724d5ad",
       "public_full_prefixes": 359,
       "identity": "workflow-prefix-v1"
     },
     "large": {
       "file": "eval-large-pointer/predictions.jsonl",
-      "sha256": "74482d4dc622ba0506c1572a43ca4b4ab23d7be17d84c8586e5cea3784e3964e",
+      "sha256": "6aed311b912ae5407bac8c38b92448dc2e4852bae71eecefe568dbdc92e8d5bc",
       "public_full_prefixes": 359,
       "identity": "workflow-prefix-v1"
     }

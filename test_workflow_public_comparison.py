@@ -1,4 +1,5 @@
 import json
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -26,14 +27,20 @@ class PublicPrefixMatchingTests(unittest.TestCase):
             measure_domain(DistinctCommands(), [*rows, base], (), 5, 1024)
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
-            (folder / "report.json").write_text(json.dumps(dict(
+            report = dict(
                 checkpoint_sha256="checkpoint", corpus_sha256="frozen", quantization="none",
                 domains={"public": {"full": measured}}, public_operation_ranking={"top1": 2},
-            )), encoding="utf8")
+            )
+
             def check(records):
-                items = [{"domain": "public", "condition": "full", "corpus_sha256": "frozen", **r} for r in records]
-                (folder / "predictions.jsonl").write_text("\n".join(map(json.dumps, items)) + "\n", encoding="utf8")
-                return align_predictions(folder, rows, "frozen")[0]
+                items = [{"domain": "public", "condition": "full", "corpus_sha256": "frozen",
+                          "checkpoint_sha256": "checkpoint", **r} for r in records]
+                payload = ("\n".join(map(json.dumps, items)) + "\n").encode("utf8")
+                (folder / "predictions.jsonl").write_bytes(payload)
+                (folder / "report.json").write_text(json.dumps(
+                    {**report, "predictions_sha256": sha256(payload).hexdigest()}
+                ), encoding="utf8")
+                return align_predictions(folder, rows, "frozen", "checkpoint")[0]
 
             self.assertEqual(check([detail[1], detail[2], detail[0]]), {
                 prefix_id(rows[0]): "OP.cut", prefix_id(rows[1]): "OP.FINISH", prefix_id(rows[2]): "OP.cut",
@@ -43,10 +50,22 @@ class PublicPrefixMatchingTests(unittest.TestCase):
                 ([detail[0], detail[1], detail[1]], "Duplicate"),
                 ([{**detail[0], "prefix_id": detail[1]["prefix_id"]}, *detail[1:]], "source position"),
                 ([{**detail[0], "corpus_sha256": "other"}, *detail[1:]], "corpus identity"),
+                ([{**detail[0], "checkpoint_sha256": "other"}, *detail[1:]], "different checkpoint"),
                 ([{k: v for k, v in detail[0].items() if k != "prefix_id"}, *detail[1:]], "regenerate"),
             ):
                 with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
                     check(records)
+
+            check(detail)
+            source = folder / "predictions.jsonl"
+            other_rows = [json.loads(line) for line in source.read_bytes().splitlines()]
+            other_rows[0]["model"], other_rows[1]["model"] = other_rows[1]["model"], other_rows[0]["model"]
+            self.assertEqual(sum(row["model"] == row["expected"] for row in other_rows), 2)
+            source.write_bytes(("\n".join(map(json.dumps, other_rows)) + "\n").encode("utf8"))
+            with self.assertRaisesRegex(ValueError, "file digest"):
+                align_predictions(folder, rows, "frozen", "checkpoint")
+            with self.assertRaisesRegex(ValueError, "report belongs to a different checkpoint"):
+                align_predictions(folder, rows, "frozen", "foreign-checkpoint")
 
 
 if __name__ == "__main__":

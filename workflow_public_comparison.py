@@ -2,6 +2,8 @@
 
 import argparse
 from collections import Counter, defaultdict
+from hashlib import sha256
+from io import BytesIO
 import json
 from pathlib import Path
 
@@ -11,19 +13,28 @@ import torch
 from cad_sequence import symbolic_view, vocabulary
 from command_lm import CommandGPT, CONTEXT
 from sequence_model import STOP, encode
-from workflow_corpus import DEFAULT, ROOT, digest, lines, observed
-from workflow_evaluate import prefix_id
+from workflow_corpus import DEFAULT, ROOT, digest, observed
+from workflow_evaluate import prefix_id, read_hashed_rows
 
 
-def align_predictions(folder, rows, corpus_hash):
+def align_predictions(folder, rows, corpus_hash, checkpoint_hash):
     report = json.loads((folder / "report.json").read_bytes())
     if report["corpus_sha256"] != corpus_hash or report["quantization"] != "none":
         raise ValueError("Stored predictions use a different corpus or quantization.")
+    if report["checkpoint_sha256"] != checkpoint_hash:
+        raise ValueError("Evaluation report belongs to a different checkpoint.")
+    payload = (folder / "predictions.jsonl").read_bytes()
+    prediction_hash = sha256(payload).hexdigest()
+    if prediction_hash != report.get("predictions_sha256"):
+        raise ValueError("Prediction file digest differs from its evaluation report; regenerate predictions.")
     expected = {prefix_id(row): row for row in rows}
     if len(expected) != len(rows):
         raise ValueError("Duplicate corpus prefix identity.")
     values = {}
-    for pred in lines(folder / "predictions.jsonl"):
+    for line in BytesIO(payload):
+        pred = json.loads(line)
+        if pred.get("checkpoint_sha256") != checkpoint_hash:
+            raise ValueError("Prediction row belongs to a different checkpoint.")
         if pred["domain"] != "public" or pred["condition"] != "full":
             continue
         key = pred.get("prefix_id")
@@ -45,7 +56,7 @@ def align_predictions(folder, rows, corpus_hash):
         or hits != report["public_operation_ranking"]["top1"]
     ):
         raise ValueError("Stored raw and reported command hit counts differ.")
-    return values, report["checkpoint_sha256"]
+    return values, prediction_hash
 
 
 def paired(a, b, examples, part_ids, resample):
@@ -77,37 +88,40 @@ def evaluate(folder):
     raw = ROOT / "data/zero-to-cad/cases.jsonl"
     frozen = ROOT / ".cad/kernel-evidence-v1/prefixes.jsonl"
     weights = ROOT / "models/sequence.pt"
-    if [digest(raw), digest(frozen), digest(weights)] != [
+    raw_cases, raw_hash = read_hashed_rows(raw)
+    evidence_rows, frozen_hash = read_hashed_rows(frozen)
+    legacy_bytes = weights.read_bytes()
+    legacy_hash = sha256(legacy_bytes).hexdigest()
+    if [raw_hash, frozen_hash, legacy_hash] != [
         legacy_report["corpus_sha256"],
         legacy_report["prefix_file_sha256"],
         legacy_report["weights_sha256"]["sequence.pt"],
     ]:
         raise ValueError("Legacy corpus, frozen prefix evidence or checkpoint changed.")
     corpus = folder / "workflow_rows.jsonl"
-    rows = [
-        r
-        for r in lines(corpus)
-        if r["split"] == "test" and r["domain"] == "public" and r["audit_public"]
-    ]
-    current_hash = digest(corpus)
-    variants = {"compact": "eval-compact", "large": "eval-large-pointer"}
+    corpus_rows, current_hash = read_hashed_rows(corpus)
+    rows = [r for r in corpus_rows if r["split"] == "test" and r["domain"] == "public" and r["audit_public"]]
+    del corpus_rows
+    variants = {"compact": "compact", "large": "large-pointer"}
     forecasts, checkpoints, receipts = {}, {}, {}
-    for name, work in variants.items():
-        forecasts[name], checkpoints[name] = align_predictions(
-            folder / work, rows, current_hash
+    for name, experiment in variants.items():
+        work = "eval-" + experiment
+        checkpoints[name] = digest(folder / experiment / "best.pt")
+        forecasts[name], prediction_hash = align_predictions(
+            folder / work, rows, current_hash, checkpoints[name]
         )
         receipts[name] = {
             "file": f"{work}/predictions.jsonl",
-            "sha256": digest(folder / work / "predictions.jsonl"),
+            "sha256": prediction_hash,
             "public_full_prefixes": len(forecasts[name]),
             "identity": "workflow-prefix-v1",
         }
-    checkpoints["legacy"] = digest(weights)
+    checkpoints["legacy"] = legacy_hash
     frozen_rows = {
-        r["id"]: r for r in lines(frozen) if r["split"] == "test" and "state" in r
+        r["id"]: r for r in evidence_rows if r["split"] == "test" and "state" in r
     }
     source, counts, transitions = {}, Counter(), defaultdict(Counter)
-    for item in lines(raw):
+    for item in raw_cases:
         if item["split"] == "test":
             source[item["signature"]] = item
         if item["split"] == "train":
@@ -115,7 +129,7 @@ def evaluate(folder):
             for previous, nxt in zip(ops, [*ops[1:], STOP]):
                 counts[nxt] += 1
                 transitions[previous][nxt] += 1
-    state = torch.load(weights, map_location="cpu", weights_only=True)
+    state = torch.load(BytesIO(legacy_bytes), map_location="cpu", weights_only=True)
     model = CommandGPT(state["vocab"]).eval()
     model.load_state_dict(state["weights"])
     ops = [op for op in [*vocabulary(), STOP] if "OP." + op in model.lookup]
@@ -192,8 +206,8 @@ def evaluate(folder):
         checkpoint_sha256=checkpoints,
         prediction_receipts=receipts,
         workflow_corpus_sha256=current_hash,
-        baseline_corpus_sha256=digest(raw),
-        frozen_sha256=digest(frozen),
+        baseline_corpus_sha256=raw_hash,
+        frozen_sha256=frozen_hash,
         comparisons={
             a + "_minus_" + b: paired(a, b, examples, ids, resample) for a, b in pairs
         },
@@ -208,7 +222,6 @@ def evaluate(folder):
 
 
 def unique_inputs(folder, original):
-    from hashlib import sha256
     from workflow_evaluate import selected_tests
 
     def fingerprint(row):
@@ -220,9 +233,12 @@ def unique_inputs(folder, original):
 
     primary_path = folder / "workflow_rows.jsonl"
     supplement_path = folder / "long-rows-extended.jsonl"
-    primary, supplement = list(lines(primary_path)), list(lines(supplement_path))
+    primary, primary_hash = read_hashed_rows(primary_path)
+    supplement, supplement_hash = read_hashed_rows(supplement_path)
+    if primary_hash != original["workflow_corpus_sha256"]:
+        raise ValueError("Sensitivity and paired scores use different primary corpora.")
     training = [r for r in primary + supplement if r["split"] == "train"]
-    hashes = {path.name: digest(path) for path in (primary_path, supplement_path)}
+    hashes = {primary_path.name: primary_hash, supplement_path.name: supplement_hash}
     for model in ("large-pointer", "compact"):
         report = json.loads((folder / model / "training.json").read_bytes())
         if (
@@ -234,10 +250,11 @@ def unique_inputs(folder, original):
             feedback = (
                 folder / Path(report["config"]["feedback"].replace("\\", "/")).name
             )
-            if digest(feedback) != report["feedback_sha256"]:
+            feedback_rows, feedback_hash = read_hashed_rows(feedback)
+            if feedback_hash != report["feedback_sha256"]:
                 raise ValueError("Additional feedback differs from training manifest.")
             hashes[feedback.name] = report["feedback_sha256"]
-            training.extend(lines(feedback))
+            training.extend(feedback_rows)
     if any(r["split"] != "train" for r in training):
         raise ValueError("Unexpected split among training rows.")
     families = {(r["domain"], r["family"]) for r in training}

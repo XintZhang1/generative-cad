@@ -63,7 +63,7 @@ def children(shape, kind):
         it.Next()
 
 
-def prepare(shape, seen=None):
+def check_domain(shape, seen=None):
     if seen is not None and shape in seen:
         return shape
     enclosure = Bnd_Box()
@@ -72,10 +72,19 @@ def prepare(shape, seen=None):
         -DOMAIN_MM <= x <= DOMAIN_MM for x in enclosure.Get()
     ):
         bounds_mm(shape)
-    ShapeFix_ShapeTolerance().LimitTolerance(shape, TOPOLOGICAL_MM, 0.0)
     if seen is not None:
         seen.add(shape)
     return shape
+
+
+def prepare(shape):
+    check_domain(shape)
+    ShapeFix_ShapeTolerance().LimitTolerance(shape, TOPOLOGICAL_MM, 0.0)
+    return shape
+
+
+def topology_shape(geometry):
+    return prepare(BRepBuilderAPI_Copy(geometry, False, False).Shape())
 
 
 def index_shape(shape):
@@ -171,7 +180,7 @@ def local_tolerance(receiver, budget_mm):
         raise ValueError("localTolerance requires an explicit edge selection.")
     owner = receiver.findSolid()
     copier = BRepBuilderAPI_Copy(owner.wrapped, True, False)
-    detached = prepare(copier.Shape())
+    detached = check_domain(copier.Shape())
     edges, _, _, fins, _ = index_shape(detached)
     builder = BRep_Builder()
     for source in selected:
@@ -215,16 +224,16 @@ def apply_object(obj, seen=None):
             raise ValueError("Workplane origin outside the modelling domain.")
         for value in obj.vals():
             if isinstance(value, cq.Shape):
-                prepare(value.wrapped, seen)
+                check_domain(value.wrapped, seen)
             elif isinstance(value, cq.Vector):
                 if any(abs(x) > DOMAIN_MM for x in value.toTuple()):
                     raise ValueError("Point outside the modelling domain.")
     elif isinstance(obj, cq.Shape):
-        prepare(obj.wrapped, seen)
+        check_domain(obj.wrapped, seen)
     elif isinstance(obj, cq.Sketch):
         for shape in obj:
             if isinstance(shape, cq.Shape):
-                prepare(shape.wrapped, seen)
+                check_domain(shape.wrapped, seen)
     return obj
 
 

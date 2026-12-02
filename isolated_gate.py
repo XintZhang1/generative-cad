@@ -102,6 +102,7 @@ def container_gate(root, base, head, case, corpus, output):
         trusted.mkdir()
         for name in (
             "quality_gate.py",
+            "legacy_gate.py",
             "quality_oracle.py",
             "replay_witness.py",
             "isolated_gate.py",
@@ -157,6 +158,19 @@ def container_gate(root, base, head, case, corpus, output):
                 "/results/" + kind + ".json",
             )
         run("xvfb-run", "-a", "python", "-m", "unittest", "discover", "-s", "/head")
+        run(
+            "python",
+            "/harness/legacy_gate.py",
+            "compare",
+            "--base",
+            "/base",
+            "--target",
+            "/head",
+            "--models",
+            "/models",
+            "--out",
+            "/results/legacy",
+        )
         run(
             "python",
             "/harness/quality_gate.py",

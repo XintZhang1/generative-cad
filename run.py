@@ -79,7 +79,7 @@ def accepted(doc, candidate):
 class Engine:
     def __init__(self, model_dir=MODELS, device=None, evidence=None):
         from evidence import Evidence
-        self.evidence=evidence or Evidence()
+        self.evidence=evidence or Evidence(model_dir=model_dir,device=device or "auto")
         self.model_dir, self.public_policy = model_dir, None
         self.device = torch.device(device) if device else device_for_run()
         self.policy = load_lm(model_dir, self.device)

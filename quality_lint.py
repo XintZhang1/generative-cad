@@ -47,6 +47,32 @@ def issues(source, filename, rules):
                 match = full in rule["values"]
             if (
                 rule["check"] == "foreign_write"
+                and isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+            ):
+                parts = ast.unparse(n.func.value).split(".")
+                root = aliases.get(parts[0])
+                mutator = n.func.attr in {
+                    "update",
+                    "clear",
+                    "append",
+                    "extend",
+                    "insert",
+                    "pop",
+                    "remove",
+                    "setdefault",
+                    "__setitem__",
+                    "__delitem__",
+                }
+                bootstrap = (
+                    root == "sys"
+                    and parts[1:] == ["path"]
+                    and filename
+                    in {"quality_gate.py", "legacy_gate.py", "replay_witness.py"}
+                )
+                match = bool(root and mutator and not bootstrap)
+            if (
+                rule["check"] == "foreign_write"
                 and isinstance(n, (ast.Attribute, ast.Subscript))
                 and isinstance(n.ctx, (ast.Store, ast.Del))
             ):

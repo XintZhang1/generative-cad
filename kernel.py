@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, cached_property
 from math import isfinite
 from threading import Lock
 
@@ -101,8 +101,8 @@ def volume(shape):
 
 
 def solid_volume(shape):
-    from local_topology import prepare
-    prepare(shape)
+    from local_topology import check_domain
+    check_domain(shape)
     solids = TopExp_Explorer(shape, TopAbs_SOLID)
     if not solids.More() or not BRepCheck_Analyzer(shape).IsValid():
         raise DesignError("A valid solid is required.")
@@ -117,11 +117,16 @@ def solid_volume(shape):
 
 @dataclass
 class State:
-    shape: TopoDS_Shape
+    geometry: TopoDS_Shape
     plate: dict
     bosses: dict
     top: float
     volume: float
+
+    @cached_property
+    def shape(self):
+        from local_topology import topology_shape
+        return topology_shape(self.geometry)
 
 
 def make_plate(feature):
@@ -143,7 +148,7 @@ def advance(state, feature, *, require_effect=True):
     if kind == "boss":
         x, y, r, h = (feature[k] for k in ("x", "y", "radius", "height"))
         on_plate(plate, x, y, r, r)
-        shape = boolean(state.shape, cylinder(x, y, r, t, h), join=True)
+        shape = boolean(state.geometry, cylinder(x, y, r, t, h), join=True)
         bosses = {**bosses, feature["id"]: feature}
         top = max(top, t + h)
     elif kind == "pocket":
@@ -152,7 +157,7 @@ def advance(state, feature, *, require_effect=True):
         if depth >= t:
             raise DesignError("A blind pocket must leave a floor.")
         tool = rectangular_prism(x, y, length, width, t, -depth)
-        shape = boolean(state.shape, tool)
+        shape = boolean(state.geometry, tool)
     elif kind in ("hole", "holes", "bore"):
         tools = TopoDS_Compound()
         builder = BRep_Builder()
@@ -168,7 +173,7 @@ def advance(state, feature, *, require_effect=True):
             r = item["radius"]
             on_plate(plate, x, y, r, r)
             builder.Add(tools, cylinder(x, y, r, -1, top + 2))
-        shape = boolean(state.shape, tools)
+        shape = boolean(state.geometry, tools)
     else:
         raise DesignError(f"Cannot apply {kind!r} to an existing body.")
     value = solid_volume(shape)

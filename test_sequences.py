@@ -25,6 +25,47 @@ from sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):
+    def test_edit_order_focus_and_runtime_symbols(self):
+        from sequence_model import encode, instantiate
+        from cad_sequence import canonical
+        from quality_oracle import solid_equal
+
+        tape = {
+            "dialect": DIALECT,
+            "history": [
+                {"op": "Workplane", "id": "w"},
+                {"op": "box", "id": "b", "on": "w", "args": [0, 2, 3]},
+                {"op": "edit", "target": "b", "args": [1, 2, 3]},
+            ],
+        }
+        with self.assertRaises(ReplayError) as bad:
+            replay(tape)
+        self.assertEqual((bad.exception.index, bad.exception.op), (1, "box"))
+        tape["history"][1]["args"] = [1, 2, 3]
+        tape["history"][2]["args"] = [0, 2, 3]
+        with self.assertRaises(ReplayError) as edit:
+            replay(tape)
+        self.assertEqual((edit.exception.index, edit.exception.op), (2, "edit"))
+        doc = canonical({**tape, "history": tape["history"][:2]})
+        self.assertNotEqual(
+            encode(symbolic_view(doc)), encode(symbolic_view({**doc, "result": "w"}))
+        )
+        template = {"args": ["$S0"], "kwargs": {}, "symbols": {"S0": {}}}
+        event = instantiate(doc, "Solid.makeSphere", None, template)
+        self.assertTrue(event["event"]["id"].isidentifier())
+        self.assertTrue(all(n.isidentifier() for n in event["bindings"]))
+        a = cq.Solid.makeBox(4, 4, 4)
+        self.assertFalse(solid_equal(a.wrapped, a.translate((1, 0, 0)).wrapped))
+        rules = json.loads(
+            (ROOT / "quality/experience.json").read_text(encoding="utf8")
+        )
+        self.assertTrue(
+            issues("import kernel as k\nk.registry.update({})", "source.py", rules)
+        )
+        self.assertFalse(
+            issues("def f():\n    local={}\n    local.update(a=1)", "source.py", rules)
+        )
+
     def test_native_catalog_contract(self):
         for cls, ops in CATALOG.items():
             for op in ops:

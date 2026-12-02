@@ -10,7 +10,7 @@ import re
 
 from history import DesignError
 from symbolic import NeedValues
-from local_topology import apply_object, local_tolerance
+from local_topology import apply_object, local_tolerance, topology_shape
 from units import POWERS, bound, parameter_names
 
 
@@ -35,6 +35,7 @@ regularPolygon replace reset segment select slot solve spline subtract tag trape
 """.split()
 )
 FACTORIES = {
+    "Vertex": "makeVertex",
     "Edge": "makeBezier makeCircle makeEllipse makeLine makeSpline makeSplineApprox makeTangentArc makeThreePointArc",
     "Wire": "assembleEdges makeCircle makeEllipse makeHelix makePolygon",
     "Face": "makeFromWires makeNSidedSurface makePlane makeRuledSurface makeSplineApprox",
@@ -201,10 +202,10 @@ def geometry(obj):
     shape = shapes[0] if len(shapes) == 1 else cq.Compound.makeCompound(shapes)
     if not shape.isValid():
         raise ValueError("Invalid OCCT B-rep.")
-    return shape.wrapped, sum(s.Volume() for s in shape.Solids())
+    return topology_shape(shape.wrapped), sum(s.Volume() for s in shape.Solids())
 
 
-def _execute(document, positions=None):
+def _execute(document, positions=None, trigger=None):
     import cadquery as cq
 
     objects = {}
@@ -217,14 +218,15 @@ def _execute(document, positions=None):
         checkpoint = os.getenv("CAD_REPLAY_JOURNAL")
         if checkpoint:
             (Path(checkpoint) / "step.json").write_text(
-                json.dumps([i, op]), encoding="utf8"
+                json.dumps([trigger, "edit"] if trigger is not None else [i, op]),
+                encoding="utf8",
             )
         if op not in CONSTRUCT | WORKPLANE | SKETCH | SHAPE | {"localTolerance"}:
             raise ReplayError("unsupported_command", i, op, "No native adapter.")
 
         def resolve(item, param):
             if isinstance(item, str) and item.startswith(("$", "-$")):
-                return bound(document, item, param)
+                return bound(document, item, param, op)
             if isinstance(item, str) and item.startswith("@"):
                 if item[1:] not in objects:
                     raise ValueError("Unknown or forward object reference.")
@@ -289,21 +291,21 @@ def replay(source):
     journal = os.getenv("CAD_REPLAY_JOURNAL")
     if journal:
         (Path(journal) / "active.json").write_text(json.dumps(source), encoding="utf8")
-    doc = canonical(source)
-    positions = [i for i, evt in enumerate(source["history"]) if evt["op"] != "edit"]
-    result = _execute(doc, positions)
-    if len(source["history"]) != len(doc["history"]):
-        prefix = []
-        for item in source["history"]:
-            prefix.append(item)
-            if item["op"] == "edit":
-                previous = {**source, "history": prefix.copy()}
-                previous.pop("result", None)
-                _execute(
-                    canonical(previous),
-                    [i for i, e in enumerate(prefix) if e["op"] != "edit"],
-                )
-    return result
+    final = canonical(source)
+    events = source["history"]
+    positions = [i for i, e in enumerate(events) if e["op"] != "edit"]
+    for i, event in enumerate(events):
+        if event["op"] != "edit":
+            continue
+        prefix = {**source, "history": events[:i]}
+        prefix.pop("result", None)
+        _execute(canonical(prefix), [p for p in positions if p < i])
+        prefix["history"] = events[: i + 1]
+        try:
+            _execute(canonical(prefix), [p for p in positions if p < i], trigger=i)
+        except ReplayError as exc:
+            raise ReplayError(exc.status, i, "edit", str(exc)) from exc
+    return _execute(final, positions)
 
 
 def context(history, index=None):
@@ -372,4 +374,6 @@ def symbolic_view(doc, *, with_aliases=False):
                 ]
                 pending.extend(rel["args"])
     view = {"history": steps, "relations": relations}
+    if doc.get("result") and steps and ids.get(doc["result"]) != steps[-1]["id"]:
+        view["result"] = ids.get(doc["result"])
     return (view, aliases) if with_aliases else view

@@ -54,6 +54,8 @@ def encode(view):
             tokens.append(t)
             if t.startswith(("$", "-$")):
                 tokens.extend(relation(t.split("$")[1]))
+    if view.get("result"):
+        tokens.extend(["ACTIVE_RESULT", view["result"]])
     return tokens + ["NEXT"]
 
 

@@ -59,6 +59,21 @@ def review(root, base, head, out):
         root=root,
     )
     manifest = git("diff", "--raw", "--abbrev=40", base, head, root=root)
+    context = ""
+    if len(diff) < 12000:
+        paths = git("diff", "--name-only", base, head, root=root).splitlines()
+        paths += ["test_sequences.py", "test_topology.py", "requirements.txt"]
+        for file in dict.fromkeys(paths):
+            if (
+                file.endswith((".py", ".txt"))
+                and file
+                in git(
+                    "ls-tree", "--name-only", head, "--", file, root=root
+                ).splitlines()
+            ):
+                context += (
+                    "\n" + file + "\n" + git("show", head + ":" + file, root=root)
+                )
     prompt = (
         "Perform an independent code review of the complete source patch between the two supplied Git commits. "
         "This is a code review, not code generation. You already have the diff and immutable blob manifest. "
@@ -67,7 +82,7 @@ def review(root, base, head, out):
         "and generated model tables are identified by blob hashes. Look for actionable introduced defects. "
         "Request changes if any exist. Begin each finding with filename.py:line and explain the trigger. If evidence cannot support "
         "a review, return inconclusive. Approve only a patch you can affirm after reading it. Return the JSON "
-        f"schema exactly. Base {base}, head {head}.\n\nManifest\n{manifest}\n\nSource diff\n{diff}"
+        f"schema exactly. Base {base}, head {head}.\n\nManifest\n{manifest}\n\nSource diff\n{diff}\n\nCandidate context\n{context}"
     )
     verdict_path = out / "verdict.json"
     verdict_path.unlink(missing_ok=True)

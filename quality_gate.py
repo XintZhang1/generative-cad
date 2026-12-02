@@ -14,6 +14,7 @@ import sys
 import tempfile
 from time import perf_counter, sleep
 from isolated_gate import clean_env
+from quality_oracle import solid_equal
 
 
 ROOT = Path(__file__).resolve().parent
@@ -36,7 +37,6 @@ def worker(config):
             sys.path.remove(entry)
     sys.path.insert(0, str(target.resolve()))
     from cad_sequence import replay
-    from kernel import difference
     from OCP.BRep import BRep_Builder
     from OCP.BRepTools import BRepTools
     from OCP.TopoDS import TopoDS_Shape
@@ -101,9 +101,7 @@ def worker(config):
                     BRepTools.Read_s(previous, io.BytesIO(old), BRep_Builder())
                     if active.volume > 0:
                         try:
-                            report["equivalent"] = difference(previous, shape)[
-                                "equivalent"
-                            ]
+                            report["equivalent"] = solid_equal(previous, shape)
                         except (RuntimeError, ValueError):
                             report["equivalent"] = False
                     else:
@@ -254,6 +252,12 @@ def quantile(data, f):
 
 def compare(base, head, corpus, out, limit=0, workers=2):
     out.mkdir(parents=True, exist_ok=True)
+    import shutil
+
+    pinned = out / "input-corpus.jsonl"
+    if corpus.resolve() != pinned.resolve():
+        shutil.copyfile(corpus, pinned)
+    corpus = pinned
 
     def measure(target, idx, write=None, check=None):
         destination = out / (idx + ".json")

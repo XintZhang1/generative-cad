@@ -8,6 +8,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from importlib import metadata
 
 from cad_sequence import context
 
@@ -40,9 +41,55 @@ def ancestry(root, version):
     )
 
 
+@lru_cache(maxsize=64)
+def artifact_hash(path, size, mtime):
+    return sha256(path.read_bytes()).hexdigest()
+
+
+def runtime_config(model_dir, device):
+    from local_topology import GEOMETRIC_M, TOPOLOGICAL_M, LIMIT_M
+    import OCP
+    from OCP.Precision import Precision
+
+    versions = {name: metadata.version(name) for name in ("slvs", "cadquery", "torch")}
+    artifacts = {}
+    for file in sorted(Path(model_dir).glob("*")):
+        if file.name in (
+            "sequence.pt",
+            "sequence_templates.json",
+            "commands.pt",
+            "public_commands.pt",
+            "diffusion.pt",
+            "public_ranking.json",
+            "vocabulary.json",
+            "public_vocabulary.json",
+        ):
+            stat = file.stat()
+            artifacts[file.name] = artifact_hash(file, stat.st_size, stat.st_mtime_ns)
+    return {
+        "packages": versions,
+        "ocp": OCP.__version__,
+        "native_confusion_mm": Precision.Confusion_s(),
+        "geometry_m": GEOMETRIC_M,
+        "topology_m": TOPOLOGICAL_M,
+        "range_m": LIMIT_M,
+        "platform": sys.platform,
+        "device": device,
+        "artifacts": artifacts,
+    }
+
+
 class Evidence:
-    def __init__(self, root=ROOT, state_dir=None, version=None):
+    def __init__(
+        self, root=ROOT, state_dir=None, version=None, model_dir=None, device="auto"
+    ):
         self.root = Path(root)
+        config = runtime_config(
+            model_dir or os.environ.get("CAD_MODEL_DIR") or self.root / "models",
+            str(device),
+        )
+        encoded = json.dumps(config, sort_keys=True)
+        self.runtime = sha256(encoded.encode()).hexdigest()
         self.home = Path(
             state_dir or os.environ.get("CAD_STATE_DIR") or self.root / ".cad"
         )
@@ -80,7 +127,12 @@ class Evidence:
                     PRIMARY KEY(id, base));
                 CREATE TABLE IF NOT EXISTS lessons (
                     id TEXT, base TEXT, rule TEXT, reason TEXT, PRIMARY KEY(id,base,rule));
+                CREATE TABLE IF NOT EXISTS runtimes (id TEXT PRIMARY KEY, metadata TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS case_runtime (id TEXT PRIMARY KEY, runtime TEXT NOT NULL);
             """)
+            conn.execute(
+                "INSERT OR IGNORE INTO runtimes VALUES(?,?)", (self.runtime, encoded)
+            )
 
     @contextmanager
     def connection(self):
@@ -101,8 +153,13 @@ class Evidence:
             + ":"
             + context(doc.get("history", []), idx)
         )
-        key = sha256((kind + "\n" + str(idx) + "\n" + content).encode()).hexdigest()
+        key = sha256(
+            (self.runtime + "\n" + kind + "\n" + str(idx) + "\n" + content).encode()
+        ).hexdigest()
         with self.connection() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO case_runtime VALUES(?,?)", (key, self.runtime)
+            )
             c.execute(
                 "INSERT OR IGNORE INTO cases VALUES (?,?,?,?,?,?,?)",
                 (key, scope, kind, content, idx, str(error)[:1600], time.time()),
@@ -125,7 +182,8 @@ class Evidence:
     def factors(self):
         with self.connection() as c:
             rows = c.execute(
-                "SELECT cases.id,scope,revision,outcome FROM cases JOIN observations USING(id)"
+                "SELECT cases.id,scope,revision,outcome FROM cases JOIN observations USING(id) JOIN case_runtime USING(id) WHERE runtime=?",
+                (self.runtime,),
             ).fetchall()
         if not rows:
             return {}

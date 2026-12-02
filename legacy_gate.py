@@ -37,7 +37,7 @@ def measure(target, models, out):
 
 def compare(base, head, models, folder):
     from isolated_gate import clean_env
-    from kernel import read_step, difference
+    from quality_oracle import step_shape, solid_equal
 
     folder.mkdir(parents=True, exist_ok=True)
     runs = []
@@ -61,10 +61,9 @@ def compare(base, head, models, folder):
             stdout=subprocess.DEVNULL,
         )
         runs.append(json.loads(out.read_text(encoding="utf8")))
-    shapes = [read_step(folder / f"edit-{i}.step") for i in range(4)]
+    shapes = [step_shape(folder / f"edit-{i}.step") for i in range(4)]
     valid = all(
-        r["actions"] == runs[0]["actions"]
-        and difference(shapes[0], shape)["equivalent"]
+        r["actions"] == runs[0]["actions"] and solid_equal(shapes[0], shape)
         for r, shape in zip(runs, shapes)
     )
     result = {"geometry_and_commands_equal": valid}

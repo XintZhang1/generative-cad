@@ -145,6 +145,18 @@ def process(db, job):
     run.mkdir(parents=True, exist_ok=True)
     with db.connection() as c:
         case = dict(c.execute("SELECT * FROM cases WHERE id=?", (key,)).fetchone())
+        stored = c.execute(
+            "SELECT runtime FROM case_runtime WHERE id=?", (key,)
+        ).fetchone()
+        if stored and stored["runtime"] != db.runtime:
+            status(
+                db,
+                job,
+                "needs_runtime",
+                "Replay requires the original kernel, solver, configuration and checkpoint set.",
+                head=None,
+            )
+            return
     reproducer = run / "case.json"
     reproducer.write_text(case["document"], encoding="utf8")
     head = git("rev-parse", "HEAD", root=work)
@@ -213,6 +225,25 @@ def process(db, job):
     from isolated_gate import clean_env, container_gate, verified_factory_change
     from replay_witness import witness
 
+    source = json.loads(case["document"])
+    if set(source.get("reference", {})) == {"solid_history"}:
+        reference_file = run / "reference-history.json"
+        reference_file.write_text(
+            json.dumps(source["reference"]["solid_history"]), encoding="utf8"
+        )
+        frozen = witness(original, reference_file, reference_only=True)
+        if "solid_brep" not in frozen:
+            status(
+                db,
+                job,
+                "needs_reference",
+                "The stable version could not build the independent reference.",
+                head,
+            )
+            return
+        source["reference"] = frozen
+        reproducer.write_text(json.dumps(source), encoding="utf8")
+
     if verified_factory_change(work, base, head):
         observations = [witness(tree, reproducer) for tree in (original, work)]
     else:
@@ -233,7 +264,9 @@ def process(db, job):
     index = case["step"]
     expected_op = (
         source["history"][index].get("op")
-        if source.get("history") and 0 <= index < len(source["history"])
+        if case["kind"] != "unsupported_dialect"
+        and source.get("history")
+        and 0 <= index < len(source["history"])
         else "dialect"
     )
     if failed != {
@@ -259,6 +292,20 @@ def process(db, job):
         )
         if tests.returncode:
             status(db, job, "rejected", "Regression tests failed.", head)
+            return
+        from legacy_gate import compare as legacy_compare
+
+        legacy = legacy_compare(
+            original, work, db.root / "models", run / head / "legacy"
+        )
+        if not legacy["passed"]:
+            status(
+                db,
+                job,
+                "rejected",
+                "Legacy edit-to-preview or geometry regression.",
+                head,
+            )
             return
         quality = compare(original, work, PUBLIC, run / head / "regression")
         if not quality["passed"]:

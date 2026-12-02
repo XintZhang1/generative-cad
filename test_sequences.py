@@ -25,6 +25,34 @@ from sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):
+    def test_import_display_selection_and_untracked_revision(self):
+        doc = parse_program(
+            "import cadquery as cq\nfirst=cq.Workplane().box(2,3,4)\nshow_object(first)\nother=cq.Workplane().sphere(9)"
+        )
+        self.assertAlmostEqual(replay(doc).volume, 24.0)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "-C", tmp, "init", "-q"], check=True)
+            subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    tmp,
+                    "-c",
+                    "user.name=CAD",
+                    "-c",
+                    "user.email=cad@example.invalid",
+                    "commit",
+                    "-q",
+                    "--allow-empty",
+                    "-m",
+                    "first",
+                ],
+                check=True,
+            )
+            (root / "adapter.py").write_text("def f(): return 4", encoding="utf8")
+            self.assertTrue(Evidence(root).version.startswith("working-"))
+
     def test_edit_order_focus_and_runtime_symbols(self):
         from sequence_model import encode, instantiate
         from cad_sequence import canonical

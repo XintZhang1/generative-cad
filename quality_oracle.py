@@ -3,6 +3,8 @@ from hashlib import sha256
 import io
 from math import isfinite
 
+REFERENCE_LENGTH_MM = 1e-8 * 1000
+
 
 def native_shape(blob):
     from OCP.BRep import BRep_Builder
@@ -57,9 +59,6 @@ def solid_equal(left, right):
         ShapeFix_ShapeTolerance().SetTolerance(detached, Precision.Confusion_s())
         return detached
 
-    left, right = numerical_copy(left), numerical_copy(right)
-    if native_bytes(left) == native_bytes(right):
-        return True
     a, b = cq.Shape.cast(left), cq.Shape.cast(right)
     if (
         not a.Solids()
@@ -68,6 +67,13 @@ def solid_equal(left, right):
         or not b.isValid()
     ):
         return False
+    dense_left, dense_right = numerical_copy(left), numerical_copy(right)
+    if native_bytes(dense_left) == native_bytes(dense_right):
+        return True
+    if (a.Center() - b.Center()).Length > REFERENCE_LENGTH_MM:
+        return False
+    if cq.Shape.cast(dense_left).isValid() and cq.Shape.cast(dense_right).isValid():
+        left, right = dense_left, dense_right
     tolerance = (a.Area() + b.Area()) * Precision.Confusion_s()
     residual = 0.0
     for x, y in ((left, right), (right, left)):
@@ -107,3 +113,25 @@ def matches(shape, reference):
             shape, native_shape(blob)
         )
     return False
+
+
+def equivalent(left, right):
+    import cadquery as cq
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    from OCP.Precision import Precision
+    from OCP.ShapeFix import ShapeFix_ShapeTolerance
+
+    a, b = cq.Shape.cast(left), cq.Shape.cast(right)
+    if a.Solids() or b.Solids():
+        return solid_equal(left, right)
+    if not a.isValid() or not b.isValid() or a.ShapeType() != b.ShapeType():
+        return False
+    if a.ShapeType() == "Vertex":
+        return (a.Center() - b.Center()).Length <= Precision.Confusion_s()
+
+    def normalized(shape):
+        detached = BRepBuilderAPI_Copy(shape, False, False).Shape()
+        ShapeFix_ShapeTolerance().SetTolerance(detached, Precision.Confusion_s())
+        return native_bytes(detached)
+
+    return normalized(left) == normalized(right)

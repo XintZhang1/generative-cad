@@ -219,6 +219,10 @@ def local_tolerance(receiver, budget_mm):
 def apply_object(obj, seen=None):
     import cadquery as cq
 
+    if isinstance(obj, cq.Vector) and any(
+        not isfinite(x) or abs(x) > DOMAIN_MM for x in obj.toTuple()
+    ):
+        raise ValueError("Point outside the modelling domain.")
     if isinstance(obj, cq.Workplane):
         if any(abs(x) > DOMAIN_MM for x in obj.plane.origin.toTuple()):
             raise ValueError("Workplane origin outside the modelling domain.")
@@ -240,6 +244,11 @@ def apply_object(obj, seen=None):
 def topology(shape):
     bounds = bounds_mm(shape)
     edges, faces, vertices, fins, loops = index_shape(shape)
+    for entries, cast in ((faces, TopoDS.Face_s), (vertices, TopoDS.Vertex_s)):
+        for i in range(1, entries.Extent() + 1):
+            tol = BRep_Tool.Tolerance_s(cast(entries.FindKey(i)))
+            if not isfinite(tol) or tol < TOPOLOGICAL_MM:
+                raise ValueError("Face or vertex outside the local tolerance contract.")
     rows = []
     for i in range(1, edges.Extent() + 1):
         edge = TopoDS.Edge_s(edges.FindKey(i))

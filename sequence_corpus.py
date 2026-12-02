@@ -89,6 +89,7 @@ def parse_program(source):
         tape["relations"][sym] = {"kind": kind, "args": [a[1:] for a in args]}
         return "$" + sym
 
+    selected = None
     for node in ast.parse(source).body:
         if isinstance(node, ast.Import) and all(
             x.name in ("cadquery", "math") for x in node.names
@@ -111,13 +112,23 @@ def parse_program(source):
                 "show_object",
                 "show",
             ):
+                if len(call.args) != 1:
+                    raise ValueError("Ambiguous display selection")
+                output = expression(call.args[0])
+                if (
+                    not isinstance(output, str)
+                    or output not in refs
+                    or (selected and selected != output)
+                ):
+                    raise ValueError("Ambiguous display selection")
+                selected = output
                 continue
             expression(call)
         else:
             raise ValueError("Unsupported statement")
     if not tape["history"] or not modules:
         raise ValueError("Empty CAD program")
-    final = names.get("result")
+    final = selected or names.get("result")
     if isinstance(final, str) and final in refs:
         tape["result"] = final[1:]
     return canonical(tape)

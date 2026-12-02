@@ -25,6 +25,36 @@ from local_topology import (
 
 
 class TopologyTests(unittest.TestCase):
+    def test_vector_domain_and_stable_sketch_branches(self):
+        from quality_oracle import solid_equal
+
+        d = {
+            "dialect": DIALECT,
+            "units": "m",
+            "quantities": {"X": "length", "O": "length"},
+            "bindings": {"X": 500, "O": 0},
+            "history": [{"id": "p", "op": "Vector", "args": ["$X", "$O", "$O"]}],
+        }
+        replay(d)
+        d["bindings"]["X"] = 500.001
+        with self.assertRaisesRegex(ValueError, "domain"):
+            replay(d)
+        tape = {
+            "dialect": DIALECT,
+            "history": [
+                {"id": "s", "op": "Sketch"},
+                {"id": "a", "on": "s", "op": "rect", "args": [10, 10]},
+                {"id": "b", "on": "s", "op": "circle", "args": [1]},
+            ],
+            "result": "a",
+        }
+        self.assertAlmostEqual(cq.Shape.cast(replay(tape).shape).Area(), 100.0)
+        self.assertAlmostEqual(
+            cq.Shape.cast(replay({**tape, "result": "b"}).shape).Area(), math.pi
+        )
+        wire = cq.Workplane().rect(2, 2).val().wrapped
+        self.assertFalse(solid_equal(wire, wire))
+
     def test_metre_mm_equivalence_and_boundary(self):
         def cylinder(unit, height, radius):
             return replay(

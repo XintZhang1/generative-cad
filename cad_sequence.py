@@ -174,6 +174,7 @@ class Execution:
     result: object
     shape: object
     volume: float
+    construction_shape: object
 
 
 def geometry(obj):
@@ -202,15 +203,38 @@ def geometry(obj):
     shape = shapes[0] if len(shapes) == 1 else cq.Compound.makeCompound(shapes)
     if not shape.isValid():
         raise ValueError("Invalid OCCT B-rep.")
-    return topology_shape(shape.wrapped), sum(s.Volume() for s in shape.Solids())
+    return shape.wrapped, sum(s.Volume() for s in shape.Solids())
 
 
 def _execute(document, positions=None, trigger=None):
     import cadquery as cq
+    from collections import Counter
 
     objects = {}
     prepared = set()
     output = None
+    uses = Counter()
+    for event in document["history"]:
+        if "on" in event:
+            uses[event["on"]] += 1
+
+        def count_ref(x):
+            if isinstance(x, str) and x.startswith("@"):
+                uses[x[1:]] += 1
+
+        walk([event.get("args", []), event.get("kwargs", {})], count_ref)
+    if document.get("result"):
+        uses[document["result"]] += 1
+
+    def consume(name):
+        obj = objects[name]
+        uses[name] -= 1
+        if isinstance(obj, cq.Sketch) or (
+            isinstance(obj, cq.Workplane) and uses[name] > 0
+        ):
+            return deepcopy(obj)
+        return obj
+
     for i, step in enumerate(document["history"]):
         if positions is not None:
             i = positions[i]
@@ -230,14 +254,14 @@ def _execute(document, positions=None, trigger=None):
             if isinstance(item, str) and item.startswith("@"):
                 if item[1:] not in objects:
                     raise ValueError("Unknown or forward object reference.")
-                return objects[item[1:]]
+                return consume(item[1:])
             return item
 
         try:
             if op == "localTolerance":
                 from functools import partial
 
-                action = partial(local_tolerance, objects[step["on"]])
+                action = partial(local_tolerance, consume(step["on"]))
             elif op in CONSTRUCT and "on" not in step:
                 if "." in op:
                     cls, method = op.split(".")
@@ -245,7 +269,7 @@ def _execute(document, positions=None, trigger=None):
                 else:
                     action = getattr(cq, op)
             else:
-                receiver = objects[step["on"]]
+                receiver = consume(step["on"])
                 allowed = (
                     WORKPLANE
                     if isinstance(receiver, cq.Workplane)
@@ -284,7 +308,8 @@ def _execute(document, positions=None, trigger=None):
         shape, volume = geometry(output)
     except Exception as exc:
         raise ReplayError("invalid_geometry", i, step["op"], str(exc)) from exc
-    return Execution(document, objects, output, shape, volume)
+    exposed = topology_shape(shape) if shape is not None else None
+    return Execution(document, objects, output, exposed, volume, shape)
 
 
 def replay(source):

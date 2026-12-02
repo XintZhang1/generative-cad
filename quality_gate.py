@@ -2,7 +2,6 @@ import argparse
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
-import io
 import json
 import math
 import os
@@ -14,7 +13,7 @@ import sys
 import tempfile
 from time import perf_counter, sleep
 from isolated_gate import clean_env
-from quality_oracle import solid_equal
+from quality_oracle import native_bytes, native_shape, equivalent
 
 
 ROOT = Path(__file__).resolve().parent
@@ -37,9 +36,6 @@ def worker(config):
             sys.path.remove(entry)
     sys.path.insert(0, str(target.resolve()))
     from cad_sequence import replay
-    from OCP.BRep import BRep_Builder
-    from OCP.BRepTools import BRepTools
-    from OCP.TopoDS import TopoDS_Shape
     import cadquery as cq
 
     cq.Workplane("XY").box(1, 1, 1).val().Volume()
@@ -79,9 +75,8 @@ def worker(config):
         if shape is None:
             report["status"] = ["no_shape"]
         else:
-            stream = io.BytesIO()
-            BRepTools.Write_s(shape, stream)
-            data = stream.getvalue()
+            construction = getattr(active, "construction_shape", shape)
+            data = native_bytes(construction)
             obj = cq.Shape.cast(shape)
             topology = [
                 len(obj.Solids()),
@@ -92,20 +87,21 @@ def worker(config):
                 len(obj.Vertices()),
             ]
             report.update(topology=topology, volume=active.volume, area=obj.Area())
-            if write:
-                (Path(write) / (key + ".brep")).write_bytes(data)
-            if check:
-                base = Path(check) / (key + ".brep")
-                if base.exists() and (old := base.read_bytes()) != data:
-                    previous = TopoDS_Shape()
-                    BRepTools.Read_s(previous, io.BytesIO(old), BRep_Builder())
-                    if active.volume > 0:
-                        try:
-                            report["equivalent"] = solid_equal(previous, shape)
-                        except (RuntimeError, ValueError):
-                            report["equivalent"] = False
-                    else:
-                        report["equivalent"] = False
+            try:
+                if not obj.isValid() or (
+                    construction is not shape and not equivalent(construction, shape)
+                ):
+                    report["equivalent"] = False
+                if write:
+                    (Path(write) / (key + ".brep")).write_bytes(data)
+                if check:
+                    baseline = Path(check) / (key + ".brep")
+                    if baseline.is_file() and (old := baseline.read_bytes()) != data:
+                        report["equivalent"] &= equivalent(
+                            native_shape(old), construction
+                        )
+            except (RuntimeError, ValueError):
+                report["equivalent"] = False
         with log.open("a", encoding="utf8") as f:
             f.write(json.dumps(report) + "\n")
 
@@ -258,6 +254,25 @@ def compare(base, head, corpus, out, limit=0, workers=2):
     if corpus.resolve() != pinned.resolve():
         shutil.copyfile(corpus, pinned)
     corpus = pinned
+    if not (base / "cad_sequence.py").exists():
+        from legacy_gate import compare as compare_legacy
+
+        models = Path(os.environ.get("CAD_MODEL_DIR", ROOT / "models"))
+        legacy = compare_legacy(base, head, models, out / "legacy")
+        raw = out / "candidate-holdout.json"
+        rows = run(head, corpus, raw, limit, workers)
+        counts = Counter(r["status"][0] for r in rows)
+        report = {
+            "base_capability": "legacy_only",
+            "new_interpreter_paired": False,
+            "corpus_sha256": digest(corpus),
+            "cases": len(rows),
+            "status_counts": dict(counts),
+            "legacy": legacy,
+            "passed": bool(legacy["passed"] and counts["ok"]),
+        }
+        (out / "gate.json").write_text(json.dumps(report, indent=2), encoding="utf8")
+        return report
 
     def measure(target, idx, write=None, check=None):
         destination = out / (idx + ".json")

@@ -100,6 +100,21 @@ class Evidence:
                 changes = git(
                     "diff", "HEAD", "--", "*.py", "requirements.txt", root=self.root
                 )
+                untracked = git(
+                    "ls-files",
+                    "--others",
+                    "--exclude-standard",
+                    "--",
+                    "*.py",
+                    root=self.root,
+                ).splitlines()
+                for path in untracked:
+                    changes += (
+                        "\n"
+                        + path
+                        + ":"
+                        + git("hash-object", "--", path, root=self.root)
+                    )
                 if changes:
                     version = (
                         "working-"

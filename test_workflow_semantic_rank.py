@@ -123,6 +123,16 @@ class SemanticsTests(unittest.TestCase):
         rank_cases([excluded], judge)
         self.assertEqual(len(judge.calls), 1)
 
+    def test_invalid_explicit_status_fails_before_sending_a_batch(self):
+        for bad_status in (None, False, 0, "", [], {}):
+            with self.subTest(bad_status=bad_status):
+                invalid = case("invalid")
+                invalid["candidates"][0]["kernel"]["status"] = bad_status
+                judge = Judge(lambda cases: {})
+                with self.assertRaisesRegex(ValueError, "Unknown check status"):
+                    rank_cases([case("valid"), invalid], judge)
+                self.assertEqual(judge.calls, [])
+
     def test_foreign_duplicate_partial_or_edited_outputs_fall_back(self):
         for invalid in (
             {"case": "T1", "ranking": ["T2-C1", "T2-C2"]},

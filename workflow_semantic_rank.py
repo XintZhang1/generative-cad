@@ -107,7 +107,7 @@ def prepare(case, alias, seed):
         if not isinstance(witness, dict):
             excluded[key] = "unknown"
             continue
-        status = witness.get("status") or "unknown"
+        status = witness.get("status", "unknown")
         if status in ("fail", "unknown"):
             excluded[key] = status
             continue

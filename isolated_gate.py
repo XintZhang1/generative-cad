@@ -15,6 +15,7 @@ import tempfile
 
 MODEL_FILES = (
     "kernel_state.pt",
+    "symbol_relations.pt",
     "sequence.pt",
     "sequence_templates.json",
     "commands.pt",

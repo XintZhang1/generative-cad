@@ -10,6 +10,10 @@ from symbolic import NeedValues
 
 
 def accept(doc, branch):
+    if branch.get("kind") == "symbol_relation":
+        from relation_runtime import accept_relation
+
+        return accept_relation(doc, branch)
     if branch.get("kind") == "mount_example":
         from design_context import empty_for_mount_example
 
@@ -26,6 +30,11 @@ def accept(doc, branch):
     event = branch["event"]
     return {
         **doc,
+        **(
+            {"quantities": {**doc.get("quantities", {}), **branch["quantities"]}}
+            if branch.get("quantities")
+            else {}
+        ),
         "history": [*doc["history"], event],
         "result": event["id"],
         "relations": {**doc["relations"], **branch["relations"]},
@@ -84,12 +93,32 @@ class SequenceService:
         if mode != "local":
             self.assist(doc, options, mode, current.kernel_tokens)
         answer = []
+        resolver = None
         for rank, option in enumerate(options):
             option["rank_before_replay"] = rank
             branch = option["candidate"]
             if branch is None:
                 option["status"] = "finish"
             else:
+                if doc.get("symbol_sources"):
+                    from relation_runtime import RelationResolver, next_parameter
+
+                    draft = next_parameter(doc, branch)
+                    if draft:
+                        if resolver is None:
+                            resolver = RelationResolver(
+                                current, self.evidence.model_dir, mode, self.provider
+                            )
+                        linked, audit = resolver.resolve(draft)
+                        branch["relations"].update(linked["relations"])
+                        for name in linked["relations"]:
+                            branch["bindings"].pop(name, None)
+                        branch["quantities"] = {
+                            k: t
+                            for k, t in draft["quantities"].items()
+                            if k not in doc.get("quantities", {})
+                        }
+                        option["symbol_prediction"] = audit
                 missing = [n for n, v in branch["bindings"].items() if v is None]
                 if missing:
                     option.update(status="needs_binding", unbound=missing)
@@ -142,6 +171,13 @@ class SequenceService:
             slots = {
                 f"N{j}": n for j, n in enumerate(branch["bindings"] if branch else [])
             }
+            if branch and doc.get("symbol_sources"):
+                from relation_runtime import next_parameter, request_slots
+
+                draft = next_parameter(doc, branch)
+                if draft:
+                    _, target, width = request_slots(draft)
+                    slots = {k: n for k, n in slots.items() if n not in (target, width)}
             symbols[key] = slots
             choices[key] = {"op": item["op"], "new_symbols": list(slots)}
         answer = self.provider.generate(
@@ -276,7 +312,15 @@ def predict(
     if not 1 <= horizon <= 32:
         raise ValueError("Choose 1 to 32 steps.")
     service = service or SequenceService(kernel_candidate=kernel_candidate)
-    working = service.execute(doc, raw)
+    try:
+        working = service.execute(doc, raw)
+    except NeedValues as exc:
+        from relation_runtime import pending_request
+
+        draft = pending_request(doc, exc.names)
+        if draft is None:
+            raise
+        working = service.execute(draft, raw)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     import tempfile
@@ -296,6 +340,10 @@ def predict(
     (directory / "simplified.json").write_text(
         json.dumps(simplified, indent=2), encoding="utf8"
     )
+    if simplified.get("relation_request"):
+        from relation_runtime import predict_relation
+
+        return predict_relation(working, service, directory, mode)
     if not simplified["history"] and simplified.get("context"):
         from design_context import (
             bicycle_mount_focus,

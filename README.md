@@ -18,6 +18,24 @@ python cad_studio.py examples/bicycle_mount.json --context "自行车水壶架�
 
 可用 `python assembly_benchmark.py synthetic` 重建 72 条带预期结果的参数化序列。准备好公开数据后，分别运行 `python assembly_benchmark.py zero`、`python assembly_benchmark.py fusion` 和 `python assembly_benchmark.py deepcad`，再运行 `python assembly_benchmark.py summary`，即可重建跨来源汇总。公开测试中的配对夹具由几何生成。数据来源、抽样口径和通过的零件 ID 见[装配实验记录](quality/assembly_context_audit.json)。
 
+## 用任务和内核推断符号关系
+
+在工作台打开 [自行车转接板的可编辑序列](examples/symbol_relations_m.json)，点「重放并预测」。板上最后两步准备加工一个长槽，槽宽与槽长留空。四个参考开口在上表面看起来一样大。参考体的建模历史保留了每个开口来自哪个符号，OCCT 沿孔轴检查整个孔径是否贯通。文件中的 `symbol_sources` 为这些来源和行程标明各自所属的安装基准。
+
+将任务设为“自行车转接板的配合尺寸跟随下管座的贯通孔。”，模型选出 `槽宽 = 2 × 下管孔半径`、`槽长 = 槽宽 + 下管行程`。将“下管座”换成“检具座”，模型改为引用检具孔径和检具行程。采用建议后可编辑上游尺寸，保存的关系会驱动后续重建。任务允许独立定尺寸时，结果为 `FREE`，工作台列出待赋值的符号。
+
+~~~powershell
+python cad_studio.py examples/symbol_relations_m.json --gui
+python -m unittest -v test_symbol_relations
+python train_symbol_relations.py
+~~~
+
+命令解码器提出操作后，符合当前训练范围的空尺寸也走这条关系预测路径。关系模型读取匿名化的建模前缀、已有关系、压缩的内核状态、任务文字以及可引用的带类型符号。因果注意力形成查询，指针注意力为关系运算和每个操作数评分。当前覆盖带名称基准的圆孔直径、圆半径和直槽总长。量纲、基准唯一性、引用来源、原生重放分别校验。图像扩散使用重建后实体的深度与法线。
+
+按母设计分开的合成测试有 16 个留出设计族、288 个请求。以几何规则筛选前的首选关系及全部操作数为准，完整输入命中 288 个，移除内核观察命中 192 个，移除任务文字命中 81 个，两者都移除命中 41 个。公开 Zero-to-CAD 样本中的作者算式单独统计。[关系预测实验记录](quality/symbol_relation_audit.json)
+
+另用 16 个新设计族与十种训练中未见的说法组成 288 个请求。本地模型的原始首选命中 110 个，经过准入检查仍有 9 个独立尺寸被误判为联动。选 `assist` 或 `teacher` 时，DeepSeek V4.1 Flash 从原话中摘取证据，把意图表达为引用某基准、独立定尺寸或待定。关系模型用此意图和原生几何证据选出运算与符号。实测 `assist` 对该组的 18 条不同原话各判断一次，192 个需要关联的请求均生成正确的关系和成品开口，其余 96 个保留独立。两组数据共享同一种安装件构造。跨产品与真实设计师的结果仍待测量。[在线语义判断与原生重放](quality/symbol_relation_semantics.json)
+
 ## 通用建模序列
 
 工程精度和坐标域统一使用米。几何精度下限为 **1e-8 m**，拓扑容差下限为 **1e-5 m**。世界坐标 X、Y、Z 各自使用闭区间 **[-500, 500] m**。OCCT 建模适配层使用毫米。历史可标注 `units: m` 或沿用旧文件的 `mm`。米制文件可用 `quantities` 声明 `length`、`angle_deg`、`count`、`scalar` 等参数类型。

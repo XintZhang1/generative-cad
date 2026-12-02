@@ -1,0 +1,262 @@
+{
+  "supervision": "Generated reference plate families. Operator supplies source roles. Native geometry is checked independently of the design labels.",
+  "metric": "Raw top-1 expression plus every operand with source order shuffled. Computed before admission or native masks.",
+  "families": {
+    "train": 48,
+    "validation": 10,
+    "test": 16
+  },
+  "cases": {
+    "train": 864,
+    "validation": 180,
+    "test": 288
+  },
+  "best_validation": {
+    "step": 650,
+    "correct": 180,
+    "total": 180
+  },
+  "test": {
+    "full": {
+      "correct": 288,
+      "total": 288,
+      "both_geometry_counterparts_correct": {
+        "correct": 96,
+        "total": 96
+      },
+      "both_task_counterparts_correct": {
+        "correct": 96,
+        "total": 96
+      },
+      "by_expression": {
+        "double": {
+          "correct": 32,
+          "total": 32
+        },
+        "double_plus": {
+          "correct": 32,
+          "total": 32
+        },
+        "equal": {
+          "correct": 64,
+          "total": 64
+        },
+        "free": {
+          "correct": 96,
+          "total": 96
+        },
+        "half": {
+          "correct": 32,
+          "total": 32
+        },
+        "sum": {
+          "correct": 32,
+          "total": 32
+        }
+      }
+    },
+    "without_kernel": {
+      "correct": 192,
+      "total": 288,
+      "both_geometry_counterparts_correct": {
+        "correct": 0,
+        "total": 96
+      },
+      "both_task_counterparts_correct": {
+        "correct": 31,
+        "total": 96
+      },
+      "by_expression": {
+        "double": {
+          "correct": 18,
+          "total": 32
+        },
+        "double_plus": {
+          "correct": 9,
+          "total": 32
+        },
+        "equal": {
+          "correct": 24,
+          "total": 64
+        },
+        "free": {
+          "correct": 96,
+          "total": 96
+        },
+        "half": {
+          "correct": 22,
+          "total": 32
+        },
+        "sum": {
+          "correct": 23,
+          "total": 32
+        }
+      }
+    },
+    "without_task": {
+      "correct": 81,
+      "total": 288,
+      "both_geometry_counterparts_correct": {
+        "correct": 38,
+        "total": 96
+      },
+      "both_task_counterparts_correct": {
+        "correct": 0,
+        "total": 96
+      },
+      "by_expression": {
+        "double": {
+          "correct": 17,
+          "total": 32
+        },
+        "double_plus": {
+          "correct": 15,
+          "total": 32
+        },
+        "equal": {
+          "correct": 32,
+          "total": 64
+        },
+        "free": {
+          "correct": 0,
+          "total": 96
+        },
+        "half": {
+          "correct": 15,
+          "total": 32
+        },
+        "sum": {
+          "correct": 2,
+          "total": 32
+        }
+      }
+    },
+    "without_both": {
+      "correct": 41,
+      "total": 288,
+      "both_geometry_counterparts_correct": {
+        "correct": 0,
+        "total": 96
+      },
+      "both_task_counterparts_correct": {
+        "correct": 0,
+        "total": 96
+      },
+      "by_expression": {
+        "double": {
+          "correct": 4,
+          "total": 32
+        },
+        "double_plus": {
+          "correct": 9,
+          "total": 32
+        },
+        "equal": {
+          "correct": 14,
+          "total": 64
+        },
+        "free": {
+          "correct": 0,
+          "total": 96
+        },
+        "half": {
+          "correct": 14,
+          "total": 32
+        },
+        "sum": {
+          "correct": 0,
+          "total": 32
+        }
+      }
+    }
+  },
+  "unseen_phrasings": {
+    "families": 16,
+    "distinct_link_phrases": 5,
+    "distinct_free_phrases": 5,
+    "raw": {
+      "correct": 110,
+      "total": 288,
+      "both_geometry_counterparts_correct": {
+        "correct": 29,
+        "total": 96
+      },
+      "both_task_counterparts_correct": {
+        "correct": 20,
+        "total": 96
+      },
+      "by_expression": {
+        "double": {
+          "correct": 17,
+          "total": 36
+        },
+        "double_plus": {
+          "correct": 17,
+          "total": 36
+        },
+        "equal": {
+          "correct": 14,
+          "total": 64
+        },
+        "free": {
+          "correct": 49,
+          "total": 96
+        },
+        "half": {
+          "correct": 4,
+          "total": 28
+        },
+        "sum": {
+          "correct": 9,
+          "total": 28
+        }
+      }
+    },
+    "native": {
+      "cases": 288,
+      "links_proposed": 65,
+      "exact_symbol_graphs": 56,
+      "valid_solids": 65,
+      "final_opening_matches_task": 56,
+      "requested_link_deferred": 136,
+      "correctly_free": 87,
+      "linked_despite_independent_intent": 9
+    }
+  },
+  "public_program_audit": {
+    "source": "ADSKAILab/Zero-To-CAD-1m",
+    "revision": "09dbd1805a5e73a2757f380b93042b8089cd4f3f",
+    "documents_with_arithmetic": {
+      "test": 507,
+      "val": 463,
+      "train": 488
+    },
+    "author_arithmetic": {
+      "test": {
+        "sum": 990,
+        "difference": 1280,
+        "ratio": 2351,
+        "product": 462,
+        "opposite": 1293
+      },
+      "val": {
+        "product": 506,
+        "difference": 1057,
+        "sum": 795,
+        "ratio": 2099,
+        "opposite": 1181
+      },
+      "train": {
+        "ratio": 2341,
+        "difference": 1232,
+        "sum": 1077,
+        "product": 676,
+        "opposite": 1311
+      }
+    },
+    "used_to_train_this_pointer": false
+  },
+  "training_seed": 401,
+  "optimizer_steps": 650,
+  "parameters": 49366
+}

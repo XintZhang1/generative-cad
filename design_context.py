@@ -41,6 +41,12 @@ def unqualified_slide_tail(text, datum_names):
         )
         if boundary.group() in (".", "。", "!", "！", "?", "？"):
             exception = r"(?:unless\b|except\b|除非)"
+            if re.match(
+                r"except\s+for\b[^,.;!?]+,\s*(?:inspect|check|measure|record|document)\b",
+                following,
+                re.I,
+            ):
+                exception = r"(?:unless\b|除非)"
         else:
             exception = r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)"
         if re.match(exception, following, re.I):

@@ -364,7 +364,7 @@ class SequencePolicy:
 
 def instantiate(doc, op, receiver, template):
     symbols, relations = {}, {}
-    used = set(doc["bindings"]) | set(doc["relations"])
+    used = set(doc["bindings"]) | set(doc["relations"]) | set(doc.get("quantities", {}))
     features = doc["history"]
 
     def fresh(seed):

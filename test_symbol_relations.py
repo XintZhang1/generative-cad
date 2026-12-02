@@ -1,0 +1,250 @@
+from copy import deepcopy
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import cadquery as cq
+import numpy as np
+
+from assembly_constraints import opening
+from cad_sequence import replay
+from evidence import Evidence, ROOT
+from relation_runtime import (
+    RelationResolver,
+    accept_relation,
+    pending_request,
+    request_slots,
+    seat,
+    sources_for,
+)
+from sequence_runtime import SequenceService, accept, predict
+from symbol_pointer import inputs, prefix_tokens, words
+from symbolic import NeedValues
+
+
+def fixture():
+    return json.loads(
+        (ROOT / "examples/symbol_relations_m.json").read_text(encoding="utf8")
+    )
+
+
+def draft(doc):
+    return pending_request(doc, ["slot_length", "slot_width"])
+
+
+def measured_slot(shape):
+    face = seat(cq.Shape.cast(shape))
+    port = opening(face.innerWires()[0])
+    return np.array([2 * port.radius, 2 * port.radius + np.linalg.norm(port.spine)])
+
+
+class SymbolRelationTests(unittest.TestCase):
+    def test_same_dimensions_follow_different_editable_datums(self):
+        original = fixture()
+        prepared = draft(original)
+        current = replay(prepared)
+        resolver = RelationResolver(current, ROOT / "models")
+        for role, source, change, expected in [
+            ("下管座", "tube_radius", 0.001, [10, 22]),
+            ("检具座", "jig_diameter", 0.001, [9, 29]),
+        ]:
+            with self.subTest(datum=role):
+                doc = {
+                    **prepared,
+                    "context": original["context"].replace("下管座", role),
+                }
+                branch, audit = resolver.resolve(doc)
+                self.assertTrue(audit["used_raw_choice"])
+                self.assertEqual(branch["relations"]["slot_width"]["args"], [source])
+                part = accept_relation(doc, branch)
+                np.testing.assert_allclose(
+                    measured_slot(replay(part).shape),
+                    [8, 20 if role == "下管座" else 28],
+                    atol=1e-6,
+                )
+                changed = deepcopy(part)
+                changed["bindings"][source] += change
+                np.testing.assert_allclose(
+                    measured_slot(replay(changed).shape), expected, atol=1e-6
+                )
+                changed["bindings"][
+                    "jig_diameter" if role == "下管座" else "tube_radius"
+                ] += 0.0005
+                np.testing.assert_allclose(
+                    measured_slot(replay(changed).shape), expected, atol=1e-6
+                )
+
+    def test_identical_symbolic_histories_switch_the_native_reference(self):
+        doc = draft(fixture())
+        prefix = prefix_tokens(doc)
+        original = RelationResolver(replay(doc), ROOT / "models")
+        self.assertEqual(
+            original.resolve(doc)[0]["relations"]["slot_width"]["kind"], "double"
+        )
+        doc["bindings"]["long_cut"], doc["bindings"]["shallow_cut"] = (
+            doc["bindings"]["shallow_cut"],
+            doc["bindings"]["long_cut"],
+        )
+        self.assertEqual(prefix, prefix_tokens(doc))
+        changed = RelationResolver(replay(doc), ROOT / "models")
+        choice, audit = changed.resolve(doc)
+        self.assertTrue(audit["used_raw_choice"])
+        self.assertEqual(
+            choice["relations"]["slot_width"],
+            {"kind": "equal", "args": ["tube_blind_diameter"]},
+        )
+
+    def test_model_inputs_ignore_binding_values_symbol_spelling_and_units(self):
+        doc = draft(fixture())
+
+        def encoded(d):
+            e = replay(d)
+            return inputs(
+                prefix_tokens(d),
+                d["context"],
+                "slot_length",
+                sources_for(d),
+                e.kernel_tokens,
+            )
+
+        reference = encoded(doc)
+        self.assertEqual(words("长度 0.005 m"), words("长度 0.09 m"))
+        renamed = json.loads(json.dumps(doc).replace("tube_radius", "anonymous_length"))
+        self.assertEqual(reference, encoded(renamed))
+        metric = deepcopy(doc)
+        metric["units"] = "mm"
+        metric["bindings"] = {
+            n: v * 1000 if v is not None else None for n, v in doc["bindings"].items()
+        }
+        self.assertEqual(reference, encoded(metric))
+        self.assertNotIn("tube_radius", str(reference))
+        self.assertNotIn("0.004", str(reference))
+
+    def test_ambiguity_unresolved_sources_and_invalid_slots(self):
+        doc = draft(fixture())
+        doc["symbol_sources"].append(deepcopy(doc["symbol_sources"][-1]))
+        doc["context"] = "自行车"
+        resolver = RelationResolver(replay(doc), ROOT / "models")
+        for context in ("自行车", "加工这块板时，以下管座的通孔为尺寸基准。"):
+            branch, _ = resolver.resolve({**doc, "context": context})
+            self.assertEqual(branch["relations"], {})
+            self.assertEqual(set(branch["bindings"]), {"slot_width", "slot_length"})
+        doc["symbol_sources"][0]["feature"] = "missing"
+        unresolved = RelationResolver(replay(doc), ROOT / "models")
+        self.assertIsNotNone(unresolved.issue)
+        self.assertFalse(unresolved.resolve(doc)[0]["relations"])
+        doc["bindings"]["slot_width"] = 0.008
+        with self.assertRaises(ValueError):
+            request_slots(doc)
+        source = fixture()
+        source["quantities"]["slot_length"] = "angle_deg"
+        self.assertIsNone(draft(source))
+
+    def test_ordinary_decoder_candidate_uses_the_same_trained_pointer(self):
+        class HoleChoice:
+            def options(self, execution):
+                return [
+                    (
+                        "hole",
+                        1.0,
+                        {
+                            "event": {
+                                "op": "hole",
+                                "id": "new",
+                                "on": "layout",
+                                "args": ["$fresh"],
+                            },
+                            "relations": {},
+                            "bindings": {"fresh": None},
+                        },
+                    )
+                ]
+
+        current = replay(draft(fixture()))
+        current.document.pop("relation_request")
+        with tempfile.TemporaryDirectory() as tmp:
+            service = SequenceService(
+                evidence=Evidence(state_dir=Path(tmp) / "state"), policy=HoleChoice()
+            )
+            row = service.recommend(current, limit=1)[0]
+            self.assertTrue(row["symbol_prediction"]["used_raw_choice"])
+            self.assertEqual(row["status"], "executed")
+            branch = row["candidate"]
+            self.assertEqual(
+                branch["relations"]["fresh"],
+                {"kind": "double", "args": ["tube_radius"]},
+            )
+            self.assertEqual(
+                accept(current.document, branch)["quantities"]["fresh"], "length"
+            )
+
+    def test_studio_entry_replays_and_reopens_geometry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            service = SequenceService(evidence=Evidence(state_dir=Path(tmp) / "state"))
+            original = fixture()
+            result = predict(original, Path(tmp) / "run", service=service)
+            self.assertEqual(result["stop"], "executed")
+            root = Path(result["directory"])
+            self.assertTrue((root / "predicted.gcad").exists())
+            self.assertTrue((root / "predicted.png").exists())
+            imported = cq.importers.importStep(str(root / "predicted.step")).val()
+            np.testing.assert_allclose(
+                measured_slot(imported.wrapped), [8, 20], atol=1e-6
+            )
+            simplified = json.loads(
+                (root / "simplified.json").read_text(encoding="utf8")
+            )
+            adopted = accept(simplified, result["recommendations"][0]["candidate"])
+            self.assertEqual(adopted["history"], original["history"])
+            self.assertEqual(adopted["result"], original["result"])
+            free = predict(
+                {**original, "context": "该尺寸独立设计，待用户赋值。"},
+                Path(tmp) / "run",
+                service=service,
+            )
+            self.assertEqual(free["stop"], "needs_binding")
+            self.assertFalse((Path(free["directory"]) / "predicted.step").exists())
+            with self.assertRaises(NeedValues):
+                replay(accept(simplified, free["recommendations"][0]["candidate"]))
+
+    def test_semantic_adviser_must_ground_a_link_in_the_operator_brief(self):
+        class RoleDecision:
+            def __init__(self, intent, quote):
+                self.intent, self.quote = intent, quote
+
+            def generate(self, mode, instruction, payload):
+                role = next(
+                    k for k, r in payload["reference_roles"].items() if r == "下管座"
+                )
+                return {
+                    "intent": self.intent,
+                    "role": role if self.intent == "link" else None,
+                    "quote": self.quote,
+                }
+
+        doc = draft(fixture())
+        text = "下管座旁边装一块板，孔宽由用户独立确定。"
+        doc["context"] = text
+        current = replay(doc)
+        for decision in (
+            RoleDecision("independent", "由用户独立确定"),
+            RoleDecision("link", "不存在的引用"),
+        ):
+            resolver = RelationResolver(current, ROOT / "models", "assist", decision)
+            b, a = resolver.resolve(doc)
+            self.assertFalse(b["relations"])
+            self.assertIn(
+                a["semantic_interpretation"]["intent"], ("independent", "unknown")
+            )
+        doc["context"] = "板上的开口要跟着下管座改。"
+        resolver = RelationResolver(
+            current, ROOT / "models", "teacher", RoleDecision("link", doc["context"])
+        )
+        b, a = resolver.resolve(doc)
+        self.assertEqual(b["relations"]["slot_width"]["args"], ["tube_radius"])
+        self.assertEqual(a["semantic_interpretation"]["effort"], "max")
+
+
+if __name__ == "__main__":
+    unittest.main()

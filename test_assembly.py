@@ -112,6 +112,12 @@ class AssemblyTests(unittest.TestCase):
             )[0],
             "fixed",
         )
+        self.assertEqual(
+            desired_motion(
+                "The carriage must not slide. However, except for the locating pin, inspect every fastener."
+            )[0],
+            "fixed",
+        )
         for reference in ("the lower flange", "the cam follower", "the forward rail"):
             self.assertEqual(
                 desired_motion(f"The carriage must not slide along {reference}")[0],

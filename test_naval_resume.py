@@ -7,8 +7,9 @@ import unittest
 
 from deepseek_api import FAMILY, MODEL
 from history import DesignError
-from naval_build import build
+from naval_build import build, publish_program_files
 from naval_program import generate_program, STAGES
+from verify_provider_run import read_program_files, verify
 
 
 class NavalResumeTests(unittest.TestCase):
@@ -60,6 +61,36 @@ class NavalResumeTests(unittest.TestCase):
             transport=self.transport,
             **kwargs,
         )
+
+    def test_verified_snapshot_keeps_its_original_drawing(self):
+        report = self.generate()
+        run = Path(report["directory"])
+        captured = read_program_files(run)
+        changed = json.loads(captured["local_input.json"])
+        changed["bindings"]["station"] += 1
+        (run / "local_input.json").write_text(json.dumps(changed), encoding="utf8")
+
+        self.assertTrue(verify(run, captured)["raw_replies_reconstruct_program"])
+        with self.assertRaisesRegex(ValueError, "Drawing inputs differ"):
+            verify(run)
+
+    def test_partial_metadata_publication_restores_previous_files(self):
+        old = {
+            "program.json": b"previous program",
+            "local_input.json": b"previous drawing",
+            "ai-provenance.json": b"previous receipt",
+        }
+        for name, contents in old.items():
+            (self.out / name).write_bytes(contents)
+        blocked = self.out / "result.json"
+        blocked.mkdir()
+        (blocked / "existing").write_bytes(b"preserved")
+        files = {"program.json": b"program", "local_input.json": b"drawing", "result.json": b"result"}
+        with self.assertRaises(OSError):
+            publish_program_files(self.out, files, {"accepted": True})
+        self.assertEqual({p.name for p in self.out.iterdir()}, {*old, blocked.name})
+        self.assertEqual({name: (self.out / name).read_bytes() for name in old}, old)
+        self.assertEqual((blocked / "existing").read_bytes(), b"preserved")
 
     def test_rejected_provider_response_preserves_delivery(self):
         report = self.generate()

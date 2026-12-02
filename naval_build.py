@@ -1,12 +1,13 @@
 """Replay a validated ship-ir program into named production parts and drawings."""
 
 import argparse
+from contextlib import ExitStack
 import csv
 from hashlib import sha256
 import json
 import math
 from pathlib import Path
-import shutil
+from tempfile import TemporaryDirectory
 
 import cadquery as cq
 import numpy as np
@@ -15,6 +16,7 @@ from naval_acceptance import actual_cylinder, audit_assembly
 from naval_hull import Hull
 from naval_piping import PIPE, REFERENCE, build_piping, clocking, tube
 from naval_program import _digest, validate_program
+from verify_provider_run import read_program_files, verify
 from naval_project import drawing_stations, pipe_plan, resolve_ops
 from naval_structure import (
     bulkhead_from_section,
@@ -32,6 +34,31 @@ def dump(path, data):
     path.write_text(
         json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf8"
     )
+
+
+def publish_program_files(out, program_files, provenance):
+    receipt = "ai-provenance.json"
+    with TemporaryDirectory(dir=out) as temp:
+        staged = Path(temp)
+        previous = staged / "previous"
+        previous.mkdir()
+        for name, data in program_files.items():
+            (staged / name).write_bytes(data)
+        if provenance is not None:
+            dump(staged / receipt, provenance)
+        with ExitStack() as rollback:
+            for name in (receipt, *program_files):
+                target = out / name
+                if target.is_file():
+                    backup = previous / name
+                    target.replace(backup)
+                    rollback.callback(backup.replace, target)
+                if name != receipt:
+                    (staged / name).replace(target)
+                    rollback.callback(target.unlink, missing_ok=True)
+            if provenance is not None:
+                (staged / receipt).replace(out / receipt)
+            rollback.pop_all()
 
 
 def table(path, rows):
@@ -327,14 +354,15 @@ def build(source, run, out, views=True):
     from time import perf_counter
 
     begin = perf_counter()
-    inputs = json.loads((run / "local_input.json").read_bytes())
-    program = json.loads((run / "program.json").read_bytes())
-    proof = json.loads((run / "result.json").read_bytes())
+    program_files = read_program_files(run)
+    inputs = json.loads(program_files["local_input.json"])
+    program = json.loads(program_files["program.json"])
+    proof = json.loads(program_files["result.json"])
     if (
         proof["status"] != "validated"
         or _digest(inputs) != proof["input_sha256"]
         or _digest(program) != proof["program_content_sha256"]
-        or sha256((run / "program.json").read_bytes()).hexdigest()
+        or sha256(program_files["program.json"]).hexdigest()
         != proof["program_sha256"]
     ):
         raise ValueError(
@@ -342,9 +370,7 @@ def build(source, run, out, views=True):
         )
     provenance = None
     if any((run / row["directory"]).is_dir() for row in proof["attempts"]):
-        from verify_provider_run import verify
-
-        provenance = verify(run)
+        provenance = verify(run, program_files)
     validate_program(
         program,
         inputs["bindings"],
@@ -383,8 +409,6 @@ def build(source, run, out, views=True):
         expected_stations_m=drawing_stations(inputs["bindings"]),
     )
     out.mkdir(parents=True, exist_ok=True)
-    provenance_path = out / "ai-provenance.json"
-    provenance_path.unlink(missing_ok=True)
     dump(out / "geometry-audit.json", audit)
     if not audit["passed"]:
         print(
@@ -457,10 +481,6 @@ def build(source, run, out, views=True):
     )
     dump(out / "pipe-networks.json", plans)
     dump(out / "source.json", {**hull.metadata, "cuts": hull.cut_evidence})
-    for file in ("program.json", "local_input.json", "result.json"):
-        shutil.copyfile(run / file, out / file)
-    if provenance is not None:
-        dump(provenance_path, provenance)
     design = design_for_views("KCS 集装箱船 · 首肩部分段", rows)
     dump(out / "view-design.json", design)
     if views:
@@ -479,6 +499,7 @@ def build(source, run, out, views=True):
         "elapsed_s": perf_counter() - begin,
     }
     dump(out / "build.json", summary)
+    publish_program_files(out, program_files, provenance)
     print(json.dumps(summary), flush=True)
     return audit["passed"]
 

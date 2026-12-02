@@ -9,9 +9,18 @@ from deepseek_api import FAMILY, MODEL
 from naval_program import STAGES, _digest
 
 
-def verify(directory):
+def read_program_files(directory):
+    return {
+        name: (Path(directory) / name).read_bytes()
+        for name in ("program.json", "local_input.json", "result.json")
+    }
+
+
+def verify(directory, program_files=None):
     run = Path(directory).resolve()
-    ledger = json.loads((run / "result.json").read_bytes())
+    if program_files is None:
+        program_files = read_program_files(run)
+    ledger = json.loads(program_files["result.json"])
     if (
         ledger["status"] != "validated"
         or ledger["model"] != FAMILY
@@ -20,9 +29,9 @@ def verify(directory):
         raise ValueError(
             "The ledger does not identify a complete run on the selected DeepSeek family."
         )
-    data = (run / "program.json").read_bytes()
+    data = program_files["program.json"]
     program = json.loads(data)
-    inputs = json.loads((run / "local_input.json").read_bytes())
+    inputs = json.loads(program_files["local_input.json"])
     if _digest(inputs) != ledger["input_sha256"]:
         raise ValueError("Drawing inputs differ from the provider run ledger")
     if sha256(data).hexdigest() != ledger["program_sha256"]:

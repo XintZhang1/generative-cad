@@ -48,13 +48,20 @@ def desired_motion(text, explicit="from_context"):
         governing = list(polarity.finditer(clause))
         if not governing or governing[-1].lastgroup == "affirmative":
             intents.add(match.lastgroup)
-        elif match.lastgroup == "slide" and re.fullmatch(
-            r"\s*(?:(?:be|remain|allow|permit|自由|再)\s*)?"
-            r"(?:(?:move|slide|translate|rotate|adjust)\s+(?:or|and)\s+)*",
-            clause[governing[-1].end() :],
-            re.I,
-        ):
-            intents.add("fixed")
+        elif match.lastgroup == "slide":
+            between = re.sub(
+                r"\b(?:ever|even|freely|accidentally|continuously|axially|longitudinally|slightly)\b",
+                "",
+                clause[governing[-1].end() :],
+                flags=re.I,
+            )
+            if re.fullmatch(
+                r"\s*(?:(?:be|remain|allow|permit|自由|再)\s*)?"
+                r"(?:(?:move|slide|translate|rotate|adjust)\s+(?:or|and)\s+)*",
+                between,
+                re.I,
+            ):
+                intents.add("fixed")
     if len(intents) == 1:
         return intents.pop(), "local_intent_vocabulary"
     return (

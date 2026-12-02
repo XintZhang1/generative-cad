@@ -96,6 +96,14 @@ class AssemblyTests(unittest.TestCase):
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        for phrase in (
+            "must not ever slide or translate",
+            "must not even slightly slide",
+        ):
+            self.assertEqual(desired_motion("The bracket " + phrase)[0], "fixed")
+        self.assertEqual(
+            desired_motion("The bracket must not only slide")[0], "unspecified"
+        )
         self.assertEqual(
             desired_motion("The bracket must not be prevented from sliding")[0],
             "unspecified",

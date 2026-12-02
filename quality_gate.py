@@ -21,7 +21,11 @@ PUBLIC = ROOT / "data" / "zero-to-cad" / "cases.jsonl"
 
 
 def digest(path):
-    return sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as source:
+        result = sha256()
+        for line in source:
+            result.update(line.replace(b"\r\n", b"\n"))
+    return result.hexdigest()
 
 
 def worker(config):
@@ -64,6 +68,7 @@ def worker(config):
                 )
             continue
         elapsed = (perf_counter() - start) * 1000
+        activecase.write_text(key + ":geometry", encoding="ascii")
         report = {
             "id": key,
             "status": ["ok"],
@@ -159,7 +164,8 @@ def supervise(job):
             )
         }
         if process.returncode:
-            key = active.read_text(encoding="ascii") if active.exists() else None
+            marker = active.read_text(encoding="ascii") if active.exists() else ""
+            key, _, phase = marker.partition(":")
             if (
                 key not in {r["signature"] for r in pending}
                 or key in records
@@ -170,9 +176,10 @@ def supervise(job):
                         encoding="utf8", errors="replace"
                     )[-1500:]
                 )
+            reason = "timeout" if timed_out else "native_crash"
             record = {
                 "id": key,
-                "status": ["timeout" if timed_out else "native_crash"],
+                "status": ["geometry_" + reason if phase else reason],
                 "ms": (perf_counter() - start) * 1000,
             }
             with log.open("a", encoding="utf8") as f:
@@ -217,7 +224,7 @@ def evaluate(base, candidate):
     if set(old) != {r["id"] for r in candidate}:
         raise ValueError("Regression case identities changed.")
     bad = []
-    ratios = defaultdict(list)
+    ratios = defaultdict(dict)
     for row in candidate:
         prior = old[row["id"]]
         if prior["status"] == ["ok"]:
@@ -233,8 +240,8 @@ def evaluate(base, candidate):
                 bad.append(row["id"])
             else:
                 ratio = row["ms"] / max(prior["ms"], 0.001)
-                ratios["all"].append(ratio)
-                ratios[row["family"]].append(ratio)
+                ratios["all"][row["id"]] = ratio
+                ratios[row["family"]][row["id"]] = ratio
         elif row["status"] != ["ok"] and row["status"] != prior["status"]:
             bad.append(row["id"])
     if not ratios["all"]:
@@ -244,6 +251,24 @@ def evaluate(base, candidate):
 
 def quantile(data, f):
     return sorted(data)[min(len(data) - 1, int(f * (len(data) - 1)))]
+
+
+def check_holdout(rows, fixture, corpus_hash):
+    identities = sha256("\n".join(sorted(r["id"] for r in rows)).encode()).hexdigest()
+    frozen = (
+        fixture["corpus_sha256"] == corpus_hash
+        and fixture["test_ids_sha256"] == identities
+    )
+    breaks = [
+        r["id"]
+        for r in rows
+        if (
+            r["status"] != ["ok"]
+            and r["status"] != fixture["expected_failures"].get(r["id"])
+        )
+        or (r["status"] == ["ok"] and r.get("equivalent") is not True)
+    ]
+    return frozen, breaks
 
 
 def compare(base, head, corpus, out, limit=0, workers=2):
@@ -262,6 +287,8 @@ def compare(base, head, corpus, out, limit=0, workers=2):
         raw = out / "candidate-holdout.json"
         rows = run(head, corpus, raw, limit, workers)
         counts = Counter(r["status"][0] for r in rows)
+        fixture = json.loads((ROOT / "quality/holdout.json").read_text(encoding="utf8"))
+        frozen, breaks = check_holdout(rows, fixture, digest(corpus))
         report = {
             "base_capability": "legacy_only",
             "new_interpreter_paired": False,
@@ -269,7 +296,9 @@ def compare(base, head, corpus, out, limit=0, workers=2):
             "cases": len(rows),
             "status_counts": dict(counts),
             "legacy": legacy,
-            "passed": bool(legacy["passed"] and counts["ok"]),
+            "frozen_set_verified": frozen,
+            "regressions": breaks,
+            "passed": bool(legacy["passed"] and frozen and not breaks),
         }
         (out / "gate.json").write_text(json.dumps(report, indent=2), encoding="utf8")
         return report
@@ -310,11 +339,14 @@ def compare(base, head, corpus, out, limit=0, workers=2):
     slow = []
     rng = random.Random(1701)
     for group, first in ratios.items():
-        second = ratios2.get(group, [])
-        if len(first) != len(second) or not first:
+        second = ratios2.get(group, {})
+        controls = noise.get(group, {})
+        shared = sorted(first.keys() & second.keys() & controls.keys())
+        if not shared:
+            slow.append([group, "no_paired_measurements"])
             continue
-        paired = [math.sqrt(x * y) for x, y in zip(first, second)]
-        reference = noise.get(group, [1])
+        paired = [math.sqrt(first[k] * second[k]) for k in shared]
+        reference = [controls[k] for k in shared]
         jitter = median(abs(math.log(x)) for x in reference)
         bounds = {}
         for stat in (0.5, 0.95):

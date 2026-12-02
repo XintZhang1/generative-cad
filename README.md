@@ -36,11 +36,12 @@ python quality_gate.py measure --out holdout.json --workers 4
 git config core.hooksPath .githooks
 python maintenance.py status
 python maintenance.py drain
+python maintenance.py reconcile
 python quality_lint.py --staged
 python quality_gate.py compare --base PATH_TO_BASE_CHECKOUT --target . --out .cad/paired
 ~~~
 
-每次提交检查暂存快照。能定位到新增错误语句的审查结论会生成 AST 规则，修复分支携带该规则再审。数值算法重构记录在 [功能重构计划](quality/refactors.json)，设计与证据要求见 [架构决策](ARCHITECTURE.md)。真实零件、维护工单、凭据和受限数据集留在本地。
+程序切换到新提交后，会使用两份按提交检出的源码重放有独立参照的故障样例。旧版复现同一步故障、新版与参照几何相符时，才恢复该版本的推荐权重。每次提交检查暂存快照。能定位到新增错误语句的审查结论会生成 AST 规则，修复分支携带该规则再审。数值算法重构记录在 [功能重构计划](quality/refactors.json)，设计与证据要求见 [架构决策](ARCHITECTURE.md)。真实零件、维护工单、凭据和受限数据集留在本地。
 
 ## 板件工作台
 

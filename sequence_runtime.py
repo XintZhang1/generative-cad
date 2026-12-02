@@ -25,6 +25,7 @@ class SequenceService:
         self.evidence = evidence or Evidence()
         self.policy = policy
         self.provider = provider or DeepSeek()
+        self.evidence.wake()
 
     def execute(self, doc, raw=None):
         try:
@@ -233,6 +234,7 @@ def predict(doc, out, mode="local", horizon=3, service=None, raw=None):
         "recommendations": first,
         "rollout": selected,
         "volume_mm3": working.volume,
+        "volume_m3": working.volume / 1000**3,
         "steps": len(simplified["history"]),
     }
     (directory / "result.json").write_text(

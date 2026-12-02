@@ -100,14 +100,20 @@ class Evidence:
                 changes = git(
                     "diff", "HEAD", "--", "*.py", "requirements.txt", root=self.root
                 )
-                untracked = git(
-                    "ls-files",
-                    "--others",
-                    "--exclude-standard",
-                    "--",
-                    "*.py",
-                    root=self.root,
-                ).splitlines()
+                records = subprocess.check_output(
+                    [
+                        "git",
+                        "-C",
+                        str(self.root),
+                        "ls-files",
+                        "--others",
+                        "--exclude-standard",
+                        "-z",
+                        "--",
+                        "*.py",
+                    ]
+                )
+                untracked = (os.fsdecode(name) for name in records.split(b"\0") if name)
                 for path in untracked:
                     changes += (
                         "\n"
@@ -120,9 +126,11 @@ class Evidence:
                         "working-"
                         + version
                         + "-"
-                        + sha256(changes.encode()).hexdigest()[:16]
+                        + sha256(
+                            changes.encode("utf8", errors="surrogateescape")
+                        ).hexdigest()[:16]
                     )
-            except (RuntimeError, OSError):
+            except (RuntimeError, OSError, subprocess.CalledProcessError):
                 version = "unversioned"
         self.version = version
         self.db = self.home / "evidence.sqlite"
@@ -144,6 +152,8 @@ class Evidence:
                     id TEXT, base TEXT, rule TEXT, reason TEXT, PRIMARY KEY(id,base,rule));
                 CREATE TABLE IF NOT EXISTS runtimes (id TEXT PRIMARY KEY, metadata TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS case_runtime (id TEXT PRIMARY KEY, runtime TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS rechecks (id TEXT, revision TEXT, outcome TEXT,
+                    PRIMARY KEY(id,revision));
             """)
             conn.execute(
                 "INSERT OR IGNORE INTO runtimes VALUES(?,?)", (self.runtime, encoded)
@@ -194,7 +204,7 @@ class Evidence:
             )
         return key
 
-    def factors(self):
+    def active_observations(self):
         with self.connection() as c:
             rows = c.execute(
                 "SELECT cases.id,scope,revision,outcome FROM cases JOIN observations USING(id) JOIN case_runtime USING(id) WHERE runtime=?",
@@ -207,25 +217,38 @@ class Evidence:
         for row in rows:
             rank = distance.get(row["revision"])
             if rank is not None and (
-                row["id"] not in active or rank < active[row["id"]][0]
+                row["id"] not in active
+                or rank < distance[active[row["id"]]["revision"]]
             ):
-                active[row["id"]] = (rank, row["scope"], row["outcome"])
+                active[row["id"]] = row
+        return active
+
+    def factors(self):
         counts = {}
-        for _, scope, outcome in active.values():
-            if outcome == "failed":
+        for row in self.active_observations().values():
+            if row["outcome"] == "failed":
+                scope = row["scope"]
                 counts[scope] = counts.get(scope, 0) + 1
         return {scope: 1 / (1 + count) for scope, count in counts.items()}
 
     def wake(self):
         if (
             self.version == "unversioned"
+            or self.version.startswith("working-")
             or os.environ.get("CAD_BACKGROUND", "1") == "0"
         ):
             return
         with self.connection() as c:
-            if not c.execute(
+            queued = c.execute(
                 "SELECT 1 FROM jobs WHERE status='queued' OR (status='retry' AND attempts<3) LIMIT 1"
-            ).fetchone():
+            ).fetchone()
+            recheck = c.execute(
+                """SELECT 1 FROM cases c JOIN case_runtime r USING(id) JOIN observations o USING(id)
+                WHERE r.runtime=? AND o.revision!=? AND o.outcome='failed' AND json_valid(c.document) AND json_type(c.document,'$.reference')='object'
+                AND NOT EXISTS(SELECT 1 FROM rechecks k WHERE k.id=c.id AND k.revision=?) LIMIT 1""",
+                (self.runtime, self.version, self.version),
+            ).fetchone()
+            if not queued and not recheck:
                 return
         now = time.monotonic()
         if now - getattr(self, "last_wake", float("-inf")) < 5:
@@ -240,4 +263,5 @@ class Evidence:
                 stdout=log,
                 stderr=log,
                 creationflags=flags,
+                env={**os.environ, "CAD_STATE_DIR": str(self.home)},
             )

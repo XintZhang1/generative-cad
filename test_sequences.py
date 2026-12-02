@@ -50,8 +50,12 @@ class SequenceTests(unittest.TestCase):
                 ],
                 check=True,
             )
-            (root / "adapter.py").write_text("def f(): return 4", encoding="utf8")
-            self.assertTrue(Evidence(root).version.startswith("working-"))
+            adapter = root / "尺寸 换算.py"
+            adapter.write_text("def f(): return 4", encoding="utf8")
+            first = Evidence(root).version
+            self.assertTrue(first.startswith("working-"))
+            adapter.write_text("def f(): return 5", encoding="utf8")
+            self.assertNotEqual(Evidence(root).version, first)
 
     def test_edit_order_focus_and_runtime_symbols(self):
         from sequence_model import encode, instantiate
@@ -109,6 +113,28 @@ class SequenceTests(unittest.TestCase):
                 else:
                     target = getattr(getattr(cq, cls), op)
                 self.assertTrue(callable(target), (cls, op))
+
+    def test_frozen_holdout_requires_every_reference(self):
+        from hashlib import sha256
+        from quality_gate import check_holdout
+
+        fixture = {
+            "corpus_sha256": "corpus",
+            "test_ids_sha256": sha256(b"a\nb").hexdigest(),
+            "expected_failures": {"b": ["operation_failed", 2, "chamfer"]},
+        }
+        good = {"id": "a", "status": ["ok"], "equivalent": True}
+        known = {"id": "b", "status": ["operation_failed", 2, "chamfer"]}
+        self.assertEqual(check_holdout([good, known], fixture, "corpus"), (True, []))
+        self.assertEqual(check_holdout([good], fixture, "corpus"), (False, []))
+        self.assertEqual(
+            check_holdout([good, {**known, "status": ["timeout"]}], fixture, "corpus"),
+            (True, ["b"]),
+        )
+        self.assertEqual(
+            check_holdout([{**good, "equivalent": False}, known], fixture, "corpus"),
+            (True, ["a"]),
+        )
 
     def test_scale_equivalence(self):
         for length in (0.012, 0.12, 1.2):

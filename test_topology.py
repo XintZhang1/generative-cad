@@ -39,6 +39,11 @@ class TopologyTests(unittest.TestCase):
         d["bindings"]["X"] = 500.001
         with self.assertRaisesRegex(ValueError, "domain"):
             replay(d)
+        from local_topology import apply_object
+
+        for obj in (cq.Plane((500001, 0, 0)), cq.Location((0, -500001, 0))):
+            with self.assertRaisesRegex(ValueError, "domain"):
+                apply_object(obj)
         tape = {
             "dialect": DIALECT,
             "history": [
@@ -51,6 +56,24 @@ class TopologyTests(unittest.TestCase):
         self.assertAlmostEqual(cq.Shape.cast(replay(tape).shape).Area(), 100.0)
         self.assertAlmostEqual(
             cq.Shape.cast(replay({**tape, "result": "b"}).shape).Area(), math.pi
+        )
+        from sequence_corpus import parse_program
+
+        profile = "cq.Workplane().sketch().rect(30, 20).vertices().fillet(2).finalize().extrude(4)"
+        expected = (
+            cq.Workplane()
+            .sketch()
+            .rect(30, 20)
+            .vertices()
+            .fillet(2)
+            .finalize()
+            .extrude(4)
+            .val()
+        )
+        result = replay(parse_program("import cadquery as cq\nresult=" + profile))
+        self.assertAlmostEqual(result.volume, expected.Volume())
+        self.assertEqual(
+            len(cq.Shape.cast(result.shape).Faces()), len(expected.Faces())
         )
         wire = cq.Workplane().rect(2, 2).val().wrapped
         self.assertFalse(solid_equal(wire, wire))

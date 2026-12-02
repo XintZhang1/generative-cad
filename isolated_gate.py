@@ -90,6 +90,7 @@ def container_gate(root, base, head, case, corpus, output):
     image = subprocess.check_output(
         [docker, "image", "inspect", "--format", "{{.Id}}", tag], text=True
     ).strip()
+    output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output) as tmp:
         folder = Path(tmp)
         for kind, rev in (("base", base), ("head", head)):
@@ -108,6 +109,8 @@ def container_gate(root, base, head, case, corpus, output):
             "isolated_gate.py",
         ):
             shutil.copyfile(root / name, trusted / name)
+        (trusted / "quality").mkdir()
+        shutil.copyfile(root / "quality/holdout.json", trusted / "quality/holdout.json")
         mounts = [
             (folder / "base", "/base"),
             (folder / "head", "/head"),

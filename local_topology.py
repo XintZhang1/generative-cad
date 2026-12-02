@@ -219,19 +219,25 @@ def local_tolerance(receiver, budget_mm):
 def apply_object(obj, seen=None):
     import cadquery as cq
 
-    if isinstance(obj, cq.Vector) and any(
-        not isfinite(x) or abs(x) > DOMAIN_MM for x in obj.toTuple()
-    ):
-        raise ValueError("Point outside the modelling domain.")
-    if isinstance(obj, cq.Workplane):
-        if any(abs(x) > DOMAIN_MM for x in obj.plane.origin.toTuple()):
-            raise ValueError("Workplane origin outside the modelling domain.")
+    def check_point(point):
+        if any(not isfinite(x) or abs(x) > DOMAIN_MM for x in point):
+            raise ValueError("Point outside the modelling domain.")
+
+    if isinstance(obj, cq.Vector):
+        check_point(obj.toTuple())
+    elif isinstance(obj, cq.Plane):
+        check_point(obj.origin.toTuple())
+    elif isinstance(obj, cq.Location):
+        check_point(obj.toTuple()[0])
+    elif isinstance(obj, cq.Workplane):
+        check_point(obj.plane.origin.toTuple())
         for value in obj.vals():
             if isinstance(value, cq.Shape):
                 check_domain(value.wrapped, seen)
             elif isinstance(value, cq.Vector):
-                if any(abs(x) > DOMAIN_MM for x in value.toTuple()):
-                    raise ValueError("Point outside the modelling domain.")
+                check_point(value.toTuple())
+            elif isinstance(value, cq.Location):
+                check_point(value.toTuple()[0])
     elif isinstance(obj, cq.Shape):
         check_domain(obj.wrapped, seen)
     elif isinstance(obj, cq.Sketch):

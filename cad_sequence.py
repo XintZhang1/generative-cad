@@ -229,9 +229,7 @@ def _execute(document, positions=None, trigger=None):
     def consume(name):
         obj = objects[name]
         uses[name] -= 1
-        if isinstance(obj, cq.Sketch) or (
-            isinstance(obj, cq.Workplane) and uses[name] > 0
-        ):
+        if uses[name] > 0 and isinstance(obj, (cq.Sketch, cq.Workplane)):
             return deepcopy(obj)
         return obj
 
@@ -336,7 +334,7 @@ def replay(source):
 def context(history, index=None):
     if index is None:
         index = len(history) - 1
-    if index < 0 or not isinstance(history[index], dict):
+    if not 0 <= index < len(history) or not isinstance(history[index], dict):
         return "start"
     last = history[index]
     receiver = next(

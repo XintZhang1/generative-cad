@@ -2,9 +2,11 @@ import argparse
 from contextlib import contextmanager
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 from cad_sequence import canonical, symbolic_view
@@ -18,6 +20,8 @@ from quality_lint import issues, learn, memory, scan
 OWNED = {
     "cad_sequence.py",
     "kernel.py",
+    "local_topology.py",
+    "units.py",
     "public_geometry.py",
     "symbolic.py",
     "history.py",
@@ -67,6 +71,8 @@ def proposal(db, case, tree, prior=None):
         if "dialect" in source
         else ["kernel.py", "symbolic.py", "history.py"]
     )
+    if "localTolerance" in case["scope"]:
+        files += ["local_topology.py", "units.py"]
     try:
         prefix = symbolic_view(canonical(source)) if "dialect" in source else None
     except ValueError:
@@ -335,10 +341,88 @@ def process(db, job):
         )
 
 
+def reconcile(db):
+    from replay_witness import witness
+
+    if not re.fullmatch("[0-9a-f]{40,64}", db.version):
+        return
+    active = db.active_observations()
+    with db.connection() as c:
+        rows = c.execute(
+            """SELECT c.* FROM cases c JOIN case_runtime r USING(id)
+            WHERE r.runtime=? AND json_valid(c.document) AND json_type(c.document,'$.reference')='object'
+            AND NOT EXISTS(SELECT 1 FROM rechecks k WHERE k.id=c.id AND k.revision=?)""",
+            (db.runtime, db.version),
+        ).fetchall()
+
+    def checkout(revision):
+        target = db.home / "baselines" / revision
+        target.parent.mkdir(exist_ok=True)
+        if not target.exists():
+            git("worktree", "add", "--detach", str(target), revision, root=db.root)
+        if git("rev-parse", "HEAD", root=target) != revision or git(
+            "status", "--porcelain", root=target
+        ):
+            raise RuntimeError(
+                "Version recheck requires a clean checkout of the recorded revision."
+            )
+        return target
+
+    for row in rows:
+        observation = active.get(row["id"])
+        outcome = "unrelated"
+        if (
+            observation
+            and observation["outcome"] == "failed"
+            and observation["revision"] != db.version
+        ):
+            case = json.loads(row["document"])
+            origin = checkout(observation["revision"])
+            candidate = checkout(db.version)
+            with tempfile.TemporaryDirectory(dir=db.home) as temp:
+                path = Path(temp) / "case.json"
+                if set(case["reference"]) == {"solid_history"}:
+                    path.write_text(
+                        json.dumps(case["reference"]["solid_history"]), encoding="utf8"
+                    )
+                    case["reference"] = witness(origin, path, reference_only=True)
+                path.write_text(json.dumps(case), encoding="utf8")
+                before = witness(origin, path)
+                after = witness(candidate, path)
+            idx = row["step"]
+            history = case.get("history", [])
+            expected = "dialect" if row["kind"] == "unsupported_dialect" else None
+            if (
+                expected is None
+                and isinstance(idx, int)
+                and 0 <= idx < len(history)
+                and isinstance(history[idx], dict)
+            ):
+                expected = history[idx].get("op")
+            outcome = (
+                "fixed"
+                if expected
+                and before == {"status": row["kind"], "step": idx, "op": expected}
+                and after == {"status": "oracle_pass"}
+                else "unconfirmed"
+            )
+        with db.connection() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO rechecks VALUES(?,?,?)",
+                (row["id"], db.version, outcome),
+            )
+            if outcome == "fixed":
+                c.execute(
+                    "INSERT OR IGNORE INTO observations(id,revision,outcome) VALUES(?,?,'fixed')",
+                    (row["id"], db.version),
+                )
+
+
 def drain(db):
     with lease(db.home / "worker.lock") as owner:
         if not owner:
             return
+        reconcile(db)
         while True:
             with db.connection() as c:
                 job = c.execute(
@@ -381,12 +465,16 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(
         description="Background maintenance proposals and verified GitHub admission."
     )
-    p.add_argument("action", choices=("drain", "status", "lint", "retry"))
+    p.add_argument("action", choices=("drain", "status", "lint", "retry", "reconcile"))
     p.add_argument("--case")
     a = p.parse_args()
     db = Evidence()
     if a.action == "drain":
         drain(db)
+    elif a.action == "reconcile":
+        with lease(db.home / "worker.lock") as owner:
+            if owner:
+                reconcile(db)
     elif a.action == "lint":
         result = scan(ROOT)
         print("\n".join(result) or "Experience checklist passed.")

@@ -28,7 +28,11 @@ class SequenceTests(unittest.TestCase):
     def test_native_catalog_contract(self):
         for cls, ops in CATALOG.items():
             for op in ops:
-                if cls == "construct":
+                if cls == "topology":
+                    from local_topology import local_tolerance
+
+                    target = local_tolerance
+                elif cls == "construct":
                     owner, _, member = op.partition(".")
                     target = getattr(cq, owner)
                     if member:

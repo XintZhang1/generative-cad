@@ -32,3 +32,21 @@
 | 同一绑定的原生 `math_Gauss(math_Matrix(1,1,1,1,a)).IsDone()` 在 a=1 时为真，a=10⁻²⁴ 时为假。等价方程 ax=a 都有条件数 1 和解 x=1。原生接口默认绝对主元下限为 10⁻²⁰。 | 对要求方程缩放不影响结果的调用点，先用实际失败特征定位，再在维护候选中无量纲化方程与右端。以缩放后的非奇异系统成功、真奇异系统失败、特征从头重放通过为验收条件。[OCCT 7.9.3 接口](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/math/math_Gauss.hxx) |
 
 新增内核重构须附最小输入、受影响的实测版本、算法调用点、量纲推导及前后输出。几何缩放时同时换算适用的输入精度，检查拓扑保持及长度、面积、体积按尺度的一、二、三次方变化。按复现定位到的源码层修正，沿用同一套版本晋级条件。
+
+## 局部容差边与米制建模域
+
+| 项目约定 | 自建格式（m） | 现有毫米后端 |
+| --- | ---: | ---: |
+| 最小线性几何容差 | 1e-8 m | 1e-5 mm |
+| 最小局部拓扑容差 | 1e-5 m | 1e-2 mm |
+| 世界坐标 X、Y、Z 各轴闭区间 | [−500, 500] m | [−500000, 500000] mm |
+
+旧命令序列继续按其毫米声明解释。适配器按量纲换算长度、坐标及其容差。曲面 UV 遵循各自参数化，例如圆柱的周向参数是角度。绑定、放置与变换生效后，按世界坐标检查有限的建模点及裁剪后曲线、曲面的各轴极值。贴近边界时复核实际极值，坐标超界报告步骤、轴和值。原始输入仍可存档。OCCT 的 `AddOptimal` 可关闭网格及形体容差膨胀，用于初筛。[OCCT 包围盒接口](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/BRepBndLib/BRepBndLib.hxx)
+
+**拓扑格式。** Siemens 公开的容差建模用局部精度处理导入间隙。其 XT 拓扑用 fin 表示面环对边的一次有向使用，容差边的各 fin 可保有各自面上的裁剪曲线。本项目自建带版本的格式，保存边 ID、端点引用、局部允许误差及来源。每个 fin 保存面、环、次序、方向、支承曲面、pcurve、裁剪区间及与边参数的对应关系。几何定义内嵌或以摘要引用。周期面的接缝保留两次使用，边的关联数按原拓扑保存。组合边以明确邻接为依据。默认局部预算取拓扑下限，放宽须有源实体容差或特征声明，每条边记录实测间隙。[Siemens 容差建模](https://blogs.sw.siemens.com/plm-components/parasolid-data-exchange/) · [Siemens JT 规范附录 E.4.3.8–9](https://www.plm.automation.siemens.com/en_us/Images/JT-v10-file-format-reference-rev-B_tcm1023-233786.pdf#page=434)
+
+**投影到 OCCT。** 需要三维边的算法可从局部表示派生代表曲线。用 `BRep_Builder::UpdateEdge` 写入每个面的 pcurve 和经核验的边容差，同面接缝用双 pcurve 重载，以 `BRep_Tool::CurveOnSurface` 按方向读回。用 `BRep_Tool::Tolerance` 核对相邻实体的 `顶点容差 ≥ 边容差 ≥ 面容差`。在统一方向与参数对应关系下，核验整个裁剪区间上每个 fin 到代表曲线、各 fin 两两之间的世界三维最大间隙，以及端点到顶点的距离。误差均在局部预算内后，核对 SameRange、SameParameter 并运行形体验证。缺少误差界或超预算时记录具体边和面，保留失败证据。[OCCT 建边接口](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/BRep/BRep_Builder.hxx) · [OCCT 曲线读取](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/BRep/BRep_Tool.hxx) · [OCCT 形体验证](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/BRepCheck/BRepCheck_Analyzer.hxx)
+
+**内核边界与回归。** OCCT 7.9.3 将 `Precision::Confusion()` 编译为 1e-7 个后端长度单位，本机毫米后端实测对应 1e-10 m。它与项目的几何及拓扑下限分别记录。显式容差传给接受它的算法，各操作的实际精度用重放验证。依赖固定阈值且未达标的调用点按前述维护版本流程处理。[OCCT 7.9.3 精度定义](https://github.com/Open-Cascade-SAS/OCCT/blob/V7_9_3/src/Precision/Precision.hxx)
+
+在本机 OCP 上，给两张平行面各写入一条直线 pcurve，三维代表线取两者中线。边容差为 1e-5 m 时，面间隙 6e-6 m 通过 fin 间距判据，面间隙 1.2e-5 m 越限，后者两侧各距代表线仍仅 6e-6 m。另用原生 BREP 格式保存并重读圆柱，接缝正、反向的 U 值分别保留为 2π 和 0 弧度。自建格式须通过同样的往返检查，并覆盖各轴恰在 ±500 m、顶点越界和曲线中途越界的样例。

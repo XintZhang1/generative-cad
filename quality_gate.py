@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 from time import perf_counter, sleep
+from isolated_gate import clean_env
 
 
 ROOT = Path(__file__).resolve().parent
@@ -25,7 +26,15 @@ def digest(path):
 
 def worker(config):
     target, rows, write, check, log, activecase = config
-    sys.path.insert(0, str(target))
+    target = Path(target).resolve()
+    if not (target / "cad_sequence.py").is_file():
+        raise RuntimeError(
+            "Baseline has no generic CAD interpreter. Compare its legacy feature set separately."
+        )
+    for entry in tuple(sys.path):
+        if not entry or Path(entry).resolve() in (ROOT, target.resolve()):
+            sys.path.remove(entry)
+    sys.path.insert(0, str(target.resolve()))
     from cad_sequence import replay
     from kernel import difference
     from OCP.BRep import BRep_Builder
@@ -129,7 +138,9 @@ def supervise(job):
             if value:
                 cmd.extend([flag, str(value)])
         with (scratch / "worker.log").open("ab") as output:
-            process = subprocess.Popen(cmd, stdout=output, stderr=output)
+            process = subprocess.Popen(
+                cmd, stdout=output, stderr=output, env=clean_env()
+            )
             start = perf_counter()
             seen = None
             timed_out = False
@@ -264,9 +275,7 @@ def compare(base, head, corpus, out, limit=0, workers=2):
         for flag, val in (("--write", write), ("--check", check)):
             if val:
                 cmd.extend([flag, str(val)])
-        subprocess.run(
-            cmd, check=True, timeout=3 * 3600, env={**os.environ, "CAD_BACKGROUND": "0"}
-        )
+        subprocess.run(cmd, check=True, timeout=3 * 3600, env=clean_env())
         return json.loads(destination.read_text(encoding="utf8"))
 
     with tempfile.TemporaryDirectory(dir=out) as shapes:

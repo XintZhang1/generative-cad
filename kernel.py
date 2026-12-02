@@ -101,6 +101,8 @@ def volume(shape):
 
 
 def solid_volume(shape):
+    from local_topology import prepare
+    prepare(shape)
     solids = TopExp_Explorer(shape, TopAbs_SOLID)
     if not solids.More() or not BRepCheck_Analyzer(shape).IsValid():
         raise DesignError("A valid solid is required.")

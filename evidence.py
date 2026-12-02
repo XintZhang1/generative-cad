@@ -31,6 +31,8 @@ def git(*args, root=ROOT):
 
 @lru_cache(maxsize=16)
 def ancestry(root, version):
+    if version.startswith("working-"):
+        return (version, *ancestry(root, version.split("-")[1]))
     return (
         tuple(git("rev-list", "--topo-order", version, root=root).splitlines())
         if version != "unversioned"
@@ -41,11 +43,23 @@ def ancestry(root, version):
 class Evidence:
     def __init__(self, root=ROOT, state_dir=None, version=None):
         self.root = Path(root)
-        self.home = Path(state_dir or self.root / ".cad")
+        self.home = Path(
+            state_dir or os.environ.get("CAD_STATE_DIR") or self.root / ".cad"
+        )
         self.home.mkdir(parents=True, exist_ok=True)
         if version is None:
             try:
                 version = git("rev-parse", "HEAD", root=self.root)
+                changes = git(
+                    "diff", "HEAD", "--", "*.py", "requirements.txt", root=self.root
+                )
+                if changes:
+                    version = (
+                        "working-"
+                        + version
+                        + "-"
+                        + sha256(changes.encode()).hexdigest()[:16]
+                    )
             except (RuntimeError, OSError):
                 version = "unversioned"
         self.version = version
@@ -98,8 +112,13 @@ class Evidence:
                 ON CONFLICT(id,revision) DO UPDATE SET outcome='failed', repeats=repeats+1""",
                 (key, self.version),
             )
+            stable = (
+                not self.version.startswith("working-")
+                and self.version != "unversioned"
+            )
             c.execute(
-                "INSERT OR IGNORE INTO jobs(id,base) VALUES (?,?)", (key, self.version)
+                "INSERT OR IGNORE INTO jobs(id,base,status) VALUES (?,?,?)",
+                (key, self.version, "queued" if stable else "needs_versioned_source"),
             )
         return key
 

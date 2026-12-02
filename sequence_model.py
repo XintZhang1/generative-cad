@@ -296,7 +296,7 @@ def instantiate(doc, op, receiver, template):
                         return v[1:]
                 except (KeyError, IndexError, TypeError):
                     continue
-        name = fresh(op + "_" + slot)
+        name = fresh(op.replace(".", "_") + "_" + slot)
         symbols[slot] = name
         if "kind" in spec:
             relations[name] = {
@@ -322,7 +322,7 @@ def instantiate(doc, op, receiver, template):
         return v
 
     try:
-        name = "next_" + op
+        name = "next_" + op.replace(".", "_")
         while any(f["id"] == name for f in features):
             name += "_"
         event = {

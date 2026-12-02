@@ -16,6 +16,15 @@ def load_bytes(raw, suffix, home):
     archive = home / "originals"
     archive.mkdir(parents=True, exist_ok=True)
     (archive / sha256(raw).hexdigest()).write_bytes(raw)
+    if suffix.lower() == ".gcad":
+        from local_topology import load
+        import io, zipfile
+
+        load(io.BytesIO(raw))
+        with zipfile.ZipFile(io.BytesIO(raw)) as stored:
+            if "history.json" not in stored.namelist():
+                raise ValueError("This geometry archive contains no editable history.")
+            return json.loads(stored.read("history.json"))
     text = raw.decode("utf-8-sig")
     if suffix == ".py":
         from sequence_corpus import parse_program

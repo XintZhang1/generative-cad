@@ -100,6 +100,8 @@ def parse_program(source):
             isinstance(x, ast.Name) for x in node.targets
         ):
             val = expression(node.value)
+            if any(x.id in modules for x in node.targets):
+                raise ValueError("CadQuery import aliases cannot be reassigned")
             names.update({x.id: val for x in node.targets})
         elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
             continue

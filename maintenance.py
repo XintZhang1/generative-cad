@@ -129,30 +129,6 @@ def apply_proposal(tree, answer):
     return bool(contents)
 
 
-def reproduce(tree, case_file):
-    code = (
-        "import json,sys; from pathlib import Path; sys.path.insert(0,sys.argv[1]);"
-        "d=json.loads(Path(sys.argv[2]).read_text(encoding='utf8'));"
-        "from cad_sequence import replay; from symbolic import as_document,simplified;"
-        "r=replay(d).shape if 'dialect' in d else simplified(as_document(d))[1].shape;"
-        "from quality_oracle import matches; sys.exit(0 if matches(r,d.get('reference')) else 2)"
-    )
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k
-        not in ("DEEPSEEK_API_KEY", "DEEPSEEK_KEY_FILE", "GH_TOKEN", "GITHUB_TOKEN")
-    }
-    proc = subprocess.run(
-        [sys.executable, "-I", "-c", code, str(tree), str(case_file)],
-        cwd=tree,
-        capture_output=True,
-        env={**env, "CAD_BACKGROUND": "0"},
-        timeout=120,
-    )
-    return proc.returncode
-
-
 def process(db, job):
     key, base = job["id"], job["base"]
     if not re.fullmatch("[0-9a-f]{40,64}", base):
@@ -234,34 +210,60 @@ def process(db, job):
             head,
         )
         return
-    if reproduce(original, reproducer) == 0 or reproduce(work, reproducer) != 0:
+    from isolated_gate import clean_env, container_gate, verified_factory_change
+    from replay_witness import witness
+
+    if verified_factory_change(work, base, head):
+        observations = [witness(tree, reproducer) for tree in (original, work)]
+    else:
+        observations = container_gate(
+            db.root, base, head, reproducer, PUBLIC, run / head
+        )
+        if observations is None:
+            status(
+                db,
+                job,
+                "needs_isolated_runner",
+                "A Docker runner is required to execute changes to Python algorithms with read-only inputs and no host credentials.",
+                head,
+            )
+            return
+    failed, fixed = observations
+    source = json.loads(case["document"])
+    index = case["step"]
+    expected_op = (
+        source["history"][index].get("op")
+        if source.get("history") and 0 <= index < len(source["history"])
+        else "dialect"
+    )
+    if failed != {
+        "status": case["kind"],
+        "step": index,
+        "op": expected_op,
+    } or fixed != {"status": "oracle_pass"}:
         status(
             db,
             job,
             "needs_evidence",
-            "The full failure must reproduce on its parent and pass on the candidate.",
+            "Recorded kind, original step, and independent geometry must all match.",
             head,
         )
         return
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if k
-        not in ("DEEPSEEK_API_KEY", "DEEPSEEK_KEY_FILE", "GH_TOKEN", "GITHUB_TOKEN")
-    }
-    tests = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover"],
-        cwd=work,
-        env={**env, "CAD_BACKGROUND": "0", "CAD_MODEL_DIR": str(db.root / "models")},
-        timeout=900,
-    )
-    if tests.returncode:
-        status(db, job, "rejected", "Regression tests failed.", head)
-        return
-    quality = compare(original, work, PUBLIC, run / head / "regression")
-    if not quality["passed"]:
-        status(db, job, "rejected", "Geometry or performance regression.", head)
-        return
+    if verified_factory_change(work, base, head):
+        env = {**clean_env(), "CAD_MODEL_DIR": str(db.root / "models")}
+        tests = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover"],
+            cwd=work,
+            env=env,
+            timeout=900,
+        )
+        if tests.returncode:
+            status(db, job, "rejected", "Regression tests failed.", head)
+            return
+        quality = compare(original, work, PUBLIC, run / head / "regression")
+        if not quality["passed"]:
+            status(db, job, "rejected", "Geometry or performance regression.", head)
+            return
     if git("rev-parse", "HEAD", root=work) != head or git(
         "status", "--porcelain", "--untracked-files=no", root=work
     ):

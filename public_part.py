@@ -57,13 +57,24 @@ def suggest(engine, part, depth=None, feature_number=-1, size=250, region=None, 
         if not options:
             raise ValueError("The selected region or Boolean operation is unavailable in this sketch.")
     ranked = ranks(engine.policy, engine.public_policy, prefix, sketch, options, config["mix"])
+    from cad_sequence import context
+    def tape(c):
+        action="_".join((c[0],c[3],c[4])) if c[0]!="STOP" else "STOP"
+        return [{"op":"Sketch","id":"sketch"},{"op":action,"id":"feature","on":"sketch"}]
+    prior=engine.evidence.factors()
+    if prior:
+        ranked=sorted(((c,p*prior.get("fusion:"+context(tape(c)),1.0)) for c,p in ranked),key=lambda row:-row[1])
+    def failed(c,exc):
+        doc={"dialect":"fusion","history":tape(c),"part":part,"feature":feature_number,"command":list(c),"depth_mm":depth}
+        engine.evidence.record(doc,exc)
+        engine.evidence.wake()
     cmd, score = ranked[0]
     proposed, rank = None, None
     if depth is not None:
-        if not isfinite(depth) or not 0 < depth <= 10000:
-            raise ValueError("D must be a positive finite length in mm up to 10000.")
+        if not isfinite(depth) or depth<=0:
+            raise ValueError("D must be a positive finite length in mm.")
         cmd, score, proposed, rank, _ = executable_choice(
-            previous, sketch, ranked, depth, cost=config["cost"]
+            previous, sketch, ranked, depth, cost=config["cost"],on_failure=failed
         )
     elif cmd[0] == "STOP":
         proposed = previous

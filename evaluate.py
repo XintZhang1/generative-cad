@@ -37,14 +37,16 @@ def alternatives(n):
     ]
 
 
-def executable_choice(previous, sketch, ranked, length, budget=8, cost=0.0):
+def executable_choice(previous, sketch, ranked, length, budget=8, cost=0.0, on_failure=None):
     """All filtering uses only the visible body/sketch and the supplied symbol binding."""
     tried = {}
 
     def obtain(cmd):
         try:
             tried[cmd] = apply_public(previous, sketch, cmd, length)
-        except (ValueError, RuntimeError):
+        except (ValueError, RuntimeError) as exc:
+            if on_failure is not None:
+                on_failure(cmd,exc)
             tried[cmd] = None
         return tried[cmd]
 

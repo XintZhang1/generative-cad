@@ -193,6 +193,9 @@ def predict(doc, out, mode="local", horizon=3, service=None, raw=None):
     directory = Path(tempfile.mkdtemp(prefix="run-", dir=out))
     if working.shape is not None:
         write_step(working.shape, directory / "current.step")
+        from local_topology import save
+
+        save(working.shape, directory / "current.gcad", working.document)
     simplified = working.document
     (directory / "source.json").write_text(
         raw if raw is not None else json.dumps(doc, ensure_ascii=False), encoding="utf8"
@@ -217,6 +220,9 @@ def predict(doc, out, mode="local", horizon=3, service=None, raw=None):
         stop = "horizon"
     if stop != "needs_binding" and working.shape is not None:
         write_step(working.shape, directory / "predicted.step")
+        from local_topology import save
+
+        save(working.shape, directory / "predicted.gcad", working.document)
         preview(working.shape, directory / "predicted.png")
     elif working.shape is not None:
         preview(working.shape, directory / "current.png")

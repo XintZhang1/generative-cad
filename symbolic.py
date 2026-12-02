@@ -50,7 +50,7 @@ def as_document(source):
         raise DesignError("bindings, relations and roles must be JSON objects.")
     for name, val in doc["bindings"].items():
         if not NAME.fullmatch(name) or (
-            val is not None and (type(val) not in (float, int) or abs(val) > 10000 or not isfinite(val))
+            val is not None and (type(val) not in (float, int) or not isfinite(val))
         ):
             raise DesignError(f"Invalid symbol or binding {name!r}.")
     # Old numeric literals get independent symbols even when two values coincide.

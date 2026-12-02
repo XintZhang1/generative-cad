@@ -9,7 +9,9 @@ from pathlib import Path
 import re
 
 from history import DesignError
-from symbolic import NeedValues, value
+from symbolic import NeedValues
+from local_topology import apply_object, local_tolerance
+from units import POWERS, bound, parameter_names
 
 
 DIALECT = "cadquery-2.8"
@@ -53,6 +55,7 @@ CATALOG = {
     "Sketch": SKETCH,
     "Shape": SHAPE,
     "construct": CONSTRUCT,
+    "topology": frozenset({"localTolerance"}),
 }
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
 PLANES = (
@@ -94,8 +97,12 @@ def canonical(doc):
         raise DesignError("Expected a dialect and an ordered history.")
     if doc["dialect"] != DIALECT:
         raise ReplayError("unsupported_dialect", 0, "dialect", str(doc["dialect"]))
-    if doc.get("units", "mm") != "mm":
-        raise DesignError("CadQuery histories use mm and degrees.")
+    if doc.get("units", "mm") not in ("m", "mm"):
+        raise DesignError("Choose metres or millimetres for linear parameters.")
+    if not isinstance(doc.get("quantities", {}), dict) or any(
+        v not in POWERS for v in doc.get("quantities", {}).values()
+    ):
+        raise DesignError("Invalid symbol quantity type.")
     result = deepcopy(doc)
     for k in ("bindings", "relations"):
         if not isinstance(result.setdefault(k, {}), dict):
@@ -197,25 +204,27 @@ def geometry(obj):
     return shape.wrapped, sum(s.Volume() for s in shape.Solids())
 
 
-def _execute(document):
+def _execute(document, positions=None):
     import cadquery as cq
 
     objects = {}
+    prepared = set()
     output = None
     for i, step in enumerate(document["history"]):
+        if positions is not None:
+            i = positions[i]
         op = step["op"]
         checkpoint = os.getenv("CAD_REPLAY_JOURNAL")
         if checkpoint:
             (Path(checkpoint) / "step.json").write_text(
                 json.dumps([i, op]), encoding="utf8"
             )
-        if op not in CONSTRUCT | WORKPLANE | SKETCH | SHAPE:
+        if op not in CONSTRUCT | WORKPLANE | SKETCH | SHAPE | {"localTolerance"}:
             raise ReplayError("unsupported_command", i, op, "No native adapter.")
 
-        def resolve(item):
+        def resolve(item, param):
             if isinstance(item, str) and item.startswith(("$", "-$")):
-                num = value(document, item)
-                return int(num) if float(num).is_integer() else num
+                return bound(document, item, param)
             if isinstance(item, str) and item.startswith("@"):
                 if item[1:] not in objects:
                     raise ValueError("Unknown or forward object reference.")
@@ -223,9 +232,11 @@ def _execute(document):
             return item
 
         try:
-            args = walk(step.get("args", []), resolve)
-            kwargs = walk(step.get("kwargs", {}), resolve)
-            if op in CONSTRUCT and "on" not in step:
+            if op == "localTolerance":
+                from functools import partial
+
+                action = partial(local_tolerance, objects[step["on"]])
+            elif op in CONSTRUCT and "on" not in step:
                 if "." in op:
                     cls, method = op.split(".")
                     action = getattr(getattr(cq, cls), method)
@@ -247,7 +258,16 @@ def _execute(document):
                         "invalid_receiver", i, op, "Incompatible receiver type."
                     )
                 action = getattr(receiver, op)
-            output = action(*args, **kwargs)
+            names = parameter_names(action, op) if document.get("units") == "m" else []
+            args = [
+                walk(v, lambda x: resolve(x, names[j] if j < len(names) else ""))
+                for j, v in enumerate(step.get("args", []))
+            ]
+            kwargs = {
+                k: walk(v, lambda x: resolve(x, k))
+                for k, v in step.get("kwargs", {}).items()
+            }
+            output = apply_object(action(*args, **kwargs), prepared)
             objects[step["id"]] = output
         except (ReplayError, NeedValues):
             raise
@@ -261,9 +281,7 @@ def _execute(document):
     try:
         shape, volume = geometry(output)
     except Exception as exc:
-        raise ReplayError(
-            "invalid_geometry", len(objects) - 1, step["op"], str(exc)
-        ) from exc
+        raise ReplayError("invalid_geometry", i, step["op"], str(exc)) from exc
     return Execution(document, objects, output, shape, volume)
 
 
@@ -272,7 +290,8 @@ def replay(source):
     if journal:
         (Path(journal) / "active.json").write_text(json.dumps(source), encoding="utf8")
     doc = canonical(source)
-    result = _execute(doc)
+    positions = [i for i, evt in enumerate(source["history"]) if evt["op"] != "edit"]
+    result = _execute(doc, positions)
     if len(source["history"]) != len(doc["history"]):
         prefix = []
         for item in source["history"]:
@@ -280,7 +299,10 @@ def replay(source):
             if item["op"] == "edit":
                 previous = {**source, "history": prefix.copy()}
                 previous.pop("result", None)
-                _execute(canonical(previous))
+                _execute(
+                    canonical(previous),
+                    [i for i, e in enumerate(prefix) if e["op"] != "edit"],
+                )
     return result
 
 

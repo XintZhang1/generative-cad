@@ -49,6 +49,19 @@ def desired_motion(text, explicit="from_context"):
         if not governing or governing[-1].lastgroup == "affirmative":
             intents.add(match.lastgroup)
         elif match.lastgroup == "slide":
+            if match.group().isascii():
+                tail = re.split(
+                    r"[.,;!?\n]|\bbut\b", text[match.end() :], maxsplit=1, flags=re.I
+                )[0]
+                if not re.fullmatch(
+                    r"\s*(?:(?:or|and)\s+(?:move|translate|rotate|slide|adjust)\s*)*(?:at all\s*)?"
+                    r"(?:(?:along|on)\s+(?:the\s+)?(?:down[ -]?tube|mounting axis|rail|track|datum|slot|baseline)\s*)?"
+                    r"(?:(?:during|before|while)\s+(?:(?:the|trial|initial|final)\s+)*"
+                    r"(?:fitting|installation|assembly|tightening|locking))?\s*",
+                    tail,
+                    re.I,
+                ):
+                    continue
             between = re.sub(
                 r"\b(?:ever|even(?:\s+slightly)?)\b",
                 "",

@@ -96,6 +96,16 @@ class AssemblyTests(unittest.TestCase):
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        for suffix in (
+            "freely",
+            "continuously during fitting",
+            "beyond the stop",
+            "without releasing the pin",
+        ):
+            self.assertEqual(
+                desired_motion(f"The bracket must not even slide {suffix}")[0],
+                "unspecified",
+            )
         for qualifier in (
             "continuously",
             "freely",
@@ -111,6 +121,7 @@ class AssemblyTests(unittest.TestCase):
             "must not ever slide or translate",
             "must not even slightly slide",
             "must not even slide",
+            "must not even slide along the down tube during trial fitting",
         ):
             self.assertEqual(desired_motion("The bracket " + phrase)[0], "fixed")
         self.assertEqual(

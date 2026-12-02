@@ -1,0 +1,10 @@
+{
+  "id": "CAD-8cdc7d550561",
+  "check": "rejected_statement",
+  "files": [
+    "cad_trajectory.py"
+  ],
+  "digest": "8cdc7d5505613735d786adececb1edded3357d33428adff3a704bd00bed63d48",
+  "rejected_commit": "8149bcf237b09e8a6acbf33dd95f8d58c5f6d8bf",
+  "reason": "cad_trajectory.py:109 When a station edit replays an accepted prefix, later feedback or revision of an earlier step pairs the original offered intents with a decision.parent reconstructed from the edited geometry. A training consumer following the documented decision.parent convention can therefore attribute the original decision to geometry the user had not seen when making it. Preserve the original parent snapshot with the confirmed decision and record the replayed parent separately when feedback targets the edited version."
+}

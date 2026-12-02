@@ -6,6 +6,7 @@ Send one object per line, e.g. {"op":"precompute"}, {"op":"wait"},
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from hashlib import file_digest
 import json
 from math import isfinite
@@ -16,7 +17,7 @@ import sys
 import torch
 
 from cad_cpu_loop import branches, compact_runtime, walk
-from cad_kernel_loop import CompileFailure, NativePassage, PassageSession
+from cad_kernel_loop import CompileFailure, NativePassage, Node, PassageSession
 from workflow_design_fixture import load_fixture
 
 
@@ -28,6 +29,14 @@ def action_key(tokens):
     if tokens[:2] == ("OP.derive_bore", "REL.sum"):
         return (*tokens[:2], *sorted(tokens[2:]))
     return tokens
+
+
+@dataclass(frozen=True)
+class EligibleStep:
+    child: Node
+    role: str
+    source: str
+    terminal: bool
 
 
 class LocalNextStep:
@@ -45,6 +54,7 @@ class LocalNextStep:
         self.jobs = {}
         self.edges = {}
         self.verified_edges = {}
+        self.priority_roles = {}
         self.declined = {}
         self.replacements = {}
         self.failures = {}
@@ -104,7 +114,7 @@ class LocalNextStep:
             if complete:
                 if declined:
                     # Keep the service visible to the intent scorer without superseding a live alternative.
-                    # _for_role checks the declined set before issuing a ticket.
+                    # _resolve_role checks the declined set before proposing a step.
                     self.verified_edges.setdefault(edge, child)
                 else:
                     self.verified_edges[edge] = child
@@ -136,7 +146,8 @@ class LocalNextStep:
             required_edit=result.get("required_edit"),
         )
 
-    def _offer(self, child, role, source, *, terminal=False):
+    def _offer(self, candidate):
+        child, role = candidate.child, candidate.role
         token = next((t for t, (n, _) in self.tickets.items() if n is child), None)
         if token is None:
             token = token_urlsafe(24)
@@ -149,8 +160,10 @@ class LocalNextStep:
             selected_service=self._service(child),
             revision=child.view.revision,
             parent_depth=len(child.steps) - 1,
-            source=source,
-            verification="complete_native_suffix" if terminal else "native_next_step",
+            source=candidate.source,
+            verification="complete_native_suffix"
+            if candidate.terminal
+            else "native_next_step",
         )
 
     def _service(self, node):
@@ -197,29 +210,60 @@ class LocalNextStep:
             self._precompute()
             if key not in self.computed:
                 return dict(status="pending")
-        options = {}
+        original = {}
         for role in sorted(self.session.kernel.scene.route_symbols):
             child = self.verified_edges.get((*key, role))
             if child is not None:
-                options.setdefault(child.steps, (role, child))
-        if not options:
+                original[role] = child
+        if not original:
             return dict(status="unavailable", code="NO_VERIFIED_STEP")
-        pairs = list(options.values())
         context = self.session.kernel.context(current)
         context.insert(context.index("KERNEL"), "PRIORITY." + priority)
-        scores = self.worker.submit(
-            self.adapter.scores,
-            self.engine,
-            context,
-            [list(c.steps[-1]) for _, c in pairs],
-        ).result()
-        role, _ = pairs[max(range(len(scores)), key=scores.__getitem__)]
-        proposal = self._for_role(current, role, terminal=True)
-        return {
-            **proposal,
-            "priority": priority,
-            "scored_alternatives": len(pairs),
+        intent = (*key, priority)
+        role = self.priority_roles.get(intent)
+        if role is None and any(self.declined.get((*key, r)) for r in original):
+            # A direct role query can reject a step before this work order was first requested.
+            # Recover the original service decision independently of final action scoring.
+            role = (
+                next(iter(original))
+                if len(original) == 1
+                else self._best_role(context, original)
+            )
+            self.priority_roles[intent] = role
+        outcomes = {r: self._resolve_role(current, r, terminal=True) for r in original}
+        eligible = {
+            r: c
+            for r, c in outcomes.items()
+            if isinstance(c, EligibleStep) and (role is None or role == r)
         }
+        if not eligible:
+            failure = outcomes.get(
+                role, {"status": "unavailable", "code": "NO_VERIFIED_STEP"}
+            )
+            return {
+                **failure,
+                "priority": priority,
+                "intent_role": role,
+                "scored_alternatives": 0,
+            }
+        chosen = self._best_role(context, {r: c.child for r, c in eligible.items()})
+        self.priority_roles[intent] = chosen
+        return {
+            **self._offer(eligible[chosen]),
+            "priority": priority,
+            "intent_role": chosen,
+            "scored_alternatives": len(eligible),
+        }
+
+    def _best_role(self, context, nodes):
+        roles = list(nodes)
+        actions = [list(nodes[r].steps[-1]) for r in roles]
+        scores = self.worker.submit(
+            self.adapter.scores, self.engine, context, actions
+        ).result()
+        if len(scores) != len(roles) or not all(isfinite(v) for v in scores):
+            raise ValueError("Expected one finite score per candidate")
+        return roles[max(range(len(scores)), key=scores.__getitem__)]
 
     def _next(self, req):
         self._collect()
@@ -238,27 +282,26 @@ class LocalNextStep:
             return dict(
                 status="error", code="KNOWN_ROLE_REQUIRED", roles=sorted(bindings)
             )
-        return self._for_role(current, role)
+        result = self._resolve_role(current, role)
+        return self._offer(result) if isinstance(result, EligibleStep) else result
 
-    def _for_role(self, current, role, terminal=False):
+    def _resolve_role(self, current, role, terminal=False):
         key = position(current)
         edge = (*key, role)
         excluded = self.declined.get(edge, set())
         child = (self.verified_edges if terminal else self.edges).get(edge)
         if child is not None and action_key(child.steps[-1]) not in excluded:
-            return self._offer(
+            return EligibleStep(
                 child,
                 role,
                 "precomputed_adapter" if terminal else "precomputed",
-                terminal=terminal,
+                terminal,
             )
         trial_key = (edge, terminal)
         if trial_key in self.replacements:
             child = self.replacements[trial_key]
             if child is not None:
-                return self._offer(
-                    child, role, "verified_alternative", terminal=terminal
-                )
+                return EligibleStep(child, role, "verified_alternative", terminal)
             return dict(
                 status="unavailable", code="NO_ALTERNATIVE_IN_BUDGET", role=role
             )
@@ -321,11 +364,11 @@ class LocalNextStep:
                 self.edges[edge] = child
             if alternate:
                 self.replacements[trial_key] = child
-            return self._offer(
+            return EligibleStep(
                 child,
                 role,
                 "verified_alternative" if alternate else "generated",
-                terminal=terminal,
+                terminal,
             )
         self.replacements[trial_key] = None
         return dict(status="unavailable", code="NO_ALTERNATIVE_IN_BUDGET", role=role)
@@ -373,6 +416,7 @@ class LocalNextStep:
         self.computed.clear()
         self.edges.clear()
         self.verified_edges.clear()
+        self.priority_roles.clear()
         self.declined.clear()
         self.replacements.clear()
         self.failures.clear()

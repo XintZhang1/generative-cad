@@ -72,8 +72,11 @@ class ProtocolTests(TestCase):
             calls.append(chosen)
             return [base, chosen], {"events": []}
 
+        scored = []
+
         class Adapter:
             def scores(self, engine, context, actions):
+                scored.append([list(a) for a in actions])
                 return [int(a[1] == "B") for a in actions]
 
         client = LocalNextStep(None, session, Adapter(), propose=propose)
@@ -124,6 +127,8 @@ class ProtocolTests(TestCase):
         self.assertEqual(second["verification"], "complete_native_suffix")
         self.assertEqual(second["tokens"], list(bore.steps[-1]))
         self.assertEqual(second["selected_service"], "ballast")
+        self.assertEqual(scored[-1], [second["tokens"]])
+        self.assertNotIn(first["tokens"], scored[-1])
         self.assertEqual(
             call("feedback", rating="reject", ticket=second["ticket"])["status"],
             "feedback",
@@ -133,9 +138,17 @@ class ProtocolTests(TestCase):
         count = len(calls)
         self.assertEqual(call("next", role="ballast"), blocked)
         self.assertEqual(len(calls), count)
-        self.assertEqual(
-            call("next", priority="trim_transfer")["code"], "NO_ALTERNATIVE_IN_BUDGET"
-        )
+        # A newly available complete water branch cannot silently change the original order.
+        ready = Future()
+        water_suffix, water_result = terminal(water, "water")
+        ready.set_result({"water": ([base, *water_suffix], water_result)})
+        client.jobs[position(base)] = ready
+        score_calls = len(scored)
+        unavailable = call("next", priority="trim_transfer")
+        self.assertEqual(unavailable["code"], "NO_ALTERNATIVE_IN_BUDGET")
+        self.assertEqual(unavailable["intent_role"], "ballast")
+        self.assertEqual(unavailable["scored_alternatives"], 0)
+        self.assertEqual(len(scored), score_calls)
         self.assertEqual(call("next", role="water")["tokens"], list(water.steps[-1]))
 
 

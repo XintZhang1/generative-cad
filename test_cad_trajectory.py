@@ -78,11 +78,25 @@ class JournalTests(unittest.TestCase):
                 target = journal.decision_before(client, feedback)
                 self.assertEqual(len(target["parent"]["steps"]), 3)
                 self.assertNotIn("OP.FINISH", target["parent"]["kernel_context"])
+                self.assertEqual(
+                    target["parent"]["bindings_m"]["station"], scene.station
+                )
+                self.assertEqual(
+                    target["replayed_parent"]["bindings_m"]["station"],
+                    scene.station + 0.01,
+                )
                 journal.record(client, feedback, {"status": "feedback"}, target)
                 revision = journal.decision_before(
                     client, {"op": "revise", "step_index": 0}
                 )
                 self.assertEqual(revision["parent"]["steps"], ())
+                self.assertEqual(
+                    revision["parent"]["revision"], session.current.view.revision
+                )
+                self.assertNotEqual(
+                    revision["original_decision"]["parent"]["revision"],
+                    session.current.view.revision,
+                )
                 self.assertEqual(len(revision["parent"]["observation"]["material"]), 2)
                 self.assertTrue(
                     all(revision["parent"]["observation"]["material"].values())

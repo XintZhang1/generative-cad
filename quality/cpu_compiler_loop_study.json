@@ -804,7 +804,8 @@
     "out/cpu-two-step-return-reviewed/generated.jsonl": "dfedeb613786231e0212022ee1a3fc6b994d4db50673dbbbbbeb53c29731fe57",
     "out/cpu-two-step-return-reviewed/both_steps_train.jsonl": "0d6d6f1ac1873a5a2dedf3bc0a350e1da66afdb98ad201ee282852d13931376f",
     "out/cpu-two-step-return-reviewed/first_only_train.jsonl": "de08c10b5fc6cf942d936e8b135908c7eabdeaa6e428d348166a7f331d7cd036",
-    "out/cpu-loop/learn-interactions/release-parity.json": "ad6c577928d0ff0d74c51eb1eeceed46660487ad675fedb46dae217b325b7153"
+    "out/cpu-loop/learn-interactions/release-parity.json": "ad6c577928d0ff0d74c51eb1eeceed46660487ad675fedb46dae217b325b7153",
+    "out/cpu-loop/causal-session.json": "5251c2cf17c9b18ef85be1f6c39f7325e373498730882ba5eccb73f64787dec3"
   },
   "reviewed_native_session": {
     "fixture": "napa",
@@ -813,7 +814,7 @@
     "native_terminal_events": 2,
     "separate_interventions": 1,
     "human_ratings": 0,
-    "sha256": "064ff7a7f277ae451274b8bdf844fe9d3c2892ab01d89854aed7023fcf33e660",
+    "sha256": "df89236e9c2f3a3fdb4c796c7dac77a3d9ac6f8cda3f0f1d5f22fec411847f4e",
     "fixture_inputs_sha256": {
       "NAPA-OHCM_MID-SHIP-V286.zip": "7f64eff2ef7bf5a20ec27d3d49437daa1daf5b2930508e325599bdca161b5416",
       "NAPA-OHCM.source.json": "53c2f5a49c894690dbe90b5ffe609e7db1e78412fd8dc38256db754151dcc772"

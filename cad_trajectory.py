@@ -83,7 +83,9 @@ class SessionJournal:
     def start(self, client):
         if self.last is not None:
             raise ValueError("Session already recorded")
-        self.metadata["fixture_inputs_sha256"] = dict(getattr(client.session.kernel.scene, "input_hashes", {}))
+        self.metadata["fixture_inputs_sha256"] = dict(
+            getattr(client.session.kernel.scene, "input_hashes", {})
+        )
         self.last = snapshot(client)
         self._write(dict(kind="start", **self.metadata, state=self.last))
 
@@ -97,21 +99,30 @@ class SessionJournal:
             node = session.current
             ticket = request.get("ticket")
             intent = self.offers.get(ticket, []) if isinstance(ticket, str) else []
-            previous = None
             if op == "revise" or (op == "feedback" and "ticket" not in request):
                 index = (
                     request.get("step_index") if op == "revise" else len(node.steps) - 1
                 )
                 if type(index) is not int or not 0 <= index < len(node.steps):
                     return None
-                intent = self.confirmed.get(
-                    (node.view.revision, node.steps[: index + 1]), []
+                original = self.confirmed.get(
+                    (node.view.revision, node.steps[: index + 1])
                 )
-                previous = node.steps[index]
-                node = session.nodes[node.steps[:index]]
+                replayed = snapshot(client, session.nodes[node.steps[:index]])
+                return dict(
+                    parent=original["parent"]
+                    if original and op == "feedback"
+                    else replayed,
+                    replayed_parent=replayed,
+                    previous_action=node.steps[index],
+                    original_decision=original,
+                    offered_intents=original["offered_intents"]
+                    if original and op == "feedback"
+                    else [],
+                )
             return dict(
                 parent=snapshot(client, node),
-                previous_action=previous,
+                previous_action=None,
                 offered_intents=intent,
             )
 
@@ -149,19 +160,22 @@ class SessionJournal:
                 offered.append(intent)
         if result.get("status") == "committed":
             node = client.session.current
-            if op in ("choose", "apply") and "ticket" in request and decision is not None:
-                self.confirmed[(node.view.revision, node.steps)] = decision[
-                    "offered_intents"
-                ]
             if op in ("edit", "revise"):
                 keep = len(node.steps) if op == "edit" else len(node.steps) - 1
                 self.confirmed = {
-                    (node.view.revision, prefix): intents
-                    for (revision, prefix), intents in self.confirmed.items()
+                    (node.view.revision, prefix): original
+                    for (revision, prefix), original in self.confirmed.items()
                     if revision == self.last["revision"]
                     and len(prefix) <= keep
                     and node.steps[: len(prefix)] == prefix
                 }
+            if op in ("choose", "apply", "revise") and decision is not None:
+                self.confirmed[(node.view.revision, node.steps)] = dict(
+                    parent=decision["parent"],
+                    offered_intents=decision["offered_intents"],
+                    action=node.steps[-1],
+                    interaction=self.index,
+                )
             self.offers.clear()
         if result.get("status") == "committed" and current["finished"]:
             # This physical witness can be evaluated later with the work order at the decision point.

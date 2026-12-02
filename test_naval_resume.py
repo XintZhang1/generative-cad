@@ -1,0 +1,172 @@
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+
+from deepseek_api import FAMILY, MODEL
+from history import DesignError
+from naval_program import generate_program, STAGES
+
+
+class NavalResumeTests(unittest.TestCase):
+    def setUp(self):
+        scratch = TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.out = Path(scratch.name)
+        self.calls = []
+
+    def transport(self, method, endpoint, **kwargs):
+        if endpoint == "/models":
+            return {"data": [{"id": MODEL, "name": FAMILY}]}
+        self.assertEqual((method, endpoint), ("POST", "/chat/completions"))
+        prompt = json.loads(kwargs["json"]["messages"][1]["content"])
+        stage = prompt["requested_stage"]
+        self.calls.append(stage)
+        name = "section_" + stage.lower()
+        if "diagnostic" in prompt or "revised" in prompt.get(
+            "drawing_acceptance_at_this_stage", ""
+        ):
+            name += "_revised"
+        fragment = {
+            "relations": {},
+            "stage": {
+                "id": stage,
+                "ops": [
+                    {
+                        "id": name,
+                        "op": "INTERSECT_STATION",
+                        "args": {"shell": "@hull", "x": "$station"},
+                    }
+                ],
+            },
+        }
+        return {
+            "id": f"provider-response-{len(self.calls)}",
+            "model": MODEL,
+            "choices": [
+                {"finish_reason": "stop", "message": {"content": json.dumps(fragment)}}
+            ],
+        }
+
+    def generate(self, **kwargs):
+        return generate_program(
+            "Cut the hull at the specified station.",
+            {"station": 12.0},
+            {"sha256": "cad-source", "surface_types": {"BSPLINE": 2}},
+            self.out,
+            transport=self.transport,
+            **kwargs,
+        )
+
+    def test_same_drawing_reuses_repair_and_rechecks_every_prefix(self):
+        def check(program):
+            if program["stages"][-1]["ops"][0]["id"] == "section_ga":
+                raise DesignError("Revise this station selection.")
+
+        first = self.generate(check_stage=check, attempts=2)
+        self.assertEqual(self.calls, ["GA", "GA", "DETAIL", "PRODUCTION", "OUTFIT"])
+        self.calls.clear()
+        checked = []
+        resumed = self.generate(
+            resume=first["directory"],
+            check_stage=lambda prefix: checked.append(prefix["stages"][-1]["id"]),
+        )
+        self.assertEqual(resumed["program"], first["program"])
+        self.assertEqual(checked, list(STAGES))
+        self.assertEqual(self.calls, [])
+        attempt = resumed["attempts"][0]
+        self.assertEqual(Path(attempt["original_provider_attempt"]).name, "GA-2")
+        content = json.loads(
+            (
+                Path(resumed["directory"]) / attempt["directory"] / "request.json"
+            ).read_bytes()
+        )
+        self.assertIn(
+            "previous_stage_response", json.loads(content["messages"][1]["content"])
+        )
+
+    def test_rejected_response_can_pass_a_corrected_geometry_check(self):
+        rejected = self.generate(attempts=1, check_stage=lambda _: False)
+        self.assertEqual(rejected["status"], "failed")
+        self.calls.clear()
+        resumed = self.generate(
+            resume=rejected["directory"], check_stage=lambda _: True
+        )
+        self.assertEqual(resumed["status"], "validated")
+        self.assertEqual(self.calls, ["DETAIL", "PRODUCTION", "OUTFIT"])
+
+    def test_changed_stage_and_its_changed_prefix_get_fresh_requests(self):
+        first = self.generate(stage_hints={"PRODUCTION": "Initial plate selection."})
+        self.calls.clear()
+        resumed = self.generate(
+            resume=first["directory"],
+            stage_hints={"PRODUCTION": "Use the revised plate selection."},
+        )
+        self.assertEqual(resumed["status"], "validated")
+        self.assertEqual(self.calls, ["PRODUCTION", "OUTFIT"])
+        self.assertTrue(
+            resumed["program"]["stages"][2]["ops"][0]["id"].endswith("_revised")
+        )
+
+    def test_rejects_foreign_original_requests_even_with_consistent_local_hashes(self):
+        run = Path(
+            self.generate(stage_hints={"GA": "Governing sections."})["directory"]
+        )
+        report = json.loads((run / "result.json").read_bytes())
+        attempt = report["attempts"][0]
+        folder = run / attempt["directory"]
+        original = json.loads((folder / "request.json").read_bytes())
+        receipt = json.loads((folder / "receipt.json").read_bytes())
+        for field, replacement in (
+            ("drawing", "Another drawing."),
+            ("source", {"kind": "other"}),
+            ("requested_stage", "DETAIL"),
+            ("drawing_acceptance_at_this_stage", "Different release."),
+            ("operations", {}),
+            ("system", "A different system instruction."),
+            ("reasoning_effort", "max"),
+        ):
+            with self.subTest(field=field):
+                request = deepcopy(original)
+                if field == "system":
+                    request["messages"][0]["content"] = replacement
+                elif field == "reasoning_effort":
+                    request[field] = replacement
+                else:
+                    prompt = json.loads(request["messages"][1]["content"])
+                    prompt[field] = replacement
+                    request["messages"][1]["content"] = json.dumps(prompt)
+                raw = json.dumps(request).encode()
+                (folder / "request.json").write_bytes(raw)
+                receipt["request_sha256"] = attempt["sha256"]["request.json"] = sha256(
+                    raw
+                ).hexdigest()
+                raw_receipt = json.dumps(receipt).encode()
+                (folder / "receipt.json").write_bytes(raw_receipt)
+                attempt["sha256"]["receipt.json"] = sha256(raw_receipt).hexdigest()
+                (run / "result.json").write_text(json.dumps(report), encoding="utf8")
+                with self.assertRaisesRegex(
+                    DesignError, "original request|original instructions"
+                ):
+                    self.generate(resume=run, stage_hints={"GA": "Governing sections."})
+        self.assertEqual(self.calls, list(STAGES))
+
+    def test_rejects_changed_or_transplanted_receipt(self):
+        run = Path(self.generate()["directory"])
+        report = json.loads((run / "result.json").read_bytes())
+        first, second = report["attempts"][:2]
+        raw = (run / second["directory"] / "receipt.json").read_bytes()
+        (run / first["directory"] / "receipt.json").write_bytes(raw)
+        with self.assertRaisesRegex(DesignError, "changed"):
+            self.generate(resume=run)
+        first["sha256"]["receipt.json"] = sha256(raw).hexdigest()
+        (run / "result.json").write_text(json.dumps(report), encoding="utf8")
+        with self.assertRaisesRegex(DesignError, "different request or response"):
+            self.generate(resume=run)
+        self.assertEqual(self.calls, list(STAGES))
+
+
+if __name__ == "__main__":
+    unittest.main()

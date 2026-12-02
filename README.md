@@ -229,9 +229,20 @@ python bench.py
 ```powershell
 python naval_project.py data/ship-kcs/KCS_hull_SVA.igs --out out/ship-engineering/design-runs
 python naval_build.py data/ship-kcs/KCS-Hull.zip <model-run-directory> --out out/ship-engineering/KCS-forward-shoulder
+python naval_exchange_audit.py out/ship-engineering/KCS-forward-shoulder
+python naval_stock.py out/ship-engineering/KCS-forward-shoulder
+python ship_delivery.py out/ship-engineering/KCS-forward-shoulder
 python ocx_inventory.py data/ship-kcs/NAPA-OHCM_MID-SHIP-V286.zip --out out/ship-engineering/NAPA-panel-relations.json
 ```
 
 四阶段模型接收曲面拓扑与可用尺寸符号。交叉剖线由 OCCT 实算，标准管件按目录尺寸、装配约束和模型选择的中心线路由细化。框壳接触、管内通径、横框穿孔净距、支座落脚及两系统净距由独立的装配验收器读取实际几何。原始 API 响应与每次阶段验证保存在生成运行目录。可离线重放已经验证的运行。KCS 没有公开的原船设计工序。NAPA 的结构交换样本提供另一艘船的板件、骨材和开孔从属关系。`ocx_inventory.py` 将其提取为带尺寸符号的最终状态图。[NAPA 中舯结构样本](https://3docx.org/en/napa-designer) · [管件及阀门来源](https://github.com/oddtopus/flamingo/tree/0f20871bdb7f0e32448d7a641c5e064322a92c5b)
 
 其他领域各自从公开 CAD 提取基准。机翼案例保留 NASA 的英寸单位记录，内核转换后在真实翼面求截线并建立翼肋和孔。车身案例从 DrivAerML 的 STEP 候选车身面提取不同站位的原生截线。机器人案例识别原始夹爪的同轴阶梯孔，生成检具并测量销与孔壁的实际间隙。[NASA CRM-HL](https://commonresearchmodel.larc.nasa.gov/high-lift-crm/high-lift-crm-geometry/reference-geometry/) · [DrivAerML](https://huggingface.co/datasets/neashton/drivaerml) · [Movens 机器人 CAD](https://github.com/rookidroid/movens/tree/af7835ca81f0c80e43b7e673adb585e2511bdd5b/cad)
+
+仓库内附四组实跑符号程序。船舶示例可将上面的 `<model-run-directory>` 替换为 `examples/kcs_shoulder_run`。其余三个案例的离线复算命令如下。[实测记录](quality/surface_case_audit.json)
+
+```powershell
+python crm_surface_case.py --source data/nasa-crm/wing01.stp --proposal examples/crm_wing_ribs.json --out out/nasa-crm-ribs
+python car_surface_case.py data/civil-references/DrivAerML-run1.step --replay examples/drivaer_panel.json --out out/drivaer-body-panel
+python gripper_surface_case.py data/civil-references/Movens-Gripper-Left-B.step --replay examples/movens_gauge.json --out out/movens-gripper-gauge/verified
+```

@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import cadquery as cq
 import numpy as np
@@ -7,6 +9,27 @@ from naval_piping import REFERENCE, VALVE, audit_piping, build_piping, layout
 
 
 class PipeGalleryTests(unittest.TestCase):
+    def test_valve_trim_faces_survive_step_at_full_ship_coordinates(self):
+        from naval_build import colored_step, export_piece
+        from naval_exchange_audit import read_shape
+
+        original = cq.importers.importStep(str(REFERENCE / VALVE)).val()
+        loc = cq.Plane((182117.005, 4500, 5000), (0, 1, 0), (1, 0, 0)).location
+        shape = original.moved(loc)
+        row = {"id": "test_valve", "kind": "valve", "group": "piping", "shape": shape}
+        with TemporaryDirectory() as tmp:
+            for filename, export, source in (
+                ("valve.step", export_piece, row),
+                ("assembly.step", colored_step, [row]),
+            ):
+                with self.subTest(filename=filename):
+                    path = Path(tmp) / filename
+                    export(path, source)
+                    loaded = read_shape(path)
+                    self.assertTrue(loaded.isValid())
+                    self.assertEqual(len(loaded.Faces()), len(original.Faces()))
+                    self.assertLess((loaded.Center() - shape.Center()).Length, 0.01)
+
     def test_alternative_doglegs_keep_each_primary_pipe_through_division(self):
         for dn, y, level in (("DN100", 3.2, 5.0), ("DN80", -3.2, 4.65)):
             for turn in (173.1, 178.0):

@@ -1,0 +1,7 @@
+{
+  "id": "CAD-SHIP-STEP-LOCATION",
+  "check": "rejected_statement",
+  "files": ["naval_build.py"],
+  "digest": "3d6b859686770a2f796217f3d06abef0b65c1f81959b9271db8a907c8a23a74e",
+  "reason": "Export a placed valve with its original local STEP geometry and assembly location. Baking the KCS valve placement into its surfaces produced four unorientable faces at the 182 metre station. Validate both located products after STEP import."
+}

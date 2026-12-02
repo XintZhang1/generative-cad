@@ -395,9 +395,22 @@ def html_page(root, rows, build, source, program, audit):
         tag = row["id"]
         candidates = [
             (f"parts/{tag}/part.step", "STEP"),
-            (f"drawings/{tag}.dxf", "板件 DXF"),
+            (f"drawings/{tag}.dxf", "成品中面 DXF"),
             (f"templates/{tag}.dxf", "剖面样板"),
         ]
+        if row["kind"] == "frame":
+            frame_dir = f"production/frames/{tag}"
+            candidates.extend(
+                (f"{frame_dir}/{filename}", label)
+                for filename, label in (
+                    ("web-cut.dxf", "腹板净料"),
+                    ("web-original.dxf", "原始腹板轮廓"),
+                    ("return-section.dxf", "回边截面"),
+                    ("return-plan.dxf", "回边定位图"),
+                    ("return-formed.step", "回边成形件"),
+                    ("weld-locations.step", "焊缝位置"),
+                )
+            )
         desc = " / ".join(
             filter(
                 None,
@@ -462,6 +475,9 @@ def html_page(root, rows, build, source, program, audit):
             ("spools.csv", "管段及切长"),
             ("ports.csv", "端口坐标与朝向"),
             ("penetrations.csv", "穿孔坐标与间隙"),
+            ("production/frames/frame-pieces.csv", "横框腹板与回边明细"),
+            ("production/frames/weld-location-register.csv", "焊缝位置登记表"),
+            ("production/frames/fabrication-audit.json", "横框分件几何复核"),
             ("pipe-networks.json", "管线、接头与支撑记录"),
         ]
     )
@@ -482,6 +498,11 @@ def html_page(root, rows, build, source, program, audit):
             ("sources/" + Path(source["source"]).name, "下载的源船壳档案"),
             ("sources/flamingo/" + VALVE, "原始 DN80 蝶阀 STEP"),
             ("sources/flamingo/SOURCES.json", "管件目录版本与 SHA-256"),
+            (
+                "sources/NAPA-panel-relations.json",
+                "另船 NAPA 中舯的面板、骨材与开孔关系",
+            ),
+            ("sources/NAPA-OHCM.source.json", "NAPA 中舯交换样本来源与原件摘要"),
             ("sources/flamingo/NOTICE.md", "管件来源说明"),
             ("sources/flamingo/LICENSE", "LGPL 许可证"),
             ("sources/flamingo/COPYING.GPL-3.0.txt", "随附 GPL 条款"),
@@ -612,6 +633,13 @@ def delivery(root, *, index_only=False):
         shutil.copyfile(reference, dest)
     if REFERENCE.is_dir():
         shutil.copytree(REFERENCE, root / "sources/flamingo", dirs_exist_ok=True)
+    for reference in (
+        root.parent / "NAPA-panel-relations.json",
+        REFERENCE.parent / "NAPA-OHCM.source.json",
+    ):
+        if reference.is_file():
+            (root / "sources").mkdir(exist_ok=True)
+            shutil.copyfile(reference, root / "sources" / reference.name)
     html_page(root, parts, build, source, program, audit)
     return root / "index.html"
 

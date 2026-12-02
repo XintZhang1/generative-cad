@@ -93,8 +93,8 @@ def part(tag, kind, shape, group, op, **fields):
     return dict(id=tag, kind=kind, shape=shape, group=group, operation=op, **fields)
 
 
-def compile_block(hull, program, b):
-    rows = resolve_ops(program, b)
+def compile_block(hull, program, b, *, quantities=None):
+    rows = resolve_ops(program, b, quantities=quantities)
     args = {name: a for _, name, _, a in rows}
     limits = (b["block_aft"], b["block_fore"])
     plans, lines, pieces, openings = {}, {}, {}, []
@@ -354,7 +354,7 @@ def build(source, run, out, views=True):
     ):
         raise ValueError("The reference geometry differs from the model run.")
     rows, members, plans, piping, openings = compile_block(
-        hull, program, inputs["bindings"]
+        hull, program, inputs["bindings"], quantities=inputs["quantities"]
     )
     print(
         f"Compiled {len(rows)} native pieces in {perf_counter() - begin:.1f}s.",

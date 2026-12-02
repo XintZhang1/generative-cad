@@ -191,7 +191,7 @@ def bore_profile(face, openings):
     return face
 
 
-def frame_from_section(
+def frame_parts_from_section(
     section,
     width_m,
     thickness_m,
@@ -247,8 +247,43 @@ def frame_from_section(
     expanded = offset_face(inside, ft, inward=False)
     lip = single_face(expanded.cut(inside), "Inner return")
     lo, hi = axial_range(x, fx, block_x)
+    return {
+        "original_web": plate,
+        "web_profile": web,
+        "return_profile": lip,
+        "inside": inside,
+        "expanded": expanded,
+        "return_solid": prism(lip, (hi - lo, 0, 0), (lo - x, 0, 0)),
+        "station_mm": x,
+        "gauge_mm": t,
+        "return_width_mm": hi - lo,
+        "return_thickness_mm": ft,
+    }
+
+
+def frame_from_section(
+    section,
+    width_m,
+    thickness_m,
+    *,
+    penetrations=(),
+    lightening=(),
+    flange_width_m=None,
+    flange_thickness_m=None,
+    block_x=None,
+):
+    parts = frame_parts_from_section(
+        section,
+        width_m,
+        thickness_m,
+        penetrations=penetrations,
+        lightening=lightening,
+        flange_width_m=flange_width_m,
+        flange_thickness_m=flange_thickness_m,
+        block_x=block_x,
+    )
     return valid_solid(
-        plate.fuse(prism(lip, (hi - lo, 0, 0), (lo - x, 0, 0))).clean(), "Frame"
+        parts["original_web"].fuse(parts["return_solid"]).clean(), "Frame"
     )
 
 

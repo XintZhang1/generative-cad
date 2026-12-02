@@ -1,0 +1,131 @@
+{
+  "case_scope": "Measured concept models on the named civil CAD inputs. Synthetic internals, as-built history unavailable.",
+  "vessel": {
+    "native_source": "6f5556b2b5e58e14e721eaf438fc2f7874e051c1a858d77d7aa837af17db917d",
+    "native_piece_count": 60,
+    "structural_plates_and_members": 13,
+    "systems": [
+      "ballast",
+      "service_water"
+    ],
+    "openings": 14,
+    "checked": 64,
+    "geometry_accepted": true,
+    "generation_model": "DeepSeek-V4.1-Flash",
+    "program_sha256": "3fddd256718780c20960bb9240247d6228bc331bc0dff03bc55a4324985c1ebc",
+    "elapsed_s": 107.06948720000219,
+    "program_stage_counts": {
+      "GA": 11,
+      "DETAIL": 13,
+      "PRODUCTION": 4,
+      "OUTFIT": 2
+    },
+    "exchange_checks": 96,
+    "exchange_passed": true,
+    "frame_fit_samples": 72,
+    "stock": {
+      "stock_width_m": 2.5,
+      "stock_length_m": 12.0,
+      "minimum_bore_edge_to_seam_m": 0.05,
+      "definition": "Installed net outlines in drawing coordinates before welding, forming or cutting allowances.",
+      "pieces": 62,
+      "parents": {
+        "det_bulkhead_divider_station": {
+          "pieces": 26,
+          "relative_volume_error": 4.319435506157828e-07,
+          "through_bores": 2
+        },
+        "det_deck_platform_top_01": {
+          "pieces": 14,
+          "relative_volume_error": 4.374001956615475e-09,
+          "through_bores": 0
+        },
+        "det_deck_upper_deck_top_01": {
+          "pieces": 22,
+          "relative_volume_error": 3.016365315494503e-09,
+          "through_bores": 0
+        }
+      }
+    }
+  },
+  "structural_reference": {
+    "panels": 35,
+    "plates": 59,
+    "stiffeners": 34,
+    "openings": 158
+  },
+  "aircraft": {
+    "source": "40577f252522a9e58b65f6678521313bc891547266a6cc75a4537cfa42e96d87",
+    "operations": 15,
+    "stations": [
+      {
+        "y_m": 5.746352235940002,
+        "full_chord_m": 10.270559386839924,
+        "volume_m3": 0.08377018369445027
+      },
+      {
+        "y_m": 14.746880590000004,
+        "full_chord_m": 6.323955221713112,
+        "volume_m3": 0.01991176569436481
+      },
+      {
+        "y_m": 23.747408944060005,
+        "full_chord_m": 4.12904065079004,
+        "volume_m3": 0.005469204454107403
+      }
+    ],
+    "bores": 9
+  },
+  "car": {
+    "source": "a5f6fae4cd87bb8d853542c394f7d654a633291feb7b673f0a75ffd6ef847cce",
+    "area_m2": 0.6741692770362873,
+    "sections": [
+      {
+        "feature": "front_quarter_section",
+        "x_m": 1.9573692600298136,
+        "section_edges": 1,
+        "length_mm": 542.3811090358915,
+        "max_vertex_gap_mm": 2.5421149729252077e-13
+      },
+      {
+        "feature": "middle_section",
+        "x_m": 2.268952567310271,
+        "section_edges": 1,
+        "length_mm": 539.0820301542503,
+        "max_vertex_gap_mm": 2.5421149729252077e-13
+      },
+      {
+        "feature": "rear_quarter_section",
+        "x_m": 2.5805358745907285,
+        "section_edges": 1,
+        "length_mm": 545.3290474544237,
+        "max_vertex_gap_mm": 3.3881317890172014e-21
+      }
+    ]
+  },
+  "robot": {
+    "source": "38461e3f595693f449689122dc81c352d95806a42aae8d2557924986934a25f9",
+    "measured": {
+      "pin_axis_1": {
+        "kind": "pin",
+        "source_axis": "axis_1",
+        "x": 10.024958,
+        "z": -12.989399,
+        "r": 1.6000000000000003,
+        "measured_gap_mm": 0.04999978351206402
+      },
+      "pin_axis_2": {
+        "kind": "pin",
+        "source_axis": "axis_2",
+        "x": 30.024958,
+        "z": -5.989399,
+        "r": 1.600000000000002,
+        "measured_gap_mm": 0.04999978351206158
+      },
+      "rounded_gauge_backplate": {
+        "kind": "carrier",
+        "measured_gap_mm": 0.12000010000000387
+      }
+    }
+  }
+}

@@ -22,8 +22,8 @@ STAGE_HINTS = {
 }
 
 
-def resolve_ops(program, bindings):
-    values = resolve_dimensions(program, bindings)
+def resolve_ops(program, bindings, *, quantities=None):
+    values = resolve_dimensions(program, bindings, quantities=quantities)
 
     def decode(arg):
         if isinstance(arg, list):
@@ -124,7 +124,7 @@ def _pipe_at_divider(plan, x):
     return items[0]
 
 
-def check_drawing(program, b, source, cache):
+def check_drawing(program, b, source, cache, *, quantities=None):
     stage = program["stages"][-1]["id"]
     expected_stations = {
         value: name for name, value in b.items() if name.startswith("station_")
@@ -142,7 +142,7 @@ def check_drawing(program, b, source, cache):
     objects, plans, used_sections = {}, {}, {}
     frames, decks, longs, dividers, spools, fittings, holes = [], [], [], [], [], [], []
     cumulative_cuts = {}
-    for _, name, op, a in resolve_ops(program, b):
+    for _, name, op, a in resolve_ops(program, b, quantities=quantities):
         if op in ("INTERSECT_STATION", "INTERSECT_WATERLINE"):
             axis, pos = ("X", a["x"]) if "x" in a else ("Z", a["z"])
             key = (axis, pos)
@@ -313,9 +313,31 @@ def check_drawing(program, b, source, cache):
     }
 
 
-def main():
+def drawing_source(path):
+    """Return the native hull identity and keep any ZIP container provenance local."""
+    path = Path(path)
+    source = Hull.from_file(path)
+    metadata = source.metadata
+    topology = inspect_reference(path, source.shape)
+    topology.update(
+        file=Path(metadata["member"]).name,
+        sha256=metadata["native_sha256"],
+        axes="metres, +X toward bow, +Y port, +Z up. Original port side mirrored for full assembly.",
+        representation="native rational B-spline shell, use exact plane sections",
+    )
+    archive = None
+    if path.suffix.lower() == ".zip":
+        archive = {
+            "file": path.name,
+            "member": metadata["member"],
+            "sha256": metadata["archive_or_file_sha256"],
+        }
+    return source, topology, archive
+
+
+def main(argv=None, *, drawing=DRAWING, transport=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("hull", type=Path)
+    p.add_argument("hull", type=Path, help="KCS IGES, STEP or the original hull ZIP.")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--mode", choices=["assist", "teacher"], default="assist")
     p.add_argument(
@@ -323,14 +345,10 @@ def main():
         type=Path,
         help="Recheck signed-off or previously rejected model responses from this run against the current drawing.",
     )
-    args = p.parse_args()
-    doc = json.loads(DRAWING.read_bytes())
-    source = Hull.from_file(args.hull)
-    topology = inspect_reference(args.hull, source.shape)
-    topology.update(
-        axes="metres, +X toward bow, +Y port, +Z up. Original port side mirrored for full assembly.",
-        representation="native rational B-spline shell, use exact plane sections",
-    )
+    args = p.parse_args(argv)
+    doc = json.loads(drawing.read_bytes())
+    source, topology, archive = drawing_source(args.hull)
+    quantities = doc.get("quantities")
     cache = {}
     result = generate_program(
         doc["brief"],
@@ -339,10 +357,13 @@ def main():
         args.out,
         mode=args.mode,
         attempts=5,
+        quantities=quantities,
+        source_archive=archive,
+        transport=transport,
         stage_hints=STAGE_HINTS,
         resume=args.resume,
         check_stage=lambda program: check_drawing(
-            program, doc["bindings"], source, cache
+            program, doc["bindings"], source, cache, quantities=quantities
         ),
     )
     print(result["status"], result["directory"], result.get("diagnostic", ""))

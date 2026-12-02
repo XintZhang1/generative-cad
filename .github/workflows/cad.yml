@@ -16,4 +16,15 @@ jobs:
           python-version: '3.12'
       - run: python quality_lint.py
       - run: pip install -r requirements.txt
-      - run: python -m unittest -v test_sequences test_topology test_kernel_state test_assembly test_symbol_relations test_scene_generation test_scene_benchmark test_scene_brief test_scene_replay_audit
+      - run: python -m unittest -v test_sequences test_topology test_kernel_state test_assembly test_symbol_relations test_scene_generation test_scene_benchmark test_scene_brief test_scene_replay_audit test_naval_piping test_naval_structure test_naval_resume
+      - name: Replay public KCS design and inspect exchanged geometry
+        timeout-minutes: 20
+        run: |
+          mkdir -p data/ship-kcs
+          curl --fail --location --retry 2 --max-time 90 https://simman2020.kr/download/KCS-Hull.zip --output data/ship-kcs/KCS-Hull.zip
+          echo "b50adace1ddf255fc0b471d3394edaacd27d3bebb298f3b1fc5dad5ae4f7f88c  data/ship-kcs/KCS-Hull.zip" | sha256sum --check
+          python -m unittest -v test_naval_project
+          python naval_build.py data/ship-kcs/KCS-Hull.zip examples/kcs_shoulder_run --no-views --out out/kcs-ci
+          python naval_exchange_audit.py out/kcs-ci
+          python naval_stock.py out/kcs-ci
+          python naval_frame_fabrication.py out/kcs-ci data/ship-kcs/KCS-Hull.zip

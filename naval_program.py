@@ -25,6 +25,7 @@ from symbolic import ARITY, value
 
 SCHEMA = "ship-ir/1"
 STAGES = ("GA", "DETAIL", "PRODUCTION", "OUTFIT")
+COMPLETION_BUDGET = {"assist": 12288, "teacher": 32768}
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
 KINDS = {"length", "area", "volume", "angle_deg", "count", "scalar"}
 # Each operation consumes typed earlier geometry and produces one addressable feature.
@@ -379,6 +380,10 @@ def _topology_view(topology, bindings):
 
 
 class _RecordedDeepSeek(DeepSeek):
+    def __init__(self, *, completion_budget, transport=None):
+        super().__init__(completion_budget=completion_budget)
+        self.transport = transport if transport is not None else super().request
+
     def request(self, method, endpoint, **kwargs):
         if endpoint == "/chat/completions":
             _save(self.folder / "request.json", kwargs["json"])
@@ -403,13 +408,14 @@ class _RecordedDeepSeek(DeepSeek):
                 )
 
             kwargs["hooks"] = {"response": record_error}
-        envelope = super().request(method, endpoint, **kwargs)
+        envelope = self.transport(method, endpoint, **kwargs)
         if endpoint == "/chat/completions":
             choices = envelope.get("choices") or []
             choice = choices[0] if choices else {}
             content = (choice.get("message") or {}).get("content")
             if isinstance(content, str):
-                (self.folder / "response.txt").write_bytes(content.encode("utf8"))
+                raw = content.encode("utf8")
+                (self.folder / "response.txt").write_bytes(raw)
             _save(
                 self.folder / "receipt.json",
                 {
@@ -417,40 +423,107 @@ class _RecordedDeepSeek(DeepSeek):
                     "response_id": envelope.get("id"),
                     "finish_reason": choice.get("finish_reason"),
                     "usage": envelope.get("usage"),
+                    "request_sha256": sha256(
+                        (self.folder / "request.json").read_bytes()
+                    ).hexdigest(),
+                    "response_sha256": sha256(raw).hexdigest()
+                    if isinstance(content, str)
+                    else None,
                 },
             )
         return envelope
 
 
-def _archived_responses(directory, inputs, mode):
+def _stage_prompt(base, stage, committed, hints):
+    prompt = {**base, "requested_stage": stage, "committed": committed}
+    if stage in hints:
+        prompt["drawing_acceptance_at_this_stage"] = model_context(hints[stage])
+    return prompt
+
+
+def _original_prompt(raw, mode):
+    request = json.loads(raw)
+    if not isinstance(request, dict):
+        raise DesignError("Expected an archived provider request object.")
+    messages = request.pop("messages", None)
+    settings = {
+        "model": MODEL,
+        "thinking": {"type": "enabled"},
+        "reasoning_effort": EFFORT[mode],
+        "response_format": {"type": "json_object"},
+        "max_tokens": COMPLETION_BUDGET[mode],
+    }
+    if (
+        request != settings
+        or not isinstance(messages, list)
+        or len(messages) != 2
+        or messages[0] != {"role": "system", "content": INSTRUCTION}
+        or not isinstance(messages[1], dict)
+        or set(messages[1]) != {"role", "content"}
+        or messages[1]["role"] != "user"
+        or not isinstance(messages[1]["content"], str)
+    ):
+        raise DesignError("Archived provider settings or original instructions differ.")
+    prompt = json.loads(messages[1]["content"])
+    if not isinstance(prompt, dict) or "committed" not in prompt:
+        raise DesignError("Archived request lacks its committed program.")
+    # A provider repair can legitimately carry the previous failure and response.
+    for name in ("diagnostic", "previous_stage_response"):
+        if name in prompt and not isinstance(prompt.pop(name), str):
+            raise DesignError("Invalid repair feedback in the archived request.")
+    return prompt
+
+
+def _archived_responses(directory, inputs, identity, base):
     if directory is None:
         return []
     prior = Path(directory).resolve()
     prior_inputs = json.loads((prior / "local_input.json").read_bytes())
     report = json.loads((prior / "result.json").read_bytes())
-    identity = ("brief", "bindings", "quantities", "topology")
+    drawing_keys = ("brief", "bindings", "quantities", "topology")
     if (
-        any(prior_inputs.get(k) != inputs[k] for k in identity)
-        or report["input_sha256"] != _digest(prior_inputs)
-        or report["mode"] != mode
-        or report["model"] != FAMILY
-        or report["provider_alias"] != MODEL
+        not isinstance(prior_inputs, dict)
+        or not isinstance(report, dict)
+        or any(prior_inputs.get(k) != inputs[k] for k in drawing_keys)
+        or (
+            "diagnostic" in prior_inputs
+            and prior_inputs["diagnostic"] != inputs.get("diagnostic")
+        )
+        or report.get("input_sha256") != _digest(prior_inputs)
+        or any(report.get(k) != v for k, v in identity.items())
+        or not isinstance(report.get("attempts"), list)
     ):
         raise DesignError(
-            "The archived model run has different drawing inputs, hull topology or provider identity."
+            "The archived run differs in drawing inputs, hull topology, instructions, schema or provider identity."
         )
+    prior_hints = prior_inputs.get("stage_hints", {})
     responses = []
     seen = set()
     for attempt in sorted(
         report["attempts"], key=lambda row: row["status"] != "validated"
     ):
+        stage = attempt["stage"]
+        if stage not in STAGES:
+            raise DesignError("Unknown stage in the archived run.")
         folder = (prior / attempt["directory"]).resolve()
         if folder.parent != prior:
             raise DesignError("Archived attempt path is outside its recorded run.")
         names = ("request.json", "receipt.json", "response.txt")
         checksums = attempt.get("sha256", {})
         if any(name not in checksums for name in names):
+            if attempt["status"] == "validated":
+                raise DesignError(
+                    "Validated attempt lacks its original provider evidence."
+                )
             continue
+        if any((folder / name).resolve().parent != folder for name in names):
+            raise DesignError(
+                "Archived provider evidence is outside its attempt folder."
+            )
+        if any(not (folder / name).is_file() for name in names):
+            raise DesignError(
+                "Resume requires the original request, receipt and response files."
+            )
         files = {name: (folder / name).read_bytes() for name in names}
         if any(
             sha256(data).hexdigest() != checksums[name] for name, data in files.items()
@@ -459,24 +532,44 @@ def _archived_responses(directory, inputs, mode):
                 "The archived provider request, receipt or original response changed."
             )
         receipt = json.loads(files["receipt.json"])
-        request = json.loads(files["request.json"])
+        if not isinstance(receipt, dict):
+            raise DesignError("Invalid archived provider receipt.")
+        if "request_sha256" in receipt or "response_sha256" in receipt:
+            if (
+                receipt.get("request_sha256") != checksums["request.json"]
+                or receipt.get("response_sha256") != checksums["response.txt"]
+            ):
+                raise DesignError(
+                    "The archived receipt belongs to a different request or response."
+                )
         if (
             receipt.get("provider_model") != MODEL
             or receipt.get("finish_reason") != "stop"
-            or not receipt.get("response_id")
+            or not isinstance(receipt.get("response_id"), str)
+            or not receipt["response_id"].strip()
         ):
+            if attempt["status"] == "validated":
+                raise DesignError(
+                    "Validated attempt has an incomplete or mismatched provider receipt."
+                )
             continue
-        if request.get("model") != MODEL:
+        prompt = _original_prompt(files["request.json"], identity["mode"])
+        expected = _stage_prompt(base, stage, prompt["committed"], prior_hints)
+        if _bytes(prompt) != _bytes(expected):
+            raise DesignError(
+                "The original request does not match the archived drawing, stage or requirements."
+            )
+        if prior_hints.get(stage) != inputs["stage_hints"].get(stage):
+            # A later drawing amendment can leave earlier stage requests reusable.
             continue
-        prompt = json.loads(request["messages"][-1]["content"])
         key = (
-            attempt["stage"],
+            stage,
             checksums["response.txt"],
             _digest(prompt["committed"]),
         )
         if key not in seen:
             seen.add(key)
-            responses.append((attempt["stage"], prompt["committed"], folder, files))
+            responses.append((stage, prompt["committed"], folder, files))
     return responses
 
 
@@ -493,6 +586,8 @@ def generate_program(
     check_stage=None,
     stage_hints=None,
     resume=None,
+    source_archive=None,
+    transport=None,
 ):
     """Generate successive stages; optional check_stage(program) replays each proposed prefix."""
     if (
@@ -515,9 +610,6 @@ def generate_program(
         }
     )
     local, types = doc["bindings"], doc["quantities"]
-    root = Path(directory).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    run = Path(tempfile.mkdtemp(prefix="model-run-", dir=root))
     inputs = {
         "brief": brief,
         "bindings": local,
@@ -525,24 +617,19 @@ def generate_program(
         "topology": topology,
         "stage_hints": stage_hints or {},
     }
-    archive = _archived_responses(resume, inputs, mode)
-    _save(run / "local_input.json", inputs)
-    evidence = {
-        "status": "failed",
+    if diagnostic:
+        inputs["diagnostic"] = str(diagnostic)
+    if source_archive is not None:
+        inputs["source_archive"] = source_archive
+    identity = {
         "model": FAMILY,
         "provider_alias": MODEL,
         "mode": mode,
         "effort": EFFORT[mode],
-        "directory": str(run),
-        "input_sha256": _digest(inputs),
         "topology_sha256": _digest(topology),
         "instruction_sha256": sha256(INSTRUCTION.encode()).hexdigest(),
         "schema_sha256": _digest(OPERATIONS),
-        "attempts": [],
     }
-    provider = _RecordedDeepSeek(
-        completion_budget=32768 if mode == "teacher" else 12288
-    )
     base = {
         "drawing": task,
         "binding_types": types,
@@ -561,13 +648,24 @@ def generate_program(
     }
     if diagnostic:
         base["design_feedback"] = model_context(str(diagnostic))
+    archive = _archived_responses(resume, inputs, identity, base)
+    root = Path(directory).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    run = Path(tempfile.mkdtemp(prefix="model-run-", dir=root))
+    _save(run / "local_input.json", inputs)
+    evidence = {
+        **identity,
+        "status": "failed",
+        "directory": str(run),
+        "input_sha256": _digest(inputs),
+        "attempts": [],
+    }
+    provider = _RecordedDeepSeek(
+        completion_budget=COMPLETION_BUDGET[mode], transport=transport
+    )
     program = {"schema": SCHEMA, "relations": {}, "stages": []}
     for stage in STAGES:
-        payload = {**base, "requested_stage": stage, "committed": program}
-        if stage_hints and stage in stage_hints:
-            payload["drawing_acceptance_at_this_stage"] = model_context(
-                stage_hints[stage]
-            )
+        payload = _stage_prompt(base, stage, program, inputs["stage_hints"])
         recovered = [
             (folder, files)
             for reported, prefix, folder, files in archive

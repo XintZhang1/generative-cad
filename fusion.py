@@ -25,7 +25,7 @@ class OutsideGrammar(ValueError):
 
 
 def symbols(keys, stem, limit):
-    if len(keys) > limit:
+    if limit is not None and len(keys) > limit:
         raise OutsideGrammar("symbol table exceeds supported size")
     return {key: f"{stem}{i}" for i, key in enumerate(keys)}
 
@@ -42,12 +42,12 @@ def references(obj, ids):
     return edges
 
 
-def sketch_tokens(sk):
+def sketch_tokens(sk, *, bounded=True):
     if any(k not in sk for k in ("curves", "points", "profiles")):
         raise OutsideGrammar("sketch missing curve, point or profile definitions")
     curves, points, regions = sk["curves"], sk["points"], sk["profiles"]
-    ids = {**symbols(curves, "G", 32), **symbols(points, "P", 64)}
-    rt = symbols(regions, "R", 16)
+    ids = {**symbols(curves, "G", 32 if bounded else None), **symbols(points, "P", 64 if bounded else None)}
+    rt = symbols(regions, "R", 16 if bounded else None)
     plane = (sk.get("reference_plane") or {}).get("type", "Unknown")
     tokens = ["SKETCH", "PLANE_FACE" if "Face" in plane else "PLANE_DATUM"]
     for key, c in curves.items():
@@ -91,15 +91,16 @@ def sketch_tokens(sk):
     return tokens
 
 
-def ext_tokens(feature, sketches):
+def ext_tokens(feature, sketches, *, bounded=True):
     selections = []
     for ref in feature["profiles"]:
         keys = list(sketches)
         age = len(keys) - 1 - keys.index(ref["sketch"])
         region = list(sketches[ref["sketch"]]["profiles"]).index(ref["profile"])
-        if age > 3 or region >= 16 or len(selections) >= 16:
+        if bounded and (age > 3 or region >= 16 or len(selections) >= 16):
             raise OutsideGrammar("selection exceeds reference vocabulary")
-        selections.extend((("USE_LAST", "USE_PREV", "USE_PREV2", "USE_PREV3")[age], f"R{region}"))
+        source = ("USE_LAST", "USE_PREV", "USE_PREV2", "USE_PREV3")[age] if age <= 3 else f"USE_PREV{age}"
+        selections.extend((source, f"R{region}"))
     if not selections:
         raise OutsideGrammar("empty extrusion selection")
     extent = feature["extent_type"]

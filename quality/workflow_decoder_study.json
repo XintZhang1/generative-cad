@@ -1,0 +1,503 @@
+{
+  "scope": "Local research experiment. Synthetic procedural targets and assigned public-geometry tasks. Single training seed for each model; hardware and budgets differ.",
+  "data": {
+    "rows": {
+      "test/public": 359,
+      "val/public": 239,
+      "train/public": 10797,
+      "train/fusion": 7788,
+      "val/fusion": 1420,
+      "test/fusion": 1494,
+      "train/penetration": 4475,
+      "val/penetration": 485,
+      "test/penetration": 693,
+      "train/assembly": 2860,
+      "val/assembly": 336,
+      "test/assembly": 440,
+      "train/cae_prep": 6768,
+      "val/cae_prep": 740,
+      "test/cae_prep": 992
+    },
+    "family_counts_by_split": {
+      "test": 614,
+      "val": 506,
+      "train": 3368
+    },
+    "audit_public_rows": 359,
+    "sha256": "a739dd2869ca7e089c217baf26256d2536232f6f06ed84579558b6fad6fd6f88"
+  },
+  "long_data": {
+    "rows_sha256": "e8d6e8f43d79c4275a5b901dd6dbc4b66ea4ec54fc6664d77aaae15ae79dedaf",
+    "splits": {
+      "train": {
+        "rows": 108,
+        "projects": 21,
+        "designs": 21,
+        "max_input_tokens": 14496,
+        "prefixes_at_least": {
+          "2048": 108,
+          "4096": 10,
+          "8192": 0,
+          "16384": 0
+        }
+      },
+      "val": {
+        "rows": 7,
+        "projects": 6,
+        "designs": 6,
+        "max_input_tokens": 10657,
+        "prefixes_at_least": {
+          "2048": 7,
+          "4096": 0,
+          "8192": 0,
+          "16384": 0
+        }
+      },
+      "test": {
+        "rows": 4,
+        "projects": 2,
+        "designs": 2,
+        "max_input_tokens": 2656,
+        "prefixes_at_least": {
+          "2048": 4,
+          "4096": 0,
+          "8192": 0,
+          "16384": 0
+        }
+      }
+    }
+  },
+  "training": {
+    "large": {
+      "parameters": 256015360,
+      "best_step": 2000,
+      "architecture": {
+        "width": 1024,
+        "layers": 20,
+        "heads": 16,
+        "context": 8192
+      },
+      "longest_training_sequence": 1966,
+      "actual_input_tokens": 2595106,
+      "supervised_output_tokens": 153936,
+      "peak_allocated_mib": 4495.7919921875,
+      "weights_sha256": "c35fc2ce493296a747b9632b4b3075380c8488c7822688d34e22feb43d0f6e75"
+    },
+    "large-pointer": {
+      "parameters": 256147457,
+      "best_step": 1650,
+      "architecture": {
+        "width": 1024,
+        "layers": 20,
+        "heads": 16,
+        "context": 8192,
+        "symbol_ids": [
+          4083,
+          4084,
+          4085,
+          4086,
+          4087,
+          4088,
+          4089,
+          4090,
+          4091
+        ]
+      },
+      "longest_training_sequence": 8188,
+      "actual_input_tokens": 2725008,
+      "supervised_output_tokens": 136130,
+      "peak_allocated_mib": 4498.9677734375,
+      "weights_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86"
+    },
+    "compact": {
+      "parameters": 15820801,
+      "best_step": 2600,
+      "architecture": {
+        "width": 384,
+        "layers": 8,
+        "heads": 6,
+        "context": 4096,
+        "symbol_ids": [
+          4083,
+          4084,
+          4085,
+          4086,
+          4087,
+          4088,
+          4089,
+          4090,
+          4091
+        ]
+      },
+      "longest_training_sequence": 4093,
+      "actual_input_tokens": 3759740,
+      "supervised_output_tokens": 200025,
+      "peak_allocated_mib": 773.888671875,
+      "weights_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e"
+    }
+  },
+  "frozen_public": {
+    "eval-large-base": {
+      "top1": 159,
+      "top3": 266,
+      "outside_trained_operations": 1,
+      "rows": 359,
+      "vocabulary": "current public CAD operation names represented in the checkpoint, plus FINISH; absent targets count as misses"
+    },
+    "eval-large-pointer": {
+      "top1": 171,
+      "top3": 277,
+      "outside_trained_operations": 1,
+      "rows": 359,
+      "vocabulary": "current public CAD operation names represented in the checkpoint, plus FINISH; absent targets count as misses"
+    },
+    "eval-compact": {
+      "top1": 172,
+      "top3": 282,
+      "outside_trained_operations": 1,
+      "rows": 359,
+      "vocabulary": "current public CAD operation names represented in the checkpoint, plus FINISH; absent targets count as misses"
+    },
+    "eval-compact-portable-int8": {
+      "top1": 171,
+      "top3": 281,
+      "outside_trained_operations": 1,
+      "rows": 359,
+      "vocabulary": "current public CAD operation names represented in the checkpoint, plus FINISH; absent targets count as misses"
+    }
+  },
+  "native": {
+    "final-kcs-native": {
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "passed_from_empty": 2,
+      "passed_from_crossing": 2,
+      "passed_stop_only": 2,
+      "cases_per_progress": 2,
+      "assembly": {
+        "cases": 2,
+        "passed": 2
+      },
+      "cae_prep": {
+        "cases": 4,
+        "passed": 0
+      }
+    },
+    "final-napa-native": {
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "passed_from_empty": 2,
+      "passed_from_crossing": 2,
+      "passed_stop_only": 2,
+      "cases_per_progress": 2
+    },
+    "compact-int8-kcs-native": {
+      "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+      "passed_from_empty": 2,
+      "passed_from_crossing": 2,
+      "passed_stop_only": 2,
+      "cases_per_progress": 2,
+      "assembly": {
+        "cases": 2,
+        "passed": 2
+      },
+      "cae_prep": {
+        "cases": 4,
+        "passed": 4
+      }
+    },
+    "compact-int8-napa-native": {
+      "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+      "passed_from_empty": 2,
+      "passed_from_crossing": 2,
+      "passed_stop_only": 2,
+      "cases_per_progress": 2
+    }
+  },
+  "paired_public_intervals": {
+    "compact_minus_legacy": {
+      "delta_percentage_points": 3.8997214484679668,
+      "ci95_percentage_points": [
+        0.0,
+        7.7994428969359335
+      ],
+      "first_only": 33,
+      "second_only": 19
+    },
+    "large_minus_legacy": {
+      "delta_percentage_points": 3.6211699164345403,
+      "ci95_percentage_points": [
+        -1.6713091922005572,
+        8.913649025069638
+      ],
+      "first_only": 48,
+      "second_only": 35
+    },
+    "compact_minus_frequency": {
+      "delta_percentage_points": 2.5069637883008355,
+      "ci95_percentage_points": [
+        -2.2222222222222223,
+        7.242339832869081
+      ],
+      "first_only": 38,
+      "second_only": 29
+    },
+    "large_minus_frequency": {
+      "delta_percentage_points": 2.2284122562674096,
+      "ci95_percentage_points": [
+        -3.35195530726257,
+        7.82122905027933
+      ],
+      "first_only": 54,
+      "second_only": 46
+    },
+    "compact_minus_large": {
+      "delta_percentage_points": 0.2785515320334262,
+      "ci95_percentage_points": [
+        -4.166666666666666,
+        4.722222222222222
+      ],
+      "first_only": 36,
+      "second_only": 35
+    }
+  },
+  "long_eval_test_by_cap": {
+    "256": {
+      "rows": 4,
+      "target_tokens": 30,
+      "token_ce": 0.5756148020426433,
+      "token_top1": 0.8333333333333334,
+      "exact_actions": 1,
+      "operation_hits": 4,
+      "whole_action_accuracy": 0.25,
+      "total_retained_context_tokens": 928,
+      "entire_source_context_retained": 0
+    },
+    "1024": {
+      "rows": 4,
+      "target_tokens": 30,
+      "token_ce": 0.5618664105733235,
+      "token_top1": 0.8,
+      "exact_actions": 1,
+      "operation_hits": 4,
+      "whole_action_accuracy": 0.25,
+      "total_retained_context_tokens": 4000,
+      "entire_source_context_retained": 0
+    },
+    "4096": {
+      "rows": 4,
+      "target_tokens": 30,
+      "token_ce": 0.6206887861092886,
+      "token_top1": 0.7666666666666667,
+      "exact_actions": 1,
+      "operation_hits": 4,
+      "whole_action_accuracy": 0.25,
+      "total_retained_context_tokens": 9417,
+      "entire_source_context_retained": 4
+    },
+    "full": {
+      "rows": 4,
+      "target_tokens": 30,
+      "token_ce": 0.6206887861092886,
+      "token_top1": 0.7666666666666667,
+      "exact_actions": 1,
+      "operation_hits": 4,
+      "whole_action_accuracy": 0.25,
+      "total_retained_context_tokens": 9417,
+      "entire_source_context_retained": 4
+    }
+  },
+  "preference_cycle": {
+    "parent_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+    "feedback_sha256": "8620553411d84ea45bf4201343266d07995b82eb666afef5f607898d73d3bf8a",
+    "pairs": 7,
+    "reviewed_minus_control": {
+      "assembly": {
+        "first_correct": 0,
+        "token_ce": -3.4386631222846717e-05,
+        "rows": 96
+      },
+      "cae_prep": {
+        "first_correct": 0,
+        "token_ce": -3.423848404334129e-06,
+        "rows": 96
+      },
+      "fusion": {
+        "first_correct": 0,
+        "token_ce": -0.00394276521869541,
+        "rows": 96
+      },
+      "penetration": {
+        "first_correct": 0,
+        "token_ce": 0.0006148020696380863,
+        "rows": 96
+      },
+      "public": {
+        "first_correct": 5,
+        "token_ce": -0.0014438989261785773,
+        "rows": 96
+      }
+    },
+    "passed_validation_screen": false,
+    "automatically_deployed": false,
+    "interpretation": "Identical starting weights, seed, optimizer steps and ordinary minibatch draws. Reviewed arm substitutes verified preferences on 10% of updates in expectation. Single seed; compare native geometry and throughput before any release."
+  },
+  "int8": {
+    "format": "workflow-decoder-dynamic-qint8/1",
+    "source_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+    "standalone_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+    "float_file_bytes": 31827982,
+    "standalone_file_bytes": 21966754,
+    "bytes": 21966754
+  },
+  "mixed_queue_cpu": {
+    "scope": "Different held-out synthetic families, alternating penetration, assembly and CAE-prep requests, one per family. Warm four-thread CPU, randomized interleaving; excludes OCCT and model loading. Correctness refers to the complete recorded symbolic next action. INT8 activation scales and greedy output can depend on batch composition.",
+    "cpu_threads": 4,
+    "seed": 2109,
+    "unique_contexts": 96,
+    "results": [
+      {
+        "precision": "float",
+        "batch": 1,
+        "length_window": 0,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 2.675953199970536,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 2.5842992999823764,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 2.396078400022816,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 2.5842992999823764,
+        "proposals_per_s": 37.14740007113521,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 37.14740007113521
+      },
+      {
+        "precision": "float",
+        "batch": 16,
+        "length_window": 0,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 3.926049600006081,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 3.939292899973225,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 3.914214400050696,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 3.926049600006081,
+        "proposals_per_s": 24.452059902618476,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 24.452059902618476
+      },
+      {
+        "precision": "float",
+        "batch": 16,
+        "length_window": 96,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 0.9504326000460424,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 1.0658175999997184,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 0.9775883000111207,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 0.9775883000111207,
+        "proposals_per_s": 98.20084794274638,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 98.20084794274638
+      },
+      {
+        "precision": "int8",
+        "batch": 1,
+        "length_window": 0,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 2.260308300028555,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 2.6456717000110075,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 2.3149110000231303,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 2.3149110000231303,
+        "proposals_per_s": 41.470276826642916,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 41.470276826642916
+      },
+      {
+        "precision": "int8",
+        "batch": 16,
+        "length_window": 0,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 3.3392128000268713,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 3.4619184999610297,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 3.25858949997928,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 3.3392128000268713,
+        "proposals_per_s": 28.749290850594328,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 28.749290850594328
+      },
+      {
+        "precision": "int8",
+        "batch": 16,
+        "length_window": 96,
+        "rows": 96,
+        "trials": [
+          {
+            "elapsed_s": 0.8810062000411563,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 0.7940604999894276,
+            "exact": 96
+          },
+          {
+            "elapsed_s": 1.0488139999797568,
+            "exact": 96
+          }
+        ],
+        "median_queue_s": 0.8810062000411563,
+        "proposals_per_s": 108.96631600948479,
+        "changed_greedy_vs_arrival_batch16": [],
+        "exact_actions_per_s": 108.96631600948479
+      }
+    ]
+  }
+}

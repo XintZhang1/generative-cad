@@ -9,6 +9,7 @@ import json
 import math
 from pathlib import Path
 import shutil
+import stat
 from tempfile import TemporaryDirectory
 
 import cadquery as cq
@@ -38,9 +39,24 @@ def dump(path, data):
     )
 
 
+def check_delivery_entry(path):
+    info = path.lstat()
+    reparse = getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    if reparse or stat.S_ISLNK(info.st_mode):
+        raise ValueError(f"Linked CAD delivery entry: {path.name}")
+    if stat.S_ISDIR(info.st_mode):
+        for entry in path.iterdir():
+            check_delivery_entry(entry)
+    elif not stat.S_ISREG(info.st_mode):
+        raise ValueError(f"Unsupported CAD delivery entry: {path.name}")
+
+
 def publish_delivery(staged, out):
     from maintenance import lease
 
+    check_delivery_entry(staged)
+    if (staged / ".cad-publish.lock").exists():
+        raise ValueError("A staged CAD file uses the reserved publication lock name")
     out = out.resolve()
     if not out.exists():
         with lease(out.parent / f".{out.name}.cad-create.lock") as acquired:

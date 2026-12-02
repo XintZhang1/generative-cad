@@ -1,6 +1,7 @@
 from copy import deepcopy
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -102,6 +103,30 @@ class NavalResumeTests(unittest.TestCase):
         self.assertEqual({name: (delivery / name).read_bytes() for name in old}, old)
         self.assertEqual((blocked / "existing").read_bytes(), b"preserved")
         self.assertEqual({p.name: p.read_bytes() for p in staged.iterdir()}, expected_candidate)
+
+    def test_linked_directory_is_rejected_for_fresh_and_existing_deliveries(self):
+        staged = self.out / "candidate"
+        staged.mkdir()
+        external = self.out / "external"
+        external.mkdir()
+        (external / "hull.step").write_bytes(b"external hull")
+        linked = staged / "linked-parts"
+        if os.name == "nt":
+            from _winapi import CreateJunction
+
+            CreateJunction(str(external), str(linked))
+        else:
+            linked.symlink_to(external, target_is_directory=True)
+        fresh, existing = self.out / "first-delivery", self.out / "previous-delivery"
+        existing.mkdir()
+        (existing / "hull.step").write_bytes(b"previous hull")
+        for destination in (fresh, existing):
+            with self.subTest(destination=destination.name):
+                with self.assertRaisesRegex(ValueError, "Linked CAD delivery entry"):
+                    publish_delivery(staged, destination)
+        self.assertFalse(fresh.exists())
+        self.assertEqual({p.name: p.read_bytes() for p in existing.iterdir()}, {"hull.step": b"previous hull"})
+        self.assertEqual((external / "hull.step").read_bytes(), b"external hull")
 
     def test_first_publish_waits_for_creation_lock_and_installs_entire_candidate(self):
         staged = self.out / "candidate"

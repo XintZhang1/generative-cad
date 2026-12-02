@@ -10,6 +10,19 @@ from symbolic import NeedValues
 
 
 def accept(doc, branch):
+    if branch.get("kind") == "mount_example":
+        from design_context import empty_for_mount_example
+
+        if not empty_for_mount_example(doc):
+            raise DesignError("从空的米制任务载入双孔样件。")
+        example = json.loads((ROOT / "examples" / "bicycle_mount.json").read_bytes())
+        return {**doc, **example, "context": doc["context"]}
+    if branch.get("kind") == "mount":
+        from assembly_recommend import accept_mount
+
+        return accept_mount(doc, branch)
+    if branch.get("kind") == "scope":
+        return {**doc, "design_focus": branch["focus"]}
     event = branch["event"]
     return {
         **doc,
@@ -114,6 +127,12 @@ class SequenceService:
     def assist(self, doc, options, mode, kernel_tokens=()):
         view, aliases = symbolic_view(doc, with_aliases=True)
         view["kernel_state"] = list(kernel_tokens)
+        if doc.get("context"):
+            from design_context import model_context, text_context
+
+            view["design_context"] = model_context(text_context(doc))
+            if doc.get("design_focus"):
+                view["focus"] = model_context(doc["design_focus"])
         previous = {v: k for k, v in aliases.items()}
         shortlist = options[:6]
         symbols, choices = {}, {}
@@ -127,7 +146,7 @@ class SequenceService:
             choices[key] = {"op": item["op"], "new_symbols": list(slots)}
         answer = self.provider.generate(
             mode,
-            'Use the symbolic CAD history to choose a feasible next operation. Return JSON {"choice":"C…","relations":{}}. '
+            'Use the design task, selected focus, measured kernel state and symbolic CAD history to choose a feasible next operation. Return JSON {"choice":"C…","relations":{}}. '
             "Optional relations map new N slots to [equal|half|double|opposite, existing S slot]. "
             "Suggest relations only when supported by the history. Never assign metric values.",
             {"prefix": view, "choices": choices},
@@ -277,6 +296,67 @@ def predict(
     (directory / "simplified.json").write_text(
         json.dumps(simplified, indent=2), encoding="utf8"
     )
+    if not simplified["history"] and simplified.get("context"):
+        from design_context import (
+            bicycle_mount_focus,
+            empty_for_mount_example,
+            initial_advice,
+            text_context,
+        )
+
+        if simplified.get("design_focus"):
+            choices = [
+                {
+                    "op": "在 " + plane + " 面建立建模基准",
+                    "status": "reference",
+                    "candidate": {
+                        "event": {"id": "datum", "op": "Workplane", "args": [plane]},
+                        "relations": {},
+                        "bindings": {},
+                    },
+                }
+                for plane in ("XZ", "XY", "YZ")
+            ]
+            if bicycle_mount_focus(
+                simplified["design_focus"]
+            ) and empty_for_mount_example(simplified):
+                choices.insert(
+                    0,
+                    {
+                        "op": "载入下管双孔安装样件，可编辑尺寸与布局",
+                        "status": "reference_example",
+                        "candidate": {"kind": "mount_example"},
+                    },
+                )
+        else:
+            choices = [
+                {
+                    "op": s,
+                    "status": "task_choice",
+                    "candidate": {"kind": "scope", "focus": s},
+                }
+                for s in initial_advice(
+                    text_context(simplified), mode, service.provider
+                )
+            ]
+        result = {
+            "kind": "design_context",
+            "context": text_context(simplified),
+            "stop": "choose_scope"
+            if not simplified.get("design_focus")
+            else "choose_datum",
+            "recommendations": choices,
+            "directory": str(directory),
+            "version": service.evidence.version,
+        }
+        (directory / "result.json").write_text(
+            json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8"
+        )
+        return result
+    if simplified.get("mount"):
+        from assembly_recommend import predict_mount
+
+        return predict_mount(working, service, mode, directory)
     working, selected, first, trace, stop = checked_rollout(
         service, working, mode, horizon
     )
@@ -301,6 +381,14 @@ def predict(
         "volume_m3": working.volume / 1000**3,
         "steps": len(simplified["history"]),
     }
+    if simplified.get("context"):
+        result["context"] = simplified["context"]
+        if simplified.get("design_focus"):
+            result["design_focus"] = simplified["design_focus"]
+        elif mode == "local":
+            from design_context import initial_advice
+
+            result["design_decisions"] = initial_advice(simplified["context"])
     (directory / "result.json").write_text(
         json.dumps(result, indent=2), encoding="utf8"
     )

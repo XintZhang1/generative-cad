@@ -1,5 +1,21 @@
 # 符号生成式 CAD
 
+## 从设计任务开始
+
+打开「通用序列」，点「新建任务」，在「设计任务」输入“设计一辆自行车”，再点「重放并预测」。空文档会先给出车架、轮轴和附件安装三种设计方向。选择水壶架后，可以采用随项目提供的下管双孔样件，也可以从基准面开始自行建模。样件的尺寸和整车布局都可编辑。「保存」把任务、当前选择、符号及建模历史保存在同一文件中。
+
+~~~powershell
+python cad_studio.py --gui --context "设计一辆自行车"
+python cad_studio.py examples/bicycle_mount.json --context "自行车水壶架需要固定定位"
+python cad_studio.py examples/bicycle_mount.json --context "自行车水壶架试装时需要沿下管连续调位" --mode teacher
+~~~
+
+同一块毛坯和安装座对应两种首选。固定定位采用双圆孔，连续调位采用双长槽。工作台列出各方案的装配约束、剩余自由度和评分理由。只指定产品类别时，会保留可行的选择。选择 `assist` 或 `teacher` 可以用 DeepSeek V4.1 Flash 解释其他产品任务并评价候选。预览将求解后的零件放回场景，再从安装位置生成近景。
+
+![自行车下管位置及两种任务的装配近景](quality/bicycle_context_comparison.png)
+
+可用 `python assembly_benchmark.py synthetic` 重建 72 条带预期结果的参数化序列。准备好公开数据后，分别运行 `python assembly_benchmark.py zero`、`python assembly_benchmark.py fusion` 和 `python assembly_benchmark.py deepcad`，再运行 `python assembly_benchmark.py summary`，即可重建跨来源汇总。公开测试中的配对夹具由几何生成。数据来源、抽样口径和通过的零件 ID 见[装配实验记录](quality/assembly_context_audit.json)。
+
 ## 通用建模序列
 
 工程精度和坐标域统一使用米。几何精度下限为 **1e-8 m**，拓扑容差下限为 **1e-5 m**。世界坐标 X、Y、Z 各自使用闭区间 **[-500, 500] m**。OCCT 建模适配层使用毫米。历史可标注 `units: m` 或沿用旧文件的 `mm`。米制文件可用 `quantities` 声明 `length`、`angle_deg`、`count`、`scalar` 等参数类型。
@@ -158,4 +174,4 @@ python bench.py
 
 新采集的本地毫米制特征历史也可用 `prepare.py --input 文件.jsonl --out 输出目录` 清洗，每行包含 `id`、`source_design` 和数值回放事件 `events`。符号建模文件可直接用在工作台和 `run.py`。图像模型在 120 张留出视图上的前景像素 RGB 平均绝对误差为 1.51/255，同一颜色基线为 12.87/255。该指标衡量固定工程风格的还原，与 CAD 尺寸精度分别计量。[图像训练和评测](models/diffusion_metrics.json) · [本机热运行计时](models/runtime.json)
 
-当前可编辑范围包括单实体板件及其圆形凸台、通孔、同轴孔、矩形盲槽与孔组。公共草图模式支持单轮廓单侧拉伸的加料、切除及求交。装配、自由曲面和跨任意拓扑修改的持久面引用属于后续范围。
+板件工作台可编辑单实体板件及其圆形凸台、通孔、同轴孔、矩形盲槽与孔组。公共草图模式支持单轮廓单侧拉伸的加料、切除及求交。通用序列的双销平面安装接口已经支持装配推荐。自由曲面及跨任意拓扑修改的持久面引用仍需更多验证。

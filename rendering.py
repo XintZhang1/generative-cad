@@ -67,7 +67,7 @@ def fit_camera(meshes, azimuth=-55, elevation=36):
     return Camera(axes, (lo + hi) / 2, max(hi[:2] - lo[:2]) * 1.15)
 
 
-def conditions(mesh, camera, size):
+def conditions(mesh, camera, size, *, with_depth=False):
     points = (mesh @ camera.axes.T - camera.center) / camera.span
     points[:, :, 0] = (0.5 + points[:, :, 0]) * (size - 1)
     points[:, :, 1] = (0.5 - points[:, :, 1]) * (size - 1)
@@ -97,7 +97,8 @@ def conditions(mesh, camera, size):
     mask = np.isfinite(zbuf)
     depth = np.where(mask, np.clip(zbuf + 0.5, 0, 1), 0)
     mixed = np.dstack((mask, depth, normal_map * 0.5 + 0.5))
-    return np.rint(mixed * 255).astype(np.uint8)
+    buffers = np.rint(mixed * 255).astype(np.uint8)
+    return (buffers, zbuf) if with_depth else buffers
 
 
 def studio_rgb(condition):

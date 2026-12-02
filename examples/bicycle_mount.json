@@ -1,0 +1,191 @@
+{
+  "dialect": "cadquery-2.8",
+  "units": "m",
+  "context": "设计自行车下管上的水壶架转接板。试装时需要沿下管连续调位，位置选好后再紧固。",
+  "bindings": {
+    "length": 0.118,
+    "width": 0.026,
+    "thickness": 0.004,
+    "pad_width": 0.021,
+    "pad_height": 0.011,
+    "frame_pitch": 0.064,
+    "diameter": 0.006,
+    "pin_diameter": 0.005,
+    "travel": 0.014,
+    "zero": 0
+  },
+  "quantities": {
+    "length": "length",
+    "width": "length",
+    "thickness": "length",
+    "pad_width": "length",
+    "pad_height": "length",
+    "frame_pitch": "length",
+    "diameter": "length",
+    "pin_diameter": "length",
+    "travel": "length",
+    "zero": "length",
+    "frame_half": "length",
+    "part_pitch": "length",
+    "part_half": "length",
+    "slot_length": "length"
+  },
+  "relations": {
+    "frame_half": {
+      "kind": "half",
+      "args": ["frame_pitch"]
+    },
+    "part_pitch": {
+      "kind": "equal",
+      "args": ["frame_pitch"]
+    },
+    "part_half": {
+      "kind": "half",
+      "args": ["part_pitch"]
+    },
+    "slot_length": {
+      "kind": "sum",
+      "args": ["diameter", "travel"]
+    }
+  },
+  "history": [
+    {
+      "id": "xy",
+      "op": "Workplane",
+      "args": ["XY"]
+    },
+    {
+      "id": "outline",
+      "on": "xy",
+      "op": "rect",
+      "args": ["$length", "$width"]
+    },
+    {
+      "id": "blank",
+      "on": "outline",
+      "op": "extrude",
+      "args": ["$thickness"]
+    },
+    {
+      "id": "top",
+      "on": "blank",
+      "op": "faces",
+      "args": [">Z"]
+    },
+    {
+      "id": "layout",
+      "on": "top",
+      "op": "workplane"
+    }
+  ],
+  "mount": {
+    "motion": "from_context",
+    "layout": "layout",
+    "points": [
+      ["-$part_half", "$zero"],
+      ["$part_half", "$zero"]
+    ],
+    "diameter": "$diameter",
+    "slot_length": "$slot_length",
+    "pin_diameter": "$pin_diameter",
+    "required_travel": "$travel",
+    "part_face": "<Z",
+    "part_axis": [1, 0, 0],
+    "frame_face": ">Z",
+    "frame_axis": [1, 0, 0],
+    "frame_history": [
+      {
+        "id": "xy",
+        "op": "Workplane",
+        "args": ["XY"]
+      },
+      {
+        "id": "outline",
+        "on": "xy",
+        "op": "rect",
+        "args": ["$length", "$pad_width"]
+      },
+      {
+        "id": "blank",
+        "on": "outline",
+        "op": "extrude",
+        "args": ["$pad_height"]
+      },
+      {
+        "id": "top",
+        "on": "blank",
+        "op": "faces",
+        "args": [">Z"]
+      },
+      {
+        "id": "layout",
+        "on": "top",
+        "op": "workplane"
+      },
+      {
+        "id": "centers",
+        "on": "layout",
+        "op": "pushPoints",
+        "args": [
+          [
+            ["-$frame_half", "$zero"],
+            ["$frame_half", "$zero"]
+          ]
+        ]
+      },
+      {
+        "id": "rail",
+        "on": "centers",
+        "op": "hole",
+        "args": ["$diameter"]
+      }
+    ]
+  },
+  "scene": {
+    "units": "m",
+    "nodes": {
+      "rear": [-0.422, 0, 0.335],
+      "front": [0.626, 0, 0.335],
+      "bottom": [0, 0, 0.287],
+      "seat": [-0.157, 0, 0.797],
+      "head_low": [0.449, 0, 0.748],
+      "head_high": [0.404, 0, 0.878],
+      "seat_tip": [-0.192, 0, 0.91],
+      "saddle_a": [-0.302, 0, 0.921],
+      "saddle_b": [-0.085, 0, 0.913],
+      "stem": [0.433, 0, 0.928],
+      "bars": [0.486, 0, 0.942],
+      "grip_a": [0.486, -0.24, 0.942],
+      "grip_b": [0.486, 0.24, 0.942],
+      "fork_a": [0.625, -0.047, 0.335],
+      "fork_b": [0.625, 0.047, 0.335],
+      "stay_a": [-0.422, -0.055, 0.335],
+      "stay_b": [-0.422, 0.055, 0.335]
+    },
+    "tubes": [
+      ["bottom", "head_low", 0.023],
+      ["seat", "head_high", 0.017],
+      ["bottom", "seat", 0.019],
+      ["head_low", "head_high", 0.021],
+      ["seat", "stay_a", 0.009],
+      ["seat", "stay_b", 0.009],
+      ["bottom", "stay_a", 0.012],
+      ["bottom", "stay_b", 0.012],
+      ["head_low", "fork_a", 0.012],
+      ["head_low", "fork_b", 0.012],
+      ["seat", "seat_tip", 0.013],
+      ["saddle_a", "saddle_b", 0.02],
+      ["head_high", "stem", 0.013],
+      ["stem", "bars", 0.012],
+      ["grip_a", "grip_b", 0.011]
+    ],
+    "wheels": [
+      ["rear", 0.318, 0.017],
+      ["front", 0.318, 0.017]
+    ],
+    "support_tube": ["bottom", "head_low"],
+    "station": 0.53,
+    "offset_m": 0.019,
+    "outward_hint": [0, 0, 1]
+  }
+}

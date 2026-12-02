@@ -1,0 +1,84 @@
+{
+  "protocol": "Find a planar seat with two bores or parallel straight slots on an independently sourced part. Build a matching virtual pin jig from that candidate and verify generated mates. No author task, matching partner or joint labels are supplied.",
+  "public_sampling": {
+    "zero": "Zero-To-CAD-1m revision 09dbd1805a5e73a2757f380b93042b8089cd4f3f; cleaned official-test CadQuery histories ordered by signature, full replay.",
+    "fusion": "Fusion 360 Gallery Reconstruction r1.0.1; cleaned test designs ordered by design ID. Read the author STEP snapshot at the last extrusion mark in the original timeline.",
+    "deepcad": "DeepCAD original cad_json; official test IDs in archive order. Replay the complete sequence for supported single-region, one-sided distance extrusions on one solid, retaining sketch transforms and boolean order."
+  },
+  "public": {
+    "zero": {
+      "scheduled": 256,
+      "ordered_ids_sha256": "3cb37fb808549edc4587c6fc219dfd91fba6487540f2562a3745d67be9b50da9",
+      "outcomes": {
+        "no_supported_seat": 227,
+        "source_or_geometry_error": 5,
+        "verified": 20,
+        "mate_rejected": 4
+      },
+      "verified_profiles": {
+        "bores": 20
+      },
+      "verified_example_ids": [
+        "519a2f31-f462-7e90-f5c9-1a6b71224347",
+        "47493772-f0f9-36a3-7226-08d66e66a7d5",
+        "b2b8e9cf-e668-fbbf-2a45-aea7aa19132a"
+      ]
+    },
+    "fusion": {
+      "scheduled": 256,
+      "ordered_ids_sha256": "503d3bffe8394c5291394050ebd0412e28cb03ba6e6b782f8dac5193b7a1d774",
+      "outcomes": {
+        "no_supported_seat": 221,
+        "source_or_geometry_error": 21,
+        "verified": 11,
+        "mate_rejected": 3
+      },
+      "verified_profiles": {
+        "bores": 11
+      },
+      "verified_example_ids": [
+        "115533_35f42cbf_0000",
+        "116656_fdc76689_0005",
+        "118116_bcc4d1ef_0001"
+      ]
+    },
+    "deepcad": {
+      "scheduled": 256,
+      "ordered_ids_sha256": "7756c18412e7fe72b83dbaddd6dbe56777f53cda0ba55b87b657f57924352a84",
+      "outcomes": {
+        "no_supported_seat": 139,
+        "source_or_geometry_error": 114,
+        "verified": 3
+      },
+      "verified_profiles": {
+        "bores": 3
+      },
+      "verified_example_ids": [
+        "0021/00210557",
+        "0021/00218122",
+        "0077/00775415"
+      ]
+    }
+  },
+  "synthetic": {
+    "generator": "assembly_benchmark.py synthetic",
+    "seed": 731,
+    "families": 12,
+    "scheduled": 72,
+    "oracle_agreement": 72,
+    "by_split": {
+      "test": 18,
+      "val": 18,
+      "train": 36
+    },
+    "by_task": {
+      "fixed": 12,
+      "slide": 12,
+      "open": 12,
+      "lock": 12,
+      "wrong_pitch": 12,
+      "oversize": 12
+    },
+    "use": "Metamorphic tests with generated labels. These examples were not used to train a model."
+  }
+}

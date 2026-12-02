@@ -1,0 +1,226 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+import cadquery as cq
+
+from assembly_constraints import InterfaceError, propose_mates, selected_pair
+from assembly_recommend import accept_mount, recommendations
+from cad_sequence import replay
+from design_context import desired_motion, model_context
+from sequence_runtime import accept, predict
+from evidence import Evidence
+from sequence_runtime import SequenceService
+
+ROOT = Path(__file__).resolve().parent
+
+
+def fixture():
+    return json.loads((ROOT / "examples/bicycle_mount.json").read_text(encoding="utf8"))
+
+
+class AssemblyTests(unittest.TestCase):
+    def test_context_precedes_geometry_and_broad_context_keeps_both_motions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ev = Evidence(state_dir=Path(tmp) / "state")
+            svc = SequenceService(evidence=ev)
+            doc = {
+                "dialect": "cadquery-2.8",
+                "units": "m",
+                "context": "自行车",
+                "history": [],
+            }
+            proposal = predict(doc, Path(tmp) / "out", service=svc)
+            self.assertEqual(proposal["stop"], "choose_scope")
+            self.assertIn("轮", proposal["recommendations"][0]["op"])
+            focused = accept(
+                replay(doc).document, proposal["recommendations"][0]["candidate"]
+            )
+            next_step = predict(focused, Path(tmp) / "out", service=svc)
+            self.assertEqual(next_step["stop"], "choose_datum")
+            with_plane = accept(
+                replay(focused).document, next_step["recommendations"][0]["candidate"]
+            )
+            self.assertIsInstance(replay(with_plane).result, cq.Workplane)
+            accessory = accept(
+                replay(doc).document, proposal["recommendations"][2]["candidate"]
+            )
+            actions = predict(accessory, Path(tmp) / "out", service=svc)
+            starter = actions["recommendations"][0]["candidate"]
+            self.assertEqual(starter["kind"], "mount_example")
+            mount = accept(accessory, starter)
+            self.assertEqual(mount["context"], doc["context"])
+            self.assertEqual(
+                predict(mount, Path(tmp) / "out", service=svc)["stop"], "needs_intent"
+            )
+            with self.assertRaises(ValueError):
+                accept(with_plane, starter)
+        doc = fixture()
+        doc["context"] = "自行车"
+        motion, _, rows, _, _ = recommendations(replay(doc))
+        self.assertEqual(motion, "unspecified")
+        self.assertEqual(
+            {r["op"] for r in rows if r["status"] == "needs_intent"},
+            {"round_bores", "parallel_slots"},
+        )
+
+    def test_generated_mates_respond_to_task_and_survive_parameter_edit(self):
+        doc = fixture()
+        for task, operation, degree in (
+            ("固定定位", "round_bores", 0),
+            ("需要连续调位", "parallel_slots", 1),
+        ):
+            doc["context"] = "自行车水壶架" + task
+            _, _, rows, _, _ = recommendations(replay(doc))
+            self.assertEqual((rows[0]["op"], rows[0]["pose_dof"]), (operation, degree))
+            ruled = [r for r in rows if r["status"] == "motion_conflict"]
+            self.assertEqual(len(ruled), 1)
+            self.assertTrue(ruled[0]["native_verified"])
+            self.assertIsNone(ruled[0]["candidate"])
+            adopted = accept_mount(doc, rows[0]["candidate"])
+            adopted["bindings"] = {**adopted["bindings"], "frame_pitch": 0.070}
+            _, _, again, _, _ = recommendations(replay(adopted))
+            self.assertEqual(
+                (again[0]["status"], again[0]["op"], again[0]["constraints"]),
+                ("verified", "existing", adopted["assembly_constraints"]),
+            )
+        self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
+
+    def test_slots_have_finite_travel_and_lock_keeps_operator_symbol(self):
+        doc = fixture()
+        doc["bindings"]["chosen"] = 0.004
+        doc["mount"]["lock_offset"] = "$chosen"
+        _, _, rows, _, _ = recommendations(replay(doc))
+        self.assertEqual(rows[0]["pose_dof"], 0)
+        self.assertEqual(rows[0]["constraints"][-1]["value"], "$chosen")
+        self.assertAlmostEqual(rows[0]["verified_offsets_m"][0], 0.004)
+        doc["bindings"]["chosen"] = 0.15
+        self.assertFalse(any(r["candidate"] for r in recommendations(replay(doc))[2]))
+
+    def test_reference_binding_errors_and_hidden_material(self):
+        parent = (
+            cq.Workplane()
+            .rect(100, 25)
+            .extrude(3)
+            .faces(">Z")
+            .workplane()
+            .pushPoints([(-30, 0), (30, 0)])
+            .hole(6)
+            .val()
+        )
+        blind = (
+            cq.Workplane()
+            .rect(100, 25)
+            .extrude(5)
+            .faces("<Z")
+            .workplane()
+            .pushPoints([(-30, 0), (30, 0)])
+            .hole(6, 2)
+            .val()
+        )
+        base = selected_pair(parent, ">Z", [1, 0, 0])
+        part = selected_pair(blind, "<Z", [1, 0, 0], True)
+        with self.assertRaisesRegex(InterfaceError, "obstructs"):
+            propose_mates(parent, base, blind, part, 5)
+        with self.assertRaises(InterfaceError):
+            selected_pair(parent, ">Z", [0, 1, 0])
+
+    def test_swept_pins_find_a_bridge_between_sampled_positions(self):
+        holes = [(-30, 0), (30, 0)]
+        fixed = (
+            cq.Workplane()
+            .rect(100, 25)
+            .extrude(3)
+            .faces(">Z")
+            .workplane()
+            .pushPoints(holes)
+            .hole(6)
+            .val()
+        )
+        plate = (
+            cq.Workplane()
+            .rect(100, 25)
+            .extrude(5)
+            .faces(">Z")
+            .workplane()
+            .pushPoints(holes)
+            .slot2D(20, 6)
+            .cutThruAll()
+        )
+        bridge = cq.Workplane().box(0.3, 8, 0.5).translate((-27.5, 0, 3))
+        blocked = plate.union(bridge).val()
+        base = selected_pair(fixed, ">Z", [1, 0, 0])
+        with self.assertRaisesRegex(InterfaceError, "within the slot travel"):
+            propose_mates(
+                fixed, base, blocked, selected_pair(blocked, "<Z", [1, 0, 0], True), 0.8
+            )
+
+    def test_nested_deepcad_rings_and_disconnected_profiles(self):
+        from math import pi
+        from assembly_benchmark import deepcad_face
+        from history import DesignError
+
+        def point(x, y, z):
+            return dict(x=x, y=y, z=z)
+
+        def loop(x, radius):
+            return {
+                "is_outer": True,
+                "profile_curves": [
+                    {
+                        "type": "Circle3D",
+                        "radius": radius,
+                        "center_point": point(x, 0, 0),
+                    }
+                ],
+            }
+
+        sk = {
+            "transform": {
+                "origin": point(0, 0, 0),
+                "x_axis": point(1, 0, 0),
+                "y_axis": point(0, 1, 0),
+                "z_axis": point(0, 0, 1),
+            }
+        }
+        shape, _ = deepcad_face(sk, {"loops": [loop(0, 1), loop(0, 3)]})
+        self.assertAlmostEqual(cq.Shape.cast(shape).Area(), (30**2 - 10**2) * pi)
+        with self.assertRaises(DesignError):
+            deepcad_face(sk, {"loops": [loop(5, 1), loop(0, 1)]})
+
+    def test_model_cannot_override_verified_mobility(self):
+        class Reviewer:
+            def generate(self, mode, instruction, payload):
+                self.seen = payload
+                return {
+                    "motion": "fixed",
+                    "quote": "自行车",
+                    "ratings": {
+                        k: {
+                            "priority": "preferred" if k == "round_bores" else "low",
+                            "reason": "test preference",
+                        }
+                        for k in payload["candidates"]
+                    },
+                }
+
+        provider = Reviewer()
+        doc = fixture()
+        doc["context"] = "自行车试装时需要连续调位。目标尺寸 123.45 mm。"
+        _, _, rows, _, _ = recommendations(replay(doc), "teacher", provider)
+        self.assertEqual(rows[0]["op"], "parallel_slots")
+        self.assertNotIn("123.45", str(provider.seen))
+        self.assertNotIn("bindings", provider.seen)
+        self.assertIn(
+            "sum",
+            str(provider.seen["candidates"]["parallel_slots"]["symbol_relations"]),
+        )
+        self.assertEqual(
+            model_context("$width2=1.8e-3 m，孔距 64 mm"),
+            "$width2=<Q0> m，孔距 <Q1> mm",
+        )
+        doc["context"] = "自行车"
+        motion, _, rows, _, _ = recommendations(replay(doc), "teacher", provider)
+        self.assertEqual(motion, "unspecified")
+        self.assertEqual(rows[0]["status"], "needs_intent")

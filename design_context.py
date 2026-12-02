@@ -50,7 +50,7 @@ def desired_motion(text, explicit="from_context"):
             intents.add(match.lastgroup)
         elif match.lastgroup == "slide":
             between = re.sub(
-                r"\b(?:ever|even\s+slightly)\b",
+                r"\b(?:ever|even(?:\s+slightly)?)\b",
                 "",
                 clause[governing[-1].end() :],
                 flags=re.I,

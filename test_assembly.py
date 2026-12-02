@@ -110,6 +110,7 @@ class AssemblyTests(unittest.TestCase):
         for phrase in (
             "must not ever slide or translate",
             "must not even slightly slide",
+            "must not even slide",
         ):
             self.assertEqual(desired_motion("The bracket " + phrase)[0], "fixed")
         self.assertEqual(

@@ -96,6 +96,24 @@ class AssemblyTests(unittest.TestCase):
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        for datum in (
+            "the guide rail",
+            "the assembly rail",
+            "the left dovetail",
+            "$axis_B",
+        ):
+            self.assertEqual(
+                desired_motion(f"The carriage must not slide along {datum}")[0], "fixed"
+            )
+        for bound in (
+            ".5 mm or more",
+            "0.5 mm",
+            "along the guide rail .5 mm",
+            "along the left dovetail freely",
+        ):
+            self.assertEqual(
+                desired_motion(f"The carriage must not slide {bound}")[0], "unspecified"
+            )
         for suffix in (
             "freely",
             "continuously during fitting",

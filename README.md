@@ -14,6 +14,8 @@ python cad_studio.py examples/bicycle_mount.json --context "自行车水壶架�
 
 ![自行车下管位置及两种任务的装配近景](quality/bicycle_context_comparison.png)
 
+本地模式识别明确的固定和直线调位要求。遇到“最多能滑多远”一类带范围的表述，可以在文档中绑定行程符号，或在工作台比较候选后选定运动方式。
+
 可用 `python assembly_benchmark.py synthetic` 重建 72 条带预期结果的参数化序列。准备好公开数据后，分别运行 `python assembly_benchmark.py zero`、`python assembly_benchmark.py fusion` 和 `python assembly_benchmark.py deepcad`，再运行 `python assembly_benchmark.py summary`，即可重建跨来源汇总。公开测试中的配对夹具由几何生成。数据来源、抽样口径和通过的零件 ID 见[装配实验记录](quality/assembly_context_audit.json)。
 
 ## 通用建模序列

@@ -25,6 +25,32 @@ def model_context(text):
     )
 
 
+CLAUSE_BOUNDARY = re.compile(r"[。；，!?！？;\n]|[.,](?!\d)|但是|而是|\bbut\b", re.I)
+
+
+def unqualified_slide_tail(text):
+    tail = CLAUSE_BOUNDARY.split(text, maxsplit=1)[0]
+    suffix = re.fullmatch(
+        r"\s*(?:(?:or|and)\s+(?:move|translate|rotate|slide|adjust)\s*)*(?:at all\s*)?"
+        r"(?:(?:along|on)\s+(?P<datum>[$@]?[a-z_][\w-]*(?:\s+[$@]?[a-z_][\w-]*)*?)\s*)?"
+        r"(?:(?:during|before|while)\s+(?:(?:the|trial|initial|final)\s+)*"
+        r"(?:fitting|installation|assembly|tightening|locking))?\s*",
+        tail,
+        re.I,
+    )
+    if suffix is None:
+        return False
+    datum = suffix["datum"] or ""
+    return not re.search(
+        r"\b(?:(?!assembly\b)[a-z]+ly|if|unless|except|without|beyond|more|less|than|past|until|under|over|"
+        r"within|by|above|below|during|before|after|when|while|with|at|for|provided|once|only|"
+        r"and|or|far|farther|further|faster|slower|little|some|enough|up to|from|towards?|to|between|"
+        r"half|quarter|mm|cm|m|(?:milli|centi)?met(?:er|re)s?|inches)\b",
+        datum,
+        re.I,
+    )
+
+
 def desired_motion(text, explicit="from_context"):
     if explicit in ("fixed", "slide", "unspecified"):
         return explicit, "declared"
@@ -40,28 +66,17 @@ def desired_motion(text, explicit="from_context"):
     )
     intents = set()
     for match in re.finditer(f"(?P<slide>{slide})|(?P<fixed>{fixed})", text, re.I):
-        clause = re.split(
-            r"[。；，,.!?！？;\n]|但是|而是|\bbut\b", text[: match.start()], flags=re.I
-        )[-1]
+        clause = CLAUSE_BOUNDARY.split(text[: match.start()])[-1]
         if re.search(r"是否|能否|要不要|待定|\bwhether\b", clause, re.I):
             continue
         governing = list(polarity.finditer(clause))
         if not governing or governing[-1].lastgroup == "affirmative":
             intents.add(match.lastgroup)
         elif match.lastgroup == "slide":
-            if match.group().isascii():
-                tail = re.split(
-                    r"[.,;!?\n]|\bbut\b", text[match.end() :], maxsplit=1, flags=re.I
-                )[0]
-                if not re.fullmatch(
-                    r"\s*(?:(?:or|and)\s+(?:move|translate|rotate|slide|adjust)\s*)*(?:at all\s*)?"
-                    r"(?:(?:along|on)\s+(?:the\s+)?(?:down[ -]?tube|mounting axis|rail|track|datum|slot|baseline)\s*)?"
-                    r"(?:(?:during|before|while)\s+(?:(?:the|trial|initial|final)\s+)*"
-                    r"(?:fitting|installation|assembly|tightening|locking))?\s*",
-                    tail,
-                    re.I,
-                ):
-                    continue
+            if match.group().isascii() and not unqualified_slide_tail(
+                text[match.end() :]
+            ):
+                continue
             between = re.sub(
                 r"\b(?:ever|even(?:\s+slightly)?)\b",
                 "",

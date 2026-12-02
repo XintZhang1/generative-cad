@@ -111,14 +111,14 @@ def evaluate(folder):
     frozen_hash = frozen_digest.hexdigest()
     with weights.open("rb") as weight_stream:
         legacy_hash = file_digest(weight_stream, "sha256").hexdigest()
+        if [raw_hash, frozen_hash, legacy_hash] != [
+            legacy_report["corpus_sha256"],
+            legacy_report["prefix_file_sha256"],
+            legacy_report["weights_sha256"]["sequence.pt"],
+        ]:
+            raise ValueError("Legacy corpus, frozen prefix evidence or checkpoint changed.")
         weight_stream.seek(0)
         state = torch.load(weight_stream, map_location="cpu", weights_only=True)
-    if [raw_hash, frozen_hash, legacy_hash] != [
-        legacy_report["corpus_sha256"],
-        legacy_report["prefix_file_sha256"],
-        legacy_report["weights_sha256"]["sequence.pt"],
-    ]:
-        raise ValueError("Legacy corpus, frozen prefix evidence or checkpoint changed.")
     variants = {"compact": "compact", "large": "large-pointer"}
     forecasts, checkpoints, receipts = {}, {}, {}
     for name, experiment in variants.items():
@@ -279,6 +279,7 @@ def unique_inputs(folder, original):
             hashes[feedback.name] = report["feedback_sha256"]
 
     wanted = defaultdict(set)
+    # A held-out project remains held out across tasks, as in workflow_train.check_project_holdouts.
     families = set()
     for group in groups.values():
         for key, target, family in group:

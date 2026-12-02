@@ -1,0 +1,10 @@
+{
+  "id": "CAD-863554582954",
+  "check": "rejected_statement",
+  "files": [
+    "cad_next_step.py"
+  ],
+  "digest": "863554582954b54fcb4594622e6c540c5b0f497e155e16ccd17b8cd97c528315",
+  "rejected_commit": "ce3e66b9da2befaed5252d6e8b376015833a8769",
+  "reason": "cad_next_step.py:229 When a direct-role rejection exhausts that role\u2019s alternatives before a priority is requested for the first time, the recovery branch scores the original actions, including the rejected one. If the rejected action wins, the code stores its role for the new priority and filters out every other role. It can then return NO_ALTERNATIVE_IN_BUDGET even though another role has a complete verified candidate. Select among eligible candidates for a priority with no recorded role, and preserve the role only when that priority has already selected it. The added test covers a repeated priority and misses this first-request case."
+}

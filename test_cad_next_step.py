@@ -150,6 +150,12 @@ class ProtocolTests(TestCase):
         self.assertEqual(unavailable["scored_alternatives"], 0)
         self.assertEqual(len(scored), score_calls)
         self.assertEqual(call("next", role="water")["tokens"], list(water.steps[-1]))
+        # This priority has no previous service choice. The scorer prefers ballast
+        # whenever it sees it, but only the verified water alternative is eligible.
+        score_calls = len(scored)
+        fresh = call("next", priority="wash_release")
+        self.assertEqual(fresh["selected_service"], "water")
+        self.assertEqual(scored[score_calls:], [[list(water.steps[-1])]])
 
 
 CHECKPOINT = Path(__file__).parent / "out/workflow-decoder/compact-cpu-int8.pt"

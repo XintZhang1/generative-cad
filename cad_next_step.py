@@ -221,16 +221,12 @@ class LocalNextStep:
         context.insert(context.index("KERNEL"), "PRIORITY." + priority)
         intent = (*key, priority)
         role = self.priority_roles.get(intent)
-        if role is None and any(self.declined.get((*key, r)) for r in original):
-            # A direct role query can reject a step before this work order was first requested.
-            # Recover the original service decision independently of final action scoring.
-            role = (
-                next(iter(original))
-                if len(original) == 1
-                else self._best_role(context, original)
-            )
-            self.priority_roles[intent] = role
-        outcomes = {r: self._resolve_role(current, r, terminal=True) for r in original}
+        # Only a previously offered decision can bind a work order to a service.
+        outcomes = {
+            r: self._resolve_role(current, r, terminal=True)
+            for r in original
+            if role is None or role == r
+        }
         eligible = {
             r: c
             for r, c in outcomes.items()

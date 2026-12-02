@@ -1,6 +1,7 @@
 """Bind the next CAD parameter to symbols observed on named reference bodies."""
 
 import json
+from collections import defaultdict
 from math import pi
 
 import cadquery as cq
@@ -9,6 +10,8 @@ import torch
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.Precision import Precision
 from OCP.TopTools import TopTools_IndexedMapOfShape
+from OCP.TopAbs import TopAbs_FORWARD, TopAbs_REVERSED
+from OCP.TopoDS import TopoDS_Iterator
 
 from assembly_constraints import InterfaceError, opening, vec
 from cad_sequence import NAME, replay
@@ -169,12 +172,35 @@ def bore_wall(body, rim, port, normal):
         for key in boundaries[index] - edges:
             pending.extend(incidence[key])
         edges.update(boundaries[index])
-    return [faces[i] for i in visited], edges, edge_ids
+    wall = [faces[i] for i in visited]
+    uses = defaultdict(list)
+    for face in wall:
+        for wire in face.Wires():
+            walk = TopoDS_Iterator(wire.wrapped)
+            while walk.More():
+                edge = walk.Value()
+                uses[edge_ids.FindIndex(edge)].append(edge.Orientation())
+                walk.Next()
+    boundary = set()
+    for key, orientations in uses.items():
+        if len(orientations) == 1 and orientations[0] in (
+            TopAbs_FORWARD,
+            TopAbs_REVERSED,
+        ):
+            boundary.add(key)
+        elif len(orientations) != 2 or set(orientations) != {
+            TopAbs_FORWARD,
+            TopAbs_REVERSED,
+        }:
+            return (), set(), edge_ids
+    if not entrance_edges.issubset(boundary):
+        return (), set(), edge_ids
+    return wall, boundary - entrance_edges, edge_ids
 
 
 def opposite_opening(body, entrance, rim, port):
     normal = vec(entrance.normalAt())
-    wall, edges, edge_ids = bore_wall(body, rim, port, normal)
+    wall, remaining_boundary, edge_ids = bore_wall(body, rim, port, normal)
     if not wall:
         return False
     possible = []
@@ -188,7 +214,9 @@ def opposite_opening(body, entrance, rim, port):
         ):
             possible.extend(face.innerWires())
     for wire in possible:
-        if not all(edge_ids.FindIndex(edge.wrapped) in edges for edge in wire.Edges()):
+        if {
+            edge_ids.FindIndex(edge.wrapped) for edge in wire.Edges()
+        } != remaining_boundary:
             continue
         try:
             end = opening(wire)

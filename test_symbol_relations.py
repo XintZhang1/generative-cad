@@ -252,6 +252,41 @@ class SymbolRelationTests(unittest.TestCase):
         self.assertEqual(len(expressions(sources, "slot_length")), 2001)
         self.assertEqual(len(expressions(sources, "diameter")), 3001)
 
+    def test_small_lateral_vent_with_intact_end_rims_is_not_a_closed_bore_wall(self):
+        from train_symbol_relations import event
+        from relation_runtime import observe_source
+
+        d = fixture()
+        dims = {"span": 20, "length": 1000, "vent": 0.06, "dia": 6}
+        d.update(units="mm", bindings=dims, quantities=dict.fromkeys(dims, "length"))
+        ops = [
+            event("xy", "Workplane", None, "XY"),
+            event("outline", "rect", "xy", "$span", "$span"),
+            event("stock", "extrude", "outline", "$length"),
+            event("side", "faces", "stock", ">X"),
+            {
+                "id": "cross",
+                "op": "workplane",
+                "on": "side",
+                "kwargs": {"centerOption": "CenterOfMass"},
+            },
+            event("vent_hole", "hole", "cross", "$vent"),
+            event("top", "faces", "vent_hole", ">Z"),
+            {
+                "id": "axial",
+                "op": "workplane",
+                "on": "top",
+                "kwargs": {"centerOption": "CenterOfMass"},
+            },
+            event("cut", "hole", "axial", "$dia"),
+        ]
+        self.assertEqual(
+            observe_source(d, {"role": "检具座", "history": ops, "feature": "cut"})[
+                "observed"
+            ],
+            "unverified_exit",
+        )
+
     def test_through_bore_can_exit_a_shelf_above_the_lowest_face(self):
         from train_symbol_relations import event
         from relation_runtime import observe_source

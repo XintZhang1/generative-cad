@@ -45,10 +45,15 @@ def desired_motion(text, explicit="from_context"):
         )[-1]
         if re.search(r"是否|能否|要不要|待定|\bwhether\b", clause, re.I):
             continue
-        governing = [cue.lastgroup for cue in polarity.finditer(clause)]
-        if not governing or governing[-1] == "affirmative":
+        governing = list(polarity.finditer(clause))
+        if not governing or governing[-1].lastgroup == "affirmative":
             intents.add(match.lastgroup)
-        elif match.lastgroup == "slide":
+        elif match.lastgroup == "slide" and re.fullmatch(
+            r"\s*(?:(?:be|remain|allow|permit|自由|再)\s*)?"
+            r"(?:(?:move|slide|translate|rotate|adjust)\s+(?:or|and)\s+)*",
+            clause[governing[-1].end() :],
+            re.I,
+        ):
             intents.add("fixed")
     if len(intents) == 1:
         return intents.pop(), "local_intent_vocabulary"

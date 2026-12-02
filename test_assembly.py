@@ -97,6 +97,10 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
         self.assertEqual(
+            desired_motion("The bracket must not be prevented from sliding")[0],
+            "unspecified",
+        )
+        self.assertEqual(
             desired_motion("There is no need to slide during fitting")[0], "fixed"
         )
         self.assertEqual(
@@ -127,7 +131,11 @@ class AssemblyTests(unittest.TestCase):
         doc["context"] = "设计一辆自行车"
         doc["quantities"]["minimum"] = "length"
         doc["mount"]["required_travel"] = "$minimum"
-        for requirement, status in [(0.1, "motion_conflict"), (None, "needs_binding")]:
+        for requirement, status in [
+            (0.1, "motion_conflict"),
+            (None, "needs_binding"),
+            (-0.01, "invalid_requirement"),
+        ]:
             doc["bindings"]["minimum"] = requirement
             _, _, rows, _, _ = recommendations(replay(doc))
             by_op = {r["op"]: r for r in rows}

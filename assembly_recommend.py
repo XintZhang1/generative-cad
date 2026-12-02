@@ -21,6 +21,15 @@ def length_mm(doc, ref):
     return value(doc, ref) * (MM_PER_M if doc.get("units") == "m" else 1)
 
 
+def required_travel(doc, mount):
+    distance = (
+        length_mm(doc, mount["required_travel"]) if "required_travel" in mount else 0
+    )
+    if distance < 0:
+        raise DesignError("Required travel must be nonnegative")
+    return distance
+
+
 def alternatives(doc, mount):
     active = doc.get("result") or doc["history"][-1]["id"]
     yield "existing", []
@@ -75,16 +84,7 @@ def recommendations(current, mode="local", provider=None, evidence=None):
         and chosen.get("motion") in ("fixed", "slide")
     ):
         motion, reviewer = chosen["motion"], "selected_candidate"
-    minimum, missing_travel = 0, []
-    if "required_travel" in mount and motion != "fixed":
-        try:
-            minimum = length_mm(doc, mount["required_travel"])
-        except NeedValues as exc:
-            if motion == "slide":
-                raise
-            missing_travel = exc.names
-        if minimum < 0:
-            raise DesignError("Required travel must be nonnegative")
+    declared_travel = required_travel(doc, mount) if motion == "slide" else None
     parent = {
         k: doc[k]
         for k in ("dialect", "units", "bindings", "relations", "quantities")
@@ -156,8 +156,17 @@ def recommendations(current, mode="local", provider=None, evidence=None):
             )
             continue
         if natural == "slide":
-            if missing_travel:
-                row.update(status="needs_binding", unbound=missing_travel)
+            try:
+                minimum = (
+                    declared_travel
+                    if declared_travel is not None
+                    else required_travel(doc, mount)
+                )
+            except NeedValues as exc:
+                row.update(status="needs_binding", unbound=exc.names)
+                continue
+            except DesignError as exc:
+                row.update(status="invalid_requirement", reason=str(exc))
                 continue
             if np.ptp(row["travel_interval_m"]) * MM_PER_M + GEOMETRIC_MM < minimum:
                 row.update(

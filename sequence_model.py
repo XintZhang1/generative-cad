@@ -259,6 +259,9 @@ class SequencePolicy:
         self.templates = json.loads(
             (folder / TEMPLATES.name).read_text(encoding="utf8")
         )
+        self.fallback_templates = {}
+        for key, template in self.templates.items():
+            self.fallback_templates.setdefault(key.rsplit("/", 1)[-1], template)
         self.state = None
         self.use_kernel = use_kernel
         self.state_status = "native_masks" if use_kernel else "history_only"
@@ -290,37 +293,21 @@ class SequencePolicy:
                 else "kernel_embedding_and_native_masks"
             )
 
-    @torch.inference_mode()
-    def options(self, execution):
-        import cadquery as cq
-
-        doc = execution.document
-        tokens = encode(symbolic_view(doc))
-        model = self.model
-        ids = torch.tensor(
-            [model.ids(tokens[-CONTEXT:])], device=model.word.weight.device
-        )
+    def choices(self, doc, family, signals):
         receiver = doc.get("result") or (
             doc["history"][-1]["id"] if doc["history"] else None
         )
-        allowed = (
-            WORKPLANE
-            if isinstance(execution.result, cq.Workplane)
-            else SKETCH
-            if isinstance(execution.result, cq.Sketch)
-            else SHAPE
-            if isinstance(execution.result, cq.Shape)
-            else frozenset()
+        allowed = {"Workplane": WORKPLANE, "Sketch": SKETCH, "Shape": SHAPE}.get(
+            family, frozenset()
         )
         parent = next((s["op"] for s in doc["history"] if s["id"] == receiver), "root")
         choices = {STOP: None}
-        signals = execution.kernel_tokens if self.use_kernel else []
         for op in sorted(allowed | CONSTRUCT):
-            if "OP." + op not in model.lookup:
+            if "OP." + op not in self.model.lookup:
                 continue
             if (
                 ("BODY.NO_SOLID" in signals or "BODY.NO_GEOMETRY" in signals)
-                and isinstance(execution.result, cq.Workplane)
+                and family == "Workplane"
                 and op
                 in {
                     "fillet",
@@ -339,13 +326,33 @@ class SequencePolicy:
             key = ("root" if op in CONSTRUCT else parent) + "/" + op
             template = self.templates.get(key)
             if template is None:
-                template = next(
-                    (v for k, v in self.templates.items() if k.endswith("/" + op)), None
-                )
+                template = self.fallback_templates.get(op)
             if template is not None:
                 candidate = instantiate(doc, op, receiver, template)
                 if candidate is not None:
                     choices[op] = candidate
+        return choices
+
+    @torch.inference_mode()
+    def options(self, execution):
+        import cadquery as cq
+
+        doc = execution.document
+        model = self.model
+        tokens = encode(symbolic_view(doc))
+        ids = torch.tensor(
+            [model.ids(tokens[-CONTEXT:])], device=model.word.weight.device
+        )
+        signals = execution.kernel_tokens if self.use_kernel else []
+        family = next(
+            (
+                kind.__name__
+                for kind in (cq.Workplane, cq.Sketch, cq.Shape)
+                if isinstance(execution.result, kind)
+            ),
+            None,
+        )
+        choices = self.choices(doc, family, signals)
         state = self.state([signals]) if self.state is not None else None
         logits = model(ids, state)[0, -1, [model.lookup["OP." + k] for k in choices]]
         probabilities = logits.softmax(0).cpu().tolist()

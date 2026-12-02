@@ -1,7 +1,6 @@
 """Run a user's modelling history, validate alternatives and render a predicted completion."""
 
 import argparse
-from hashlib import sha256
 from dataclasses import dataclass
 import json
 from pathlib import Path
@@ -26,7 +25,7 @@ from symbolic import (
     LABEL,
 )
 from prepare import ROOT, write_json
-from rendering import conditions, fit_camera, save_rgb, studio_rgb, triangles
+from rendering import conditions, fit_camera, render_input_id, save_rgb, studio_rgb, triangles
 
 
 EXAMPLE = ROOT / "examples" / "mounting_plate.json"
@@ -78,12 +77,13 @@ def accepted(doc, candidate):
 
 
 class Engine:
-    def __init__(self, model_dir=MODELS, device=None, evidence=None):
+    def __init__(self, model_dir=MODELS, device=None, evidence=None, *, tessellate=triangles):
         from evidence import Evidence
 
         self.evidence = evidence or Evidence(model_dir=model_dir, device=device or "auto")
         self.evidence.wake()
         self.last_projection = None
+        self.tessellate = tessellate
         self.model_dir, self.public_policy = model_dir, None
         self.device = torch.device(device) if device else device_for_run()
         self.policy = load_lm(model_dir, self.device)
@@ -196,15 +196,20 @@ class Engine:
         start = perf_counter()
         states = [s for s in (analysis.state, forecast.next_state, forecast.final_state) if s is not None]
         unique_states = {id(s): s for s in states}
-        meshes = [triangles(s.shape) for s in unique_states.values()]
-        view = (size, azimuth, tuple(sha256(mesh).digest() for mesh in meshes))
+        shapes = [s.shape for s in unique_states.values()]
+
+        def view_key():
+            return size, azimuth, tuple(render_input_id(s) for s in shapes)
+
+        before = view_key()
         previous = self.last_projection
-        if previous is not None and previous[0] == view:
+        if previous is not None and before in previous[0]:
             projected = previous[1]
         else:
+            meshes = [self.tessellate(s) for s in shapes]
             camera = fit_camera(meshes, azimuth)
             projected = tuple(conditions(mesh, camera, size) for mesh in meshes)
-            self.last_projection = (view, projected)
+            self.last_projection = ((before, view_key()), projected)
         buffers = dict(zip(unique_states, projected))
         exact = {"current": studio_rgb(buffers[id(analysis.state)])}
         if forecast.next_state:

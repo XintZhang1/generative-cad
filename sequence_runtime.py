@@ -222,7 +222,12 @@ def checked_rollout(service, initial, mode, horizon):
         if (
             preferred
             and preferred["op"] == STOP
-            and not any(r["rank"] < preferred["rank_before_replay"] for r in rejected)
+            and (
+                len(options) > 1
+                or not any(
+                    r["rank"] < preferred["rank_before_replay"] for r in rejected
+                )
+            )
         ):
             return current, selected, first, log, "finish"
         choices = [o for o in options if o["op"] != STOP]

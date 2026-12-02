@@ -59,15 +59,20 @@ def clean_env():
 
 def stop_worker(process):
     if os.name == "nt" and process.poll() is None:
-        subprocess.run(
-            ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=15,
-        )
-    if process.poll() is None:
-        process.kill()
-    process.wait()
+        try:
+            subprocess.run(
+                ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=15,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    try:
+        if process.poll() is None:
+            process.kill()
+    finally:
+        process.wait()
 
 
 def verified_factory_change(tree, base, head):

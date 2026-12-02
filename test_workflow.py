@@ -47,21 +47,30 @@ class SymbolicCAD(unittest.TestCase):
 
     def test_projection_reuse_tracks_shape_and_camera(self):
         import numpy as np
+        from rendering import triangles
 
-        a = self.engine.analyze(self.source)
-        f = self.engine.forecast(a)
-        first, _ = self.engine.frames(a, f, size=72, steps=1)
-        snapshot = self.engine.last_projection
-        again, _ = self.engine.frames(a, f, size=72, steps=1)
-        self.assertIs(self.engine.last_projection, snapshot)
+        calls=[]
+        def counted(shape):
+            calls.append(1)
+            return triangles(shape)
+        engine=Engine(tessellate=counted)
+
+        a = engine.analyze(self.source)
+        f = engine.forecast(a)
+        first, _ = engine.frames(a, f, size=72, steps=1)
+        first_calls=len(calls)
+        snapshot = engine.last_projection
+        again, _ = engine.frames(a, f, size=72, steps=1)
+        self.assertIs(engine.last_projection, snapshot)
+        self.assertEqual(len(calls),first_calls)
         np.testing.assert_array_equal(first["current"], again["current"])
-        self.engine.frames(a, f, size=72, azimuth=20, steps=1)
-        self.assertIsNot(self.engine.last_projection, snapshot)
-        self.engine.frames(a, f, size=72, steps=1)
+        engine.frames(a, f, size=72, azimuth=20, steps=1)
+        self.assertIsNot(engine.last_projection, snapshot)
+        engine.frames(a, f, size=72, steps=1)
         changed = deepcopy(self.source)
         changed["bindings"]["T"] *= 1.5
-        b = self.engine.analyze(changed)
-        image, _ = self.engine.frames(b, self.engine.forecast(b), size=72, steps=1)
+        b = engine.analyze(changed)
+        image, _ = engine.frames(b, engine.forecast(b), size=72, steps=1)
         self.assertFalse(np.array_equal(image["current"], first["current"]))
 
     def test_dependency_cycle_and_multiple_unknowns(self):

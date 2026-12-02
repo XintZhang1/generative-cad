@@ -137,7 +137,7 @@ def collect(corpus, out, limits):
         log.replace(out / "prefixes.jsonl")
 
 
-def train(folder, destination):
+def train(folder, destination, corpus=ROOT / "data/zero-to-cad/cases.jsonl"):
     import torch
     from sequence_model import CONTEXT, STOP, SequencePolicy, StateEmbedding, vocabulary
     from kernel_tokens import SCHEMA, contract_hash
@@ -191,15 +191,35 @@ def train(folder, destination):
         return out, torch.tensor([y for _, _, y in batch], device=device)
 
     @torch.inference_mode()
-    def evaluate(data, mode, strength=1.0):
-        loss, top1, top3 = 0.0, 0, 0
+    def evaluate(data, mode, strength=1.0, eligible=None):
+        loss, top1, top3, covered = 0.0, 0, 0, 0
         for start in range(0, len(data), 24):
             out, y = logits(data[start : start + 24], mode, strength)
+            if eligible is not None:
+                mask = torch.zeros_like(out, dtype=torch.bool)
+                for i, choices in enumerate(eligible[start : start + len(y)]):
+                    mask[i, choices] = True
+                available = mask.gather(1, y[:, None]).flatten()
+                out = out.masked_fill(~mask, -torch.inf)[available]
+                y = y[available]
+            covered += len(y)
+            if not len(y):
+                continue
             top = out.topk(3).indices
             loss += float(torch.nn.functional.cross_entropy(out, y, reduction="sum"))
             top1 += int((top[:, 0] == y).sum())
             top3 += int((top == y[:, None]).any(1).sum())
-        return {"n": len(data), "top1": top1, "top3": top3, "nll": loss / len(data)}
+        result = {
+            "n": len(data),
+            "top1": top1,
+            "top3": top3,
+            "nll": loss / covered if covered else None,
+        }
+        if eligible is not None:
+            result.update(
+                eligible_labels=covered, unavailable_labels=len(data) - covered
+            )
+        return result
 
     opt = torch.optim.AdamW(state.parameters(), lr=0.001)
     baseline = evaluate(sets["val"], "history")
@@ -245,11 +265,65 @@ def train(folder, destination):
         "base_sha256": sha256((ROOT / "models/sequence.pt").read_bytes()).hexdigest(),
         "corpus_sha256": sha256((folder / "prefixes.jsonl").read_bytes()).hexdigest(),
     }
-    history, full = (report["held_out"][m] for m in ("history", "full"))
+    from cad_sequence import symbolic_view
+    from sequence_model import encode
+
+    programs = {
+        r["signature"]: r["document"]
+        for r in (json.loads(line) for line in corpus.open(encoding="utf8"))
+        if r["split"] == "test"
+    }
+    indices = {op: i for i, op in enumerate(commands)}
+    eligible = []
+    for r in rows:
+        if r["split"] != "test" or "state" not in r or r["label"] not in indices:
+            continue
+        case, at = r["id"].rsplit(".", 1)
+        source = programs[case]
+        doc = {**source, "history": source["history"][: int(at)]}
+        if int(at) != len(source["history"]):
+            doc.pop("result", None)
+        if encode(symbolic_view(doc)) != r["prefix"]:
+            raise ValueError("Frozen history no longer matches the eligibility corpus.")
+        signals = r["state"]
+        if "TARGET.Workplane" in signals:
+            family = "Workplane"
+        elif "TARGET.Sketch" in signals:
+            family = "Sketch"
+        elif "TARGET.OTHER" in signals:
+            family = None
+        elif any(
+            "TARGET." + s in signals
+            for s in (
+                "Shape",
+                "Compound",
+                "CompSolid",
+                "Solid",
+                "Shell",
+                "Face",
+                "Wire",
+                "Edge",
+                "Vertex",
+            )
+        ):
+            family = "Shape"
+        else:
+            raise ValueError("Receiver family missing from the frozen state.")
+        eligible.append([indices[op] for op in policy.choices(doc, family, signals)])
+    report["runtime_eligible"] = {
+        m: evaluate(sets["test"], m, eligible=eligible) for m in ("history", "full")
+    }
+
+    def holds(pair):
+        before, after = pair["history"], pair["full"]
+        return (
+            after["nll"] is not None
+            and after["nll"] <= before["nll"]
+            and all(after[k] >= before[k] for k in ("top1", "top3"))
+        )
+
     report["meets_ranking_gate"] = bool(
-        best_epoch
-        and full["nll"] <= history["nll"]
-        and all(full[k] >= history[k] for k in ("top1", "top3"))
+        best_epoch and holds(report["held_out"]) and holds(report["runtime_eligible"])
     )
     destination.mkdir(exist_ok=True, parents=True)
     torch.save(
@@ -292,4 +366,4 @@ if __name__ == "__main__":
     elif a.action == "worker":
         worker(a.queue, a.out)
     else:
-        train(a.out, a.models)
+        train(a.out, a.models, a.corpus)

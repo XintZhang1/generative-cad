@@ -29,6 +29,25 @@ def two_blocks(offset):
 
 
 class KernelStateTests(unittest.TestCase):
+    def test_ranked_finish_beats_a_lower_valid_edit(self):
+        from evidence import Evidence
+        from sequence_model import STOP
+        from sequence_runtime import SequenceService,checked_rollout
+
+        class RankedPolicy:
+            def options(self,current):
+                receiver=current.document["history"][-1]["id"]
+                def bound(op,args,p):
+                    return op,p,{"event":{"id":"trial_"+op,"op":op,"on":receiver,"args":args},"relations":{},"bindings":{}}
+                return [bound("fillet",[1000],.6),(STOP,.3,None),bound("faces",[">Z"],.1)]
+        current=replay(parse_program("import cadquery as cq\nresult=cq.Workplane().box(12,10,8)"))
+        with tempfile.TemporaryDirectory() as tmp:
+            service=SequenceService(evidence=Evidence(state_dir=tmp),policy=RankedPolicy())
+            verified,chosen,_,trace,stop=checked_rollout(service,current,"local",2)
+        self.assertEqual((stop,chosen),("finish",[]))
+        self.assertIs(verified,current)
+        self.assertTrue(trace[0]["rejected"])
+
     def test_failure_rewinds_only_the_predicted_suffix(self):
         from evidence import Evidence
         from sequence_model import STOP

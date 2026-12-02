@@ -10,7 +10,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from kernel import read_step
 from rendering import PAPER, conditions, fit_camera, studio_rgb, triangles
 
 
@@ -130,8 +129,12 @@ def read_case(root, case_id):
 
 
 def paired_views(folders):
+    import cadquery as cq
+
     meshes = [
-        triangles(read_step(folder / "predicted.step")) if folder else None
+        triangles(cq.importers.importStep(str(folder / "predicted.step")).val().wrapped)
+        if folder
+        else None
         for folder in folders
     ]
     return meshes

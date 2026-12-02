@@ -95,7 +95,7 @@ class SceneGenerationTests(unittest.TestCase):
         self.assertEqual(
             result["history"][-1]["args"], [["$zero", "-$half_w", "$height"]]
         )
-        self.assertAlmostEqual(replay(result).result.BoundingBox().zlen, 34)
+        self.assertAlmostEqual(replay(result).result.val().BoundingBox().zlen, 34)
         tagged = compile_proposal(
             source, proposal([["tagged", "body", "tag", ["width"]]])
         )

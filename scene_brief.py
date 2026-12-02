@@ -51,8 +51,8 @@ ROLE_NAMES = {
 }
 CHINESE_ROLES = "|".join(sorted(ROLE_NAMES, key=len, reverse=True))
 ROLE = re.compile(
-    rf"(?P<label>\$?[A-Za-z_][A-Za-z_0-9]*|{CHINESE_ROLES})\s*"
-    r"(?:(?:is|of)\b|[为是约])?\s*(?P<assignment>[=：:])?\s*$",
+    rf"(?P<label>(?<![A-Za-z_0-9$])\$?[A-Za-z_][A-Za-z_0-9]*|{CHINESE_ROLES})\s*"
+    r"(?:(?:is|of)\b|约为|[为是约])?\s*(?P<assignment>[=：:])?\s*$",
     re.IGNORECASE,
 )
 
@@ -60,16 +60,17 @@ ROLE = re.compile(
 def dimension_role(prefix, declared):
     match = ROLE.search(prefix)
     if not match:
-        return None
+        return None, False
     label = match["label"]
     if label in ROLE_NAMES:
-        return ROLE_NAMES[label]
+        return ROLE_NAMES[label], False
     name = label.removeprefix("$")
-    if label.startswith("$") or match["assignment"] or name in declared or "_" in name:
-        return name
+    named = label.startswith("$") or bool(match["assignment"]) or "_" in name
+    if named or name in declared:
+        return name, named
     if name.lower() in ROLE_NAMES.values():
-        return name.lower()
-    return None
+        return name.lower(), False
+    return None, False
 
 
 def prepare_brief(doc):
@@ -97,7 +98,7 @@ def prepare_brief(doc):
         prior = provenance.get("symbols", ())
         if not isinstance(prior, list) or len(prior) != len(measurements):
             prior = ()
-    used, pieces = [], []
+    used, pieces, named_mentions = [], [], {}
     end = 0
     for index, match in enumerate(measurements):
         prefix = context[end : match.start()]
@@ -112,15 +113,16 @@ def prepare_brief(doc):
             ) from exc
         if not isfinite(number) or (number == 0 and supplied != 0):
             raise DesignError("The described length is outside the numeric range.")
-        label = dimension_role(prefix, declared)
+        label, named = dimension_role(prefix, declared)
         previous = prior[index] if prior else None
         if (
             isinstance(previous, str)
-            and previous in bindings
             and quantities.get(previous) == "length"
-            and previous not in relations
+            and (previous in bindings or previous in relations)
         ):
             name = previous
+        elif named and (label, number) in named_mentions:
+            name = named_mentions[label, number]
         elif (
             label in declared
             and label not in used
@@ -129,7 +131,8 @@ def prepare_brief(doc):
             and quantities.get(label, "length") == "length"
         ):
             name = label
-            bindings[name] = number
+            if bindings.get(name) is None:
+                bindings[name] = number
         else:
             base = label or "brief_length"
             name, suffix = base, 2
@@ -139,6 +142,8 @@ def prepare_brief(doc):
             bindings[name] = number
         reserved.add(name)
         quantities[name] = "length"
+        if named:
+            named_mentions[label, number] = name
         used.append(name)
         pieces.extend((prefix, "$" + name))
         end = match.end()

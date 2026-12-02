@@ -21,7 +21,7 @@ def model_context(text):
         return word if word.startswith("$") else f"<Q{next(slots)}>"
 
     return re.sub(
-        r"\$[A-Za-z_]\w*|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?", symbolic, text
+        r"\$[A-Za-z_][A-Za-z_0-9]*|[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?", symbolic, text
     )
 
 

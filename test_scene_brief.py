@@ -69,12 +69,35 @@ class SceneBriefTests(unittest.TestCase):
         blank, _ = prepare_brief({"context": "生成一个宽度待定的箱子"})
         self.assertNotIn("bindings", blank)
 
+    def test_symbol_suffix_and_chinese_prose_have_separate_numeric_boundaries(self):
+        source = {
+            "units": "mm",
+            "context": "$rib2宽8cm另设11个孔；参照$rib2还有12个孔，速度20m/s，面积15mm²。",
+        }
+        result, task = prepare_brief(source)
+        self.assertEqual(result["bindings"], {"width": 80.0})
+        self.assertEqual(
+            task,
+            "$rib2宽$width另设<Q0>个孔；参照$rib2还有<Q1>个孔，速度<Q2>m/s，面积<Q3>mm²。",
+        )
+
     def test_a_changed_brief_keeps_prior_dimensions_used_by_a_prefix(self):
         old, _ = prepare_brief({"context": "宽8cm"})
         old["context"] = "宽9cm"
         new, task = prepare_brief(old)
         self.assertEqual(new["bindings"], {"width": 0.08, "width_2": 0.09})
         self.assertEqual(task, "宽$width_2")
+
+    def test_an_explicit_repeated_symbol_and_an_edited_relation_stay_shared(self):
+        source = {"context": "$span=8cm，另一个零件沿用 $span=80mm。"}
+        measured, task = prepare_brief(source)
+        self.assertEqual(measured["bindings"], {"span": 0.08})
+        del measured["bindings"]["span"]
+        measured["bindings"]["half_span"] = 0.06
+        measured["relations"] = {"span": {"kind": "double", "args": ["half_span"]}}
+        derived, new_task = prepare_brief(measured)
+        self.assertEqual(derived, measured)
+        self.assertEqual(new_task, task)
 
     def test_an_explicit_measurement_can_supply_a_missing_prefix_binding(self):
         source = {

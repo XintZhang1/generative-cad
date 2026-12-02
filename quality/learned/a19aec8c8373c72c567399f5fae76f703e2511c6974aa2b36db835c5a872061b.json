@@ -1,0 +1,10 @@
+{
+  "id": "CAD-a19aec8c8373",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_native_eval.py"
+  ],
+  "digest": "a19aec8c8373c72c567399f5fae76f703e2511c6974aa2b36db835c5a872061b",
+  "rejected_commit": "b8827f5bc3c46f706888b6550f2b7922b1f3b698",
+  "reason": "Read the loaded precision and include packed projection weights when accounting for quantized architectures."
+}

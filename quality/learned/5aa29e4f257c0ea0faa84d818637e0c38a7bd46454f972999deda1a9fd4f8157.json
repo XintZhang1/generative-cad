@@ -1,0 +1,10 @@
+{
+  "id": "CAD-5aa29e4f257c",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_train.py"
+  ],
+  "digest": "5aa29e4f257c0ea0faa84d818637e0c38a7bd46454f972999deda1a9fd4f8157",
+  "rejected_commit": "9a3db2a868dc330d514ebc240f16601f9013e91d",
+  "reason": "Split by project across all domains. A domain-qualified key can train on another task from the same held-out project."
+}

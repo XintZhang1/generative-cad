@@ -12,25 +12,34 @@ from cad_sequence import symbolic_view, vocabulary
 from command_lm import CommandGPT, CONTEXT
 from sequence_model import STOP, encode
 from workflow_corpus import DEFAULT, ROOT, digest, lines, observed
+from workflow_evaluate import prefix_id
 
 
 def align_predictions(folder, rows, corpus_hash):
     report = json.loads((folder / "report.json").read_bytes())
     if report["corpus_sha256"] != corpus_hash or report["quantization"] != "none":
         raise ValueError("Stored predictions use a different corpus or quantization.")
-    predictions = [
-        p
-        for p in lines(folder / "predictions.jsonl")
-        if p["domain"] == "public" and p["condition"] == "full"
-    ]
-    values = []
-    for row, pred in zip(rows, predictions, strict=True):
-        if pred["family"] != row["family"] or pred["expected"] != row["target"]:
-            raise ValueError(
-                "Stored prediction order differs from stable evaluation order."
-            )
-        values.append(pred["model"][0] if pred["model"] else None)
-    hits = sum(value == row["target"][0] for value, row in zip(values, rows))
+    expected = {prefix_id(row): row for row in rows}
+    if len(expected) != len(rows):
+        raise ValueError("Duplicate corpus prefix identity.")
+    values = {}
+    for pred in lines(folder / "predictions.jsonl"):
+        if pred["domain"] != "public" or pred["condition"] != "full":
+            continue
+        key = pred.get("prefix_id")
+        if key not in expected or pred.get("corpus_sha256") != corpus_hash:
+            raise ValueError("Unknown prefix or corpus identity; regenerate stored predictions.")
+        if key in values:
+            raise ValueError(f"Duplicate prediction for prefix {key}.")
+        row = expected[key]
+        if (pred["family"], pred["expected"], pred["source_id"], pred["prefix_length"]) != (
+            row["family"], row["target"], row["source_id"], row["prefix_length"]
+        ):
+            raise ValueError(f"Stored source position, family or target differs for prefix {key}.")
+        values[key] = pred["model"][0] if pred["model"] else None
+    if expected.keys() != values.keys():
+        raise ValueError("Missing public prefix predictions.")
+    hits = sum(value == expected[key]["target"][0] for key, value in values.items())
     if (
         hits != report["domains"]["public"]["full"]["operation"]["correct"]
         or hits != report["public_operation_ranking"]["top1"]
@@ -80,15 +89,19 @@ def evaluate(folder):
         for r in lines(corpus)
         if r["split"] == "test" and r["domain"] == "public" and r["audit_public"]
     ]
-    # This matches workflow_evaluate.batches: stable sort by length of the original context.
-    rows.sort(key=lambda r: len(r["context"]))
     current_hash = digest(corpus)
     variants = {"compact": "eval-compact", "large": "eval-large-pointer"}
-    forecasts, checkpoints = {}, {}
+    forecasts, checkpoints, receipts = {}, {}, {}
     for name, work in variants.items():
         forecasts[name], checkpoints[name] = align_predictions(
             folder / work, rows, current_hash
         )
+        receipts[name] = {
+            "file": f"{work}/predictions.jsonl",
+            "sha256": digest(folder / work / "predictions.jsonl"),
+            "public_full_prefixes": len(forecasts[name]),
+            "identity": "workflow-prefix-v1",
+        }
     checkpoints["legacy"] = digest(weights)
     frozen_rows = {
         r["id"]: r for r in lines(frozen) if r["split"] == "test" and "state" in r
@@ -108,7 +121,7 @@ def evaluate(folder):
     ops = [op for op in [*vocabulary(), STOP] if "OP." + op in model.lookup]
     columns = [model.lookup["OP." + op] for op in ops]
     examples = []
-    for i, row in enumerate(rows):
+    for row in rows:
         family = row["family"].removeprefix("zero:")
         pos = row["prefix_length"]
         key = f"{family}.{pos}"
@@ -135,10 +148,13 @@ def evaluate(folder):
         )
         output = model(torch.tensor([model.ids(tokens[-CONTEXT:])]))[0, -1, columns]
         choice = ops[int(output.topk(3).indices[0])]
-        choices = {k: v[i] for k, v in forecasts.items()}
+        record_id = prefix_id(row)
+        choices = {k: v[record_id] for k, v in forecasts.items()}
         examples.append(
             dict(
                 id=key,
+                prefix_id=record_id,
+                source_id=row["source_id"],
                 part=family,
                 expected="OP." + expected,
                 choices={
@@ -174,6 +190,7 @@ def evaluate(folder):
         prefixes=len(examples),
         hits=hits,
         checkpoint_sha256=checkpoints,
+        prediction_receipts=receipts,
         workflow_corpus_sha256=current_hash,
         baseline_corpus_sha256=digest(raw),
         frozen_sha256=digest(frozen),
@@ -182,8 +199,8 @@ def evaluate(folder):
         },
         protocol="Raw-first-token hits for compact/large from stored, full-condition CUDA predictions with only reserved output tokens suppressed; "
         "legacy ranks known operation vocabulary, frequency uses training transitions. No CAD replay. "
-        "Recreate stable context-length order from the same corpus before joining by signature and cut position; "
-        "stored predictions alone contain no cut ID. Paired percentile bootstrap draws whole tested parts with "
+        "Join by the versioned hash of the observed tokens and source position, verified against the frozen public prefix and corpus hash. "
+        "Paired percentile bootstrap draws whole tested parts with "
         "replacement 10000 times, seed 731, weighting by retained prefixes. Not corrected for multiple comparisons. "
         "Source has part signatures; project, original author and generator family were not sampling units.",
         rows=examples,
@@ -255,11 +272,11 @@ def unique_inputs(folder, original):
         "long_validation": [r for r in supplement if r["split"] == "val"],
         "long_test": [r for r in supplement if r["split"] == "test"],
     }
-    key = lambda r: f"{r['family'].removeprefix('zero:')}.{r['prefix_length']}"
-    flags = {key(r): bool(contexts["public"].get(fingerprint(r))) for r in public}
-    if len(flags) != len(original["rows"]):
-        raise ValueError("Frozen prefix identity count differs.")
-    examples = [e for e in original["rows"] if not flags[e["id"]]]
+    flags = {prefix_id(r): bool(contexts["public"].get(fingerprint(r))) for r in public}
+    scored_ids = [e["prefix_id"] for e in original["rows"]]
+    if len(flags) != len(public) or len(scored_ids) != len(flags) or set(scored_ids) != set(flags):
+        raise ValueError("Frozen prefix identities differ.")
+    examples = [e for e in original["rows"] if not flags[e["prefix_id"]]]
     parts = sorted({r["part"] for r in examples})
     idx = {part: i for i, part in enumerate(parts)}
     ids = np.array([idx[e["part"]] for e in examples])
@@ -285,6 +302,7 @@ def unique_inputs(folder, original):
         "Score retained prefixes once. Paired 95% percentile intervals in percentage points use 10,000 whole-part bootstrap draws, seed 731.",
         source_sha256=hashes,
         checkpoint_sha256=original["checkpoint_sha256"],
+        prediction_receipts=original["prediction_receipts"],
         overlap={name: overlap(group) for name, group in groups.items()},
         unseen_prefixes=len(examples),
         parts=len(parts),
@@ -292,7 +310,7 @@ def unique_inputs(folder, original):
         comparisons={a + "_minus_" + b: v for (a, b), v in pairs.items()},
     )
     return result, [
-        dict(e, exact_training_input=flags[e["id"]]) for e in original["rows"]
+        dict(e, exact_training_input=flags[e["prefix_id"]]) for e in original["rows"]
     ]
 
 

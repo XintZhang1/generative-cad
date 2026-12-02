@@ -21,7 +21,7 @@ GENERATORS = {
     "assembly": mounting_family,
     "cae_prep": analysis_family,
 }
-FORMAT = "workflow-feedback/1"
+FORMAT = "workflow-feedback/2"
 POLICY = "symbolic-synthetic/1"
 PROJECT_POLICY = "symbolic-project/1"
 PUBLIC_KCS = "public:kcs:forward-shoulder"
@@ -60,6 +60,11 @@ def canonical(value):
 
 def identity(value):
     return sha256(canonical(value).encode("utf8")).hexdigest()
+
+
+def complete_episode(ep):
+    """Legacy ledgers did not record termination, even when their replay succeeded."""
+    return ep.get("schema") == FORMAT and ep.get("ended") is True
 
 
 def kernel_version():
@@ -323,6 +328,8 @@ class FeedbackStore:
             """)
 
     def verify(self, ep, action):
+        if not complete_episode(ep):
+            return {"status": "unverified", "method": "candidate_end_not_confirmed"}
         if ep["family"] == PUBLIC_KCS:
             from workflow_native_eval import verify_public_action
 
@@ -379,6 +386,10 @@ class FeedbackStore:
                     "Consent must identify the recorded deployment family or public KCS holdout"
                 )
             if enabled:
+                if not complete_episode(ep):
+                    raise ValueError(
+                        "Project review requires a confirmed action boundary"
+                    )
                 project_payload(ep)
                 if family == PUBLIC_KCS:
                     from workflow_native_eval import match_public_kcs
@@ -423,8 +434,16 @@ class FeedbackStore:
         kernel_version,
         *,
         origin="local_model",
+        ended=None,
         share=False,
     ):
+        """Record an observed END flag; omitted means unknown, including legacy imports.
+
+        A manually composed, deliberately finished action may set origin='manual_action'
+        and ended=True. Its origin remains distinct from a decoder observation.
+        """
+        if ended is not None and type(ended) is not bool:
+            raise ValueError("ended must be a JSON boolean or null")
         if (
             row["split"] not in ("train", "val", "test", "deployment")
             or not isinstance(candidate, list)
@@ -435,13 +454,16 @@ class FeedbackStore:
         ep.update(
             schema=FORMAT,
             candidate=candidate,
+            ended=ended,
             model_version=model_version,
             kernel_version=kernel_version,
             origin=origin,
         )
         key = identity(ep)
         trusted = match_scenario(ep)
-        if share and (trusted is None or not check_action_tokens(candidate)):
+        if share and (
+            trusted is None or (ended is True and not check_action_tokens(candidate))
+        ):
             raise ValueError(
                 "External review accepts only registered synthetic contexts and allow-listed actions"
             )
@@ -450,7 +472,7 @@ class FeedbackStore:
             "test",
         ):
             raise ValueError("Public KCS is permanently reserved for testing")
-        outcome = self.verify(ep, candidate)
+        outcome = self.verify(ep, candidate) if complete_episode(ep) else None
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if deployment_family(ep["family"]):
@@ -467,9 +489,9 @@ class FeedbackStore:
             inserted = db.execute(
                 "INSERT OR IGNORE INTO episodes VALUES(?,?)", (key, canonical(ep))
             ).rowcount
-            if inserted:
+            if inserted and outcome is not None:
                 self.event(db, key, "replay", {"action": candidate, **outcome})
-            if share and not self.last(db, key, "consent"):
+            if share and complete_episode(ep) and not self.last(db, key, "consent"):
                 self.event(db, key, "consent", {"policy": POLICY})
         return key
 
@@ -519,10 +541,11 @@ class FeedbackStore:
                 "decision": decision,
                 "chosen": chosen,
                 "reason": reason,
+                "candidate_ended": ep.get("ended"),
             }
             if self.last(db, key, "review") != review:
                 self.event(db, key, "review", review)
-                if chosen is not None:
+                if chosen is not None and complete_episode(ep):
                     self.event(
                         db, key, "replay", {"action": chosen, **self.verify(ep, chosen)}
                     )
@@ -545,6 +568,10 @@ class FeedbackStore:
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             ep = self.episode(db, key)
+            if not complete_episode(ep):
+                raise ValueError(
+                    "A runtime receipt requires a confirmed action boundary"
+                )
             event = {
                 "action": action,
                 "status": status,
@@ -570,14 +597,14 @@ class FeedbackStore:
     def permitted(self, db, key, policies, project):
         consent = self.last(db, key, "consent") or {}
         policy = consent.get("policy")
+        ep = self.episode(db, key)
         return (
-            consent.get("enabled", True)
+            complete_episode(ep)
+            and consent.get("enabled", True)
             and policy in (POLICY, PROJECT_POLICY)
             and (policies is None or policy in policies)
             and (
-                policy != PROJECT_POLICY
-                or policies is None
-                or self.episode(db, key)["family"] == project
+                policy != PROJECT_POLICY or policies is None or ep["family"] == project
             )
         )
 
@@ -687,6 +714,8 @@ class FeedbackStore:
         with self.connect() as db:
             for key, body in db.execute("SELECT id,body FROM episodes ORDER BY rowid"):
                 ep = json.loads(body)
+                if not complete_episode(ep):
+                    continue
                 deployment = ep["split"] == "deployment" and deployment_family(
                     ep["family"]
                 )
@@ -725,6 +754,8 @@ class FeedbackStore:
                     preference_reason="replay_verified_edit",
                     source=actor,
                     episode_id=key,
+                    candidate_ended=ep["ended"],
+                    candidate_origin=ep["origin"],
                     model_version=ep["model_version"],
                     kernel_version=ep["kernel_version"],
                     export_verifier=sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -750,7 +781,9 @@ def main():
     sample.add_argument(
         "sample",
         type=Path,
-        help="JSON with family, split, domain, context, candidate and version IDs",
+        help="JSON with family, split, domain, context, candidate, version IDs and ended. "
+        "The default origin is manual_action; set ended=true for a deliberately finished action. "
+        "Omit ended to archive an unknown boundary without replay or training.",
     )
     note = commands.add_parser("observe")
     note.add_argument("episode")
@@ -792,7 +825,12 @@ def main():
         row = json.loads(args.sample.read_bytes())
         print(
             store.record(
-                row, row["candidate"], row["model_version"], row["kernel_version"]
+                row,
+                row["candidate"],
+                row["model_version"],
+                row["kernel_version"],
+                origin=row.get("origin", "manual_action"),
+                ended=row.get("ended"),
             )
         )
     elif args.command == "observe":
@@ -823,6 +861,7 @@ def main():
                     row["candidate"],
                     row["checkpoint_sha256"],
                     version,
+                    ended=row.get("ended"),
                     share=args.share_synthetic,
                 )
                 store.review(

@@ -1,0 +1,10 @@
+{
+  "id": "CAD-edab1575983d",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_public_comparison.py"
+  ],
+  "digest": "edab1575983d688b4005cee382224ce3bc5172f5a7109f6d8def893798670443",
+  "rejected_commit": "9a3db2a868dc330d514ebc240f16601f9013e91d",
+  "reason": "Join each author prefix to a recorded stable identity; family and operation alone do not distinguish two openings."
+}

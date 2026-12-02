@@ -18,10 +18,23 @@ from workflow_runtime import (
     WorkflowPredictor,
     project_context,
 )
-from workflow_train import encode_row
+from workflow_train import check_project_holdouts, encode_row
 
 
 class WorkflowDecoderTests(unittest.TestCase):
+    def test_project_holdout_spans_tasks_and_feedback(self):
+        assembly = dict(family="cad-project-41", domain="assembly", split="train")
+        for split in ("val", "test"):
+            with self.subTest(split=split):
+                preparation = {**assembly, "domain": "cae_prep", "split": split}
+                with self.assertRaisesRegex(ValueError, "crosses data splits"):
+                    check_project_holdouts([assembly, preparation], [])
+                with self.assertRaisesRegex(ValueError, "held-out project"):
+                    check_project_holdouts([preparation], [assembly])
+        check_project_holdouts(
+            [assembly, {**assembly, "domain": "cae_prep"}], [assembly]
+        )
+
     def test_paired_arms_start_equal_when_feedback_introduces_a_new_symbol(self):
         context = ["TASK", "KERNEL", "S0", "HISTORY"]
         train = dict(
@@ -35,6 +48,7 @@ class WorkflowDecoderTests(unittest.TestCase):
         feedback = {
             **train,
             "episode_id": "design-edit",
+            "candidate_ended": True,
             "target": ["S1"],
             "rejected": ["S0"],
             "checks": {"chosen": {"status": "pass"}, "rejected": {"status": "fail"}},

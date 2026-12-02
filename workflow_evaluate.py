@@ -16,6 +16,16 @@ from workflow_runtime import WorkflowPredictor, precision
 from workflow_train import read_rows, write_json
 
 
+def prefix_id(row):
+    """Identify the observed input and its source position independently of target and row order."""
+    identity = [
+        row["split"], row["domain"], row["family"], row.get("source"), row.get("source_id"),
+        row.get("id"), row.get("prefix_length"), row.get("timeline_position"), row["context"],
+    ]
+    encoded = json.dumps(identity, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+    return "workflow-prefix-v1/" + sha256(encoded).hexdigest()
+
+
 def rate(n, denominator):
     return {
         "correct": n,
@@ -89,9 +99,14 @@ def rank_public(engine, rows, batch_size, token_budget):
 def measure_domain(engine, rows, omit, batch_size, token_budget):
     op = exact = ended = linked = linked_total = 0
     outputs = []
+    seen = set()
     for batch in batches(rows, batch_size, token_budget):
         predictions = engine.batch([r["context"] for r in batch], omit=omit)
-        for row, result in zip(batch, predictions):
+        for row, result in zip(batch, predictions, strict=True):
+            key = prefix_id(row)
+            if key in seen:
+                raise ValueError(f"Duplicate evaluation prefix {key}")
+            seen.add(key)
             candidate = result["tokens"]
             target = row["target"]
             equal = candidate == target and result["ended"]
@@ -104,6 +119,9 @@ def measure_domain(engine, rows, omit, batch_size, token_budget):
             outputs.append(
                 {
                     "id": row.get("id"),
+                    "prefix_id": key,
+                    "source_id": row.get("source_id"),
+                    "prefix_length": row.get("prefix_length"),
                     "family": row["family"],
                     "expected": target,
                     "model": candidate,
@@ -195,6 +213,9 @@ def main():
         ) else "none",
         "device": args.device,
         "seed": args.seed,
+        "prediction_identity": "workflow-prefix-v1",
+        "batch_size": args.batch,
+        "token_budget": args.tokens,
         "held_out_counts": {k: len(v) for k, v in selected.items()},
     }
     if not args.bench_only:
@@ -218,7 +239,7 @@ def main():
                     for item in detail:
                         stream.write(
                             json.dumps(
-                                {"domain": domain, "condition": name, **item},
+                                {"domain": domain, "condition": name, "corpus_sha256": report["corpus_sha256"], **item},
                                 ensure_ascii=False,
                             )
                             + "\n"

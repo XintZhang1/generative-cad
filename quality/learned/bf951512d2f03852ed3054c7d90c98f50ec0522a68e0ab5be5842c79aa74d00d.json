@@ -1,0 +1,10 @@
+{
+  "id": "CAD-bf951512d2f0",
+  "check": "rejected_statement",
+  "files": [
+    "workflow_runtime.py"
+  ],
+  "digest": "bf951512d2f03852ed3054c7d90c98f50ec0522a68e0ab5be5842c79aa74d00d",
+  "rejected_commit": "9a3db2a868dc330d514ebc240f16601f9013e91d",
+  "reason": "Return the termination status with the tokens. A truncated candidate can end in a syntactically valid operation."
+}

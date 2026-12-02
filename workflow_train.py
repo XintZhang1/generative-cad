@@ -152,6 +152,17 @@ def write_json(path, data):
     temp.replace(path)
 
 
+def check_project_holdouts(rows, feedback_rows):
+    split_by_project = {}
+    for row in rows:
+        project, split = row["family"], row["split"]
+        if split_by_project.setdefault(project, split) != split:
+            raise ValueError(f"Project {project} crosses data splits")
+    for row in feedback_rows:
+        if split_by_project.get(row["family"]) in {"val", "test"}:
+            raise ValueError(f"Feedback belongs to held-out project {row['family']}")
+
+
 def train(args):
     if (
         args.steps <= 0
@@ -169,38 +180,26 @@ def train(args):
     rows = read_rows(args.data)
     for path in args.extra_data:
         rows.extend(read_rows(path))
+    feedback_rows = []
     if args.feedback:
         feedback_rows = read_rows(args.feedback)
         if any(
             r["split"] != "train"
             or not r.get("rejected")
             or not r.get("episode_id")
+            or r.get("candidate_ended") is not True
             or r.get("checks", {}).get("chosen", {}).get("status") != "pass"
             or r.get("checks", {}).get("rejected", {}).get("status") != "fail"
             for r in feedback_rows
         ):
             raise ValueError(
-                "Feedback must contain train-only, reviewed preference pairs"
+                "Feedback requires train-only, replayed pairs with an explicitly completed proposal"
             )
     train_rows = [r for r in rows if r["split"] == "train"]
     val_rows = [r for r in rows if r["split"] == "val"]
     if not train_rows or not val_rows:
         raise ValueError("Training and independent validation rows required")
-    families = {
-        s: {(r["domain"], r["family"]) for r in rows if r["split"] == s}
-        for s in ("train", "val", "test")
-    }
-    if (
-        families["train"] & families["val"]
-        or families["train"] & families["test"]
-        or families["val"] & families["test"]
-    ):
-        raise ValueError("A workflow family crosses data splits")
-    if args.feedback and any(
-        (r["domain"], r["family"]) in families["val"] | families["test"]
-        for r in feedback_rows
-    ):
-        raise ValueError("Feedback belongs to a held-out project")
+    check_project_holdouts(rows, feedback_rows)
     words = vocabulary(train_rows + (feedback_rows if args.feedback else []))
     if args.feedback and args.feedback_replay == "mixed":
         train_rows = train_rows + feedback_rows

@@ -147,7 +147,8 @@ class WorkflowPredictor:
         return result
 
     def predict(self, context):
-        return self.batch([context])[0]["tokens"]
+        """Return both the emitted tokens and whether this proposal reached END."""
+        return self.batch([context])[0]
 
     @torch.inference_mode()
     def score_actions(self, context, actions):
@@ -267,7 +268,8 @@ def main():
             record = {"input": row, "sample": sample, **prediction}
             if feedback is not None:
                 record["episode_id"] = feedback.record(
-                    request, prediction["tokens"], model_version, kernel, share=args.share_synthetic,
+                    request, prediction["tokens"], model_version, kernel,
+                    ended=prediction["ended"], share=args.share_synthetic,
                 )
             print(json.dumps(record, ensure_ascii=False))
 

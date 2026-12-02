@@ -10,6 +10,20 @@
     "large": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
     "legacy": "4d01fc50f1ee12e008a7cad7d404303a40bba2078f5784475c0e97f505bb7263"
   },
+  "prediction_receipts": {
+    "compact": {
+      "file": "eval-compact/predictions.jsonl",
+      "sha256": "9961538d0503729cc546484b005a7f239a586bb3a6e6937a9373a3f5648373f2",
+      "public_full_prefixes": 359,
+      "identity": "workflow-prefix-v1"
+    },
+    "large": {
+      "file": "eval-large-pointer/predictions.jsonl",
+      "sha256": "74482d4dc622ba0506c1572a43ca4b4ab23d7be17d84c8586e5cea3784e3964e",
+      "public_full_prefixes": 359,
+      "identity": "workflow-prefix-v1"
+    }
+  },
   "overlap": {
     "public_fixed": {
       "rows": 359,

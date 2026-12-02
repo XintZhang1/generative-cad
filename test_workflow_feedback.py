@@ -1,5 +1,7 @@
 import json
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -27,14 +29,177 @@ class WorkflowFeedbackTests(unittest.TestCase):
             if r["target"][0] == "OP.name_load_region"
         )
 
+    def test_eos_is_part_of_identity_and_gates_all_feedback_paths(self):
+        row = self.row()
+        keys = [
+            self.store.record(row, row["rejected"], "m", "k", ended=ended, share=True)
+            for ended in (False, None, True)
+        ]
+        self.assertEqual(len(set(keys)), 3)
+        self.assertEqual(self.store.pending(), [keys[2]])
+        for key in keys:
+            self.store.review(key, "human_designer", "accept")
+            self.store.review(key, "human_designer", "edit", row["target"])
+        with self.store.connect() as db:
+            for key in keys[:2]:
+                self.assertIsNone(self.store.last(db, key, "replay"))
+                ep = self.store.episode(db, key)
+                self.assertEqual(
+                    self.store.verify(ep, row["target"])["status"], "unverified"
+                )
+        receipt = self.directory / "receipt.json"
+        receipt.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "boundary"):
+            self.store.observe_execution(
+                keys[0], row["rejected"], "pass", "native", receipt
+            )
+        pairs = self.directory / "pairs.jsonl"
+        self.assertEqual(self.store.export(pairs), 1)
+        pair = json.loads(pairs.read_bytes())
+        self.assertEqual(pair["episode_id"], keys[2])
+        self.assertIs(pair["candidate_ended"], True)
+        for flag in (1, "false"):
+            with self.assertRaisesRegex(ValueError, "boolean"):
+                self.store.record(row, row["target"], "m", "k", ended=flag)
+
+    def test_legacy_replay_and_consent_cannot_supply_missing_eos(self):
+        from workflow_feedback import POLICY, canonical
+
+        row = self.row()
+        old = {k: row[k] for k in ("split", "domain", "family", "context")}
+        old.update(
+            schema="workflow-feedback/1",
+            candidate=row["rejected"],
+            model_version="m",
+            kernel_version="k",
+            origin="local_model",
+        )
+        key = identity(old)
+        with self.store.connect() as db:
+            db.execute("INSERT INTO episodes VALUES(?,?)", (key, canonical(old)))
+            self.store.event(db, key, "consent", {"policy": POLICY})
+            self.store.event(
+                db, key, "replay", {"action": row["target"], "status": "pass"}
+            )
+            self.store.event(
+                db,
+                key,
+                "review",
+                {
+                    "actor": "human_designer",
+                    "decision": "edit",
+                    "chosen": row["target"],
+                },
+            )
+        self.assertEqual(self.store.reconnect(None, allow_synthetic_teacher=True), [])
+        self.assertEqual(self.store.export(self.directory / "legacy.jsonl"), 0)
+        with self.store.connect() as db:
+            self.assertEqual(self.store.episode(db, key), old)
+
+    def test_direct_manual_record_requires_an_explicit_boundary(self):
+        row = self.row()
+        sample = self.directory / "manual.json"
+        data = {
+            **row,
+            "candidate": row["rejected"],
+            "model_version": "manual",
+            "kernel_version": "k",
+        }
+        for has_boundary in (False, True):
+            if has_boundary:
+                data["ended"] = True
+            sample.write_text(json.dumps(data))
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "workflow_feedback.py"),
+                    "--db",
+                    str(self.store.path),
+                    "record",
+                    str(sample),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            key = result.stdout.strip()
+            with self.store.connect() as db:
+                ep = self.store.episode(db, key)
+                self.assertEqual(ep["origin"], "manual_action")
+                self.assertIs(ep["ended"], True if has_boundary else None)
+                self.assertEqual(
+                    self.store.last(db, key, "replay") is not None, has_boundary
+                )
+
+    def test_runtime_cli_retains_syntactically_valid_budget_exhaustion(self):
+        import torch
+        from workflow_decoder import WorkflowDecoder
+        from workflow_runtime import PAD, UNKNOWN, START, END, WorkflowPredictor
+
+        vocab = [PAD, UNKNOWN, START, END, "OP.FINISH", "TASK", "KERNEL", "HISTORY"]
+        arch = {"width": 8, "layers": 1, "heads": 1, "context": 128}
+        model = WorkflowDecoder(len(vocab), **arch)
+        with torch.no_grad():
+            for parameter in model.parameters():
+                parameter.zero_()
+            model.norm.weight.fill_(1)
+            model.word.weight[vocab.index(START), 0] = 1
+            model.word.weight[vocab.index("OP.FINISH"), 0] = 2
+        row = self.row()
+        prediction = {"tokens": ["OP.FINISH"], "ended": False}
+        self.assertEqual(
+            WorkflowPredictor(model, vocab, 128, "cpu", 1).predict(row["context"]),
+            prediction,
+        )
+        checkpoint = self.directory / "model.pt"
+        torch.save(
+            {
+                "vocab": vocab,
+                "architecture": arch,
+                "weights": model.state_dict(),
+                "output_limit": 1,
+            },
+            checkpoint,
+        )
+        inputs = self.directory / "inputs.jsonl"
+        inputs.write_text(json.dumps(row) + "\n")
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "workflow_runtime.py"),
+                str(checkpoint),
+                str(inputs),
+                "--feedback-db",
+                str(self.store.path),
+                "--share-synthetic",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        entry = json.loads(result.stdout)
+        self.assertEqual({k: entry[k] for k in prediction}, prediction)
+        key = entry["episode_id"]
+        with self.store.connect() as db:
+            ep = self.store.episode(db, key)
+            self.assertIs(ep["ended"], False)
+            self.assertEqual(ep["candidate"], ["OP.FINISH"])
+            self.assertIsNone(self.store.last(db, key, "replay"))
+        self.assertEqual(self.store.pending(), [])
+
     def test_retry_redaction_and_independent_acceptance(self):
         row = self.row()
         key = self.store.record(
-            row, row["rejected"], "local-checkpoint", "kernel", share=True
+            row, row["rejected"], "local-checkpoint", "kernel", ended=True, share=True
         )
         self.assertEqual(
             self.store.record(
-                row, row["rejected"], "local-checkpoint", "kernel", share=True
+                row,
+                row["rejected"],
+                "local-checkpoint",
+                "kernel",
+                ended=True,
+                share=True,
             ),
             key,
         )
@@ -77,7 +242,9 @@ class WorkflowFeedbackTests(unittest.TestCase):
     def test_user_text_stays_local_and_heldout_evidence_is_excluded(self):
         row = self.row()
         private = {**row, "context": [*row["context"], "confidential project note"]}
-        key = self.store.record(private, row["target"], "checkpoint", "kernel")
+        key = self.store.record(
+            private, row["target"], "checkpoint", "kernel", ended=True
+        )
         receipt = self.directory / "native-result.json"
         receipt.write_text('{"native_valid": true}', encoding="utf8")
         self.store.observe_execution(key, row["target"], "pass", "occt-replay", receipt)
@@ -87,11 +254,13 @@ class WorkflowFeedbackTests(unittest.TestCase):
             self.assertEqual(len(observed["evidence_sha256"]), 64)
         with self.assertRaisesRegex(ValueError, "registered synthetic"):
             self.store.record(
-                private, row["target"], "checkpoint", "kernel", share=True
+                private, row["target"], "checkpoint", "kernel", ended=True, share=True
             )
         self.assertEqual(self.store.pending(), [])
         row = self.row("test")
-        key = self.store.record(row, row["rejected"], "checkpoint", "kernel")
+        key = self.store.record(
+            row, row["rejected"], "checkpoint", "kernel", ended=True
+        )
         self.store.review(
             key, "codex_design_proxy", "edit", row["target"], "specified load site"
         )
@@ -104,7 +273,9 @@ class WorkflowFeedbackTests(unittest.TestCase):
             if r["target"][0] == "OP.derive_bore"
         )
         op, expr, a, b = row["target"]
-        key = self.store.record(row, [op, expr, b, a], "checkpoint", "kernel")
+        key = self.store.record(
+            row, [op, expr, b, a], "checkpoint", "kernel", ended=True
+        )
         self.store.review(
             key, "codex_design_proxy", "edit", row["target"], "reorder operands"
         )
@@ -112,7 +283,9 @@ class WorkflowFeedbackTests(unittest.TestCase):
 
     def test_project_teacher_requires_matching_family_and_per_episode_permission(self):
         row = {**self.row(), "split": "deployment", "family": "deployment:private_yard"}
-        key = self.store.record(row, row["rejected"], "local-private-model", "kernel")
+        key = self.store.record(
+            row, row["rejected"], "local-private-model", "kernel", ended=True
+        )
         self.store.review(
             key,
             "human_designer",
@@ -165,7 +338,9 @@ class WorkflowFeedbackTests(unittest.TestCase):
         ):
             with self.subTest(token=token):
                 row = {**base, "context": [*base["context"], token]}
-                key = self.store.record(row, base["target"], "model", "kernel")
+                key = self.store.record(
+                    row, base["target"], "model", "kernel", ended=True
+                )
                 with self.assertRaises(ValueError):
                     self.store.authorize_project(key, row["family"])
         for tokens in (
@@ -216,7 +391,7 @@ class WorkflowFeedbackTests(unittest.TestCase):
         store = FeedbackStore(
             self.store.path, project_verifiers={(row["family"], row["domain"]): replay}
         )
-        key = store.record(row, row["rejected"], "model", "OCP")
+        key = store.record(row, row["rejected"], "model", "OCP", ended=True)
         store.review(key, "human_designer", "edit", row["target"], "drawing correction")
         receipt = self.directory / "claimed-pass.json"
         receipt.write_text("{}")
@@ -238,9 +413,11 @@ class WorkflowFeedbackTests(unittest.TestCase):
         store.review(key, "human_designer", "undo")
         self.assertEqual(store.export(pairs), 0)
         with self.assertRaises(ValueError):
-            store.record({**row, "split": "test"}, row["target"], "model", "OCP")
+            store.record(
+                {**row, "split": "test"}, row["target"], "model", "OCP", ended=True
+            )
         held = {**row, "split": "val", "family": "deployment:held"}
-        store.record(held, held["target"], "model", "OCP")
+        store.record(held, held["target"], "model", "OCP", ended=True)
         with self.assertRaises(ValueError):
             store.admit_training(held["family"])
 
@@ -267,7 +444,9 @@ class WorkflowFeedbackTests(unittest.TestCase):
         role = ctx[2].split(".")[1]
         route = kernel[kernel.index("ROLE." + role) + 1]
         host = kernel[kernel.index("HOST") + 2]
-        key = self.store.record(row, ["OP.locate_crossing", route, host], "m", "k")
+        key = self.store.record(
+            row, ["OP.locate_crossing", route, host], "m", "k", ended=True
+        )
         with self.store.connect() as db:
             replay = self.store.last(db, key, "replay")
         self.assertEqual(

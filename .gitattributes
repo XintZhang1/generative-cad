@@ -2,4 +2,8 @@
 *.sh text eol=lf
 .githooks/* text eol=lf
 *.pt binary
+*.step binary
+naval_data/flamingo/** -text whitespace=cr-at-eol
+naval_data/flamingo/README.md -whitespace
+examples/kcs_shoulder_run/*.json -text whitespace=cr-at-eol
 quality/scene_proposals/*.json -text whitespace=cr-at-eol

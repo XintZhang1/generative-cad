@@ -1,0 +1,48 @@
+{
+  "project": "Flamingo Workbench",
+  "repository": "https://github.com/oddtopus/flamingo",
+  "revision": "0f20871bdb7f0e32448d7a641c5e064322a92c5b",
+  "license": "LGPL-3.0, see LICENSE",
+  "files": [
+    {
+      "file": "LICENSE",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/LICENSE",
+      "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+    },
+    {
+      "file": "README.md",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/README.md",
+      "sha256": "20fdd3083190d933e1ebb334fb111c17e7ced042ccf29ec6a9022bfd30242eda"
+    },
+    {
+      "file": "tables/Pipe_SCH-STD.csv",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/tables/Pipe_SCH-STD.csv",
+      "sha256": "0924fffef6e5d6c6fbabb299f1820914491f630c3a66d4ba0aae0a6a13511bf1"
+    },
+    {
+      "file": "tables/Elbow_SCH-STDlongRad.csv",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/tables/Elbow_SCH-STDlongRad.csv",
+      "sha256": "c3e7c7b31c4e3d705d4babf1cf827593156f2eb16a8b3e6486e5f513435cffaf"
+    },
+    {
+      "file": "tables/Flange_DIN-PN16.csv",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/tables/Flange_DIN-PN16.csv",
+      "sha256": "83b870dea518f9d93e4e090ffbbf964dfd28d9ec86ddc874ff0d36feca4ca0ad"
+    },
+    {
+      "file": "tables/Reduct_SCH-STD.csv",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/tables/Reduct_SCH-STD.csv",
+      "sha256": "b5438b1d51c0e342585bc614a2874714e80385d65565d95beab8b33c18e8079d"
+    },
+    {
+      "file": "tables/Valve_butterfly.csv",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/tables/Valve_butterfly.csv",
+      "sha256": "ae55f440a57b84cc49658f43cdff4a9d0178ff977c614fa043a8df1d00dcad21"
+    },
+    {
+      "file": "shapes/butterflyValves/btflyDN80.step",
+      "source": "https://raw.githubusercontent.com/oddtopus/flamingo/0f20871bdb7f0e32448d7a641c5e064322a92c5b/shapes/butterflyValves/btflyDN80.step",
+      "sha256": "717c1387a65a3e7f055a3a1e13669b265eb963e083d1b3eeab1cefa978dc0e33"
+    }
+  ]
+}

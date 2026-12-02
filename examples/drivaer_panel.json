@@ -1,0 +1,27 @@
+{
+  "steps": [
+    [
+      "USE_PANEL",
+      "upper_body_panel",
+      "panel_01"
+    ],
+    [
+      "SECTION",
+      "front_quarter_section",
+      "upper_body_panel",
+      "front_quarter"
+    ],
+    [
+      "SECTION",
+      "middle_section",
+      "upper_body_panel",
+      "middle"
+    ],
+    [
+      "SECTION",
+      "rear_quarter_section",
+      "upper_body_panel",
+      "rear_quarter"
+    ]
+  ]
+}

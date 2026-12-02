@@ -1,0 +1,20 @@
+{
+  "design": "KCS forward shoulder auxiliary pipe gallery",
+  "reference": "https://simman2020.kr/contents/KCS.php",
+  "brief": "Develop a full-scale forward shoulder block using the supplied KCS surface, from block_aft to block_fore. Drawing locations are in the source world frame, +X toward bow, +Y port and +Z up. General arrangement shall resolve transverse contours at every designated frame (station_alpha through station_foxtrot) and at divider_station, plus the lower service platform at platform_top and a weather-sheltered upper working deck at upper_deck_top. Detail each of the six distinct transverse frames, the non-watertight transverse division at divider_station, both decks and at least two levels of side longitudinal reinforcement on BOTH port and starboard, spanning the full block. Use the available gauge, depth and stringer symbols. Keep the service platform clear for pipe pedestals. Reserve two independently identifiable routed media: system ballast at positive Y, and system service_water at negative Y. Both begin at line_aft, end at line_fore and cross all frames normally in horizontal straight runs; include a lateral dogleg within a clear bay using alternative jog_a or jog_b for each line. Each route needs two distinct lateral coordinates (lane_inner and lane_outer with sign appropriate to side); maintain the respective ballast_z or water_z throughout. Each has an axial run, a transverse run and a final axial run for valves. Dimensions are strictly symbolic. Use the ballast_* and water_* catalogue OD, wall, bend and flange symbols corresponding to each pipe. Ballast transitions to the water-sized valve on its final straight. Each system must have its own spool and an independent flange at its inlet, at end=start, with the respective catalogue flange outside diameter and thickness. Production requires plate penetrations on the same non-watertight division for BOTH lines; address the updated division in the second PASSAGE so both holes survive. Use passage bores derived from the local pipe outside diameter plus diametral_clearance; through the division the ballast line uses its larger primary pipe unless the installed reducer is upstream. Keep drawing symbols editable; the spool catalogue takes care of standard elbows, valves, gaskets and support detailing. Choose the operation order, valid object references and equations yourself. This is a concept block for spatial coordination, fabrication drawings and outfitting study.",
+  "bindings": {
+    "block_aft":170.0, "block_fore":186.0,
+    "station_alpha":172.0, "station_bravo":174.4, "station_charlie":176.8,
+    "station_delta":179.2,"station_echo":181.6,"station_foxtrot":184.0,
+    "divider_station":180.4, "line_aft":170.5,"line_fore":185.6,
+    "jog_a":173.1,"jog_b":178.0,"lane_inner":3.2,"lane_outer":4.5,
+    "platform_top":4.0,"upper_deck_top":13.8,"ballast_z":5.0,"water_z":4.65,
+    "lower_stringer_z":6.4,"upper_stringer_z":11.05,
+    "frame_depth":0.56,"frame_gauge":0.012,"divider_gauge":0.010,
+    "platform_gauge":0.012,"upper_deck_gauge":0.015,"stringer_width":0.24,"stringer_gauge":0.012,
+    "ballast_od":0.1143,"ballast_wall":0.00602,"ballast_bend":0.142875,
+    "water_od":0.0889,"water_wall":0.00549,"water_bend":0.111125,
+    "ballast_flange_od":0.220,"ballast_flange_thickness":0.022,
+    "water_flange_od":0.200,"water_flange_thickness":0.020,"diametral_clearance":0.040
+  }
+}

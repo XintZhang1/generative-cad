@@ -221,3 +221,17 @@ python bench.py
 新采集的本地毫米制特征历史也可用 `prepare.py --input 文件.jsonl --out 输出目录` 清洗，每行包含 `id`、`source_design` 和数值回放事件 `events`。符号建模文件可直接用在工作台和 `run.py`。图像模型在 120 张留出视图上的前景像素 RGB 平均绝对误差为 1.51/255，同一颜色基线为 12.87/255。该指标衡量固定工程风格的还原，与 CAD 尺寸精度分别计量。[图像训练和评测](models/diffusion_metrics.json) · [本机热运行计时](models/runtime.json)
 
 板件工作台可编辑单实体板件及其圆形凸台、通孔、同轴孔、矩形盲槽与孔组。公共草图模式支持单轮廓单侧拉伸的加料、切除及求交。通用序列的双销平面安装接口已经支持装配推荐。自由曲面及跨任意拓扑修改的持久面引用仍需更多验证。
+
+## 真实曲面工程案例
+
+船舶示例采用 SIMMAN 发布的 KCS 半船体 IGES。世界坐标以米计，向艏为 +X，左舷为 +Y，向上为 +Z。OCCT 交换文件与板件 DXF 使用毫米。尺寸绑定、板厚、管线任务与分段界限保存在 `examples/kcs_shoulder.json`。镜像得到的全船壳用于总体定位，内部板架和舾装属于本项目的研究设计。[KCS 原始数据](https://simman2020.kr/contents/KCS.php)
+
+```powershell
+python naval_project.py data/ship-kcs/KCS_hull_SVA.igs --out out/ship-engineering/design-runs
+python naval_build.py data/ship-kcs/KCS-Hull.zip <model-run-directory> --out out/ship-engineering/KCS-forward-shoulder
+python ocx_inventory.py data/ship-kcs/NAPA-OHCM_MID-SHIP-V286.zip --out out/ship-engineering/NAPA-panel-relations.json
+```
+
+四阶段模型接收曲面拓扑与可用尺寸符号。交叉剖线由 OCCT 实算，标准管件按目录尺寸、装配约束和模型选择的中心线路由细化。框壳接触、管内通径、横框穿孔净距、支座落脚及两系统净距由独立的装配验收器读取实际几何。原始 API 响应与每次阶段验证保存在生成运行目录。可离线重放已经验证的运行。KCS 没有公开的原船设计工序。NAPA 的结构交换样本提供另一艘船的板件、骨材和开孔从属关系。`ocx_inventory.py` 将其提取为带尺寸符号的最终状态图。[NAPA 中舯结构样本](https://3docx.org/en/napa-designer) · [管件及阀门来源](https://github.com/oddtopus/flamingo/tree/0f20871bdb7f0e32448d7a641c5e064322a92c5b)
+
+其他领域各自从公开 CAD 提取基准。机翼案例保留 NASA 的英寸单位记录，内核转换后在真实翼面求截线并建立翼肋和孔。车身案例从 DrivAerML 的 STEP 候选车身面提取不同站位的原生截线。机器人案例识别原始夹爪的同轴阶梯孔，生成检具并测量销与孔壁的实际间隙。[NASA CRM-HL](https://commonresearchmodel.larc.nasa.gov/high-lift-crm/high-lift-crm-geometry/reference-geometry/) · [DrivAerML](https://huggingface.co/datasets/neashton/drivaerml) · [Movens 机器人 CAD](https://github.com/rookidroid/movens/tree/af7835ca81f0c80e43b7e673adb585e2511bdd5b/cad)

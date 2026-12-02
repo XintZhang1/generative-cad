@@ -1,0 +1,23 @@
+{
+  "steps": [
+    [
+      "FIT_PIN",
+      "pin_axis_1",
+      "axis_1",
+      "sliding_clearance"
+    ],
+    [
+      "FIT_PIN",
+      "pin_axis_2",
+      "axis_2",
+      "sliding_clearance"
+    ],
+    [
+      "TIE_PINS",
+      "rounded_gauge_backplate",
+      "pin_axis_1",
+      "pin_axis_2",
+      "carrier_stock"
+    ]
+  ]
+}

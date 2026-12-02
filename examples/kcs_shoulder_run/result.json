@@ -1,0 +1,71 @@
+{
+  "status": "validated",
+  "model": "DeepSeek-V4.1-Flash",
+  "provider_alias": "deepseek-flash",
+  "mode": "assist",
+  "effort": "low",
+  "input_sha256": "8d87f1c841950aca68addf871424a00d77b653353d0db6a102c41e912c28a2e7",
+  "topology_sha256": "74b2c6a2fcfff8a07403522d290e2bfe5e553e115ab483b6835fec878d17cab0",
+  "instruction_sha256": "4730e44e50477c1a92a1fb37011850dcf943c1601ce3df244b16cfb333c7d17e",
+  "schema_sha256": "ca4610a8759bc04b8b4c27b2e5bd3973830cc359d85f7ddf0be78a07abf218d4",
+  "attempts": [
+    {
+      "stage": "GA",
+      "directory": "GA-replay-1",
+      "original_provider_attempt": "E:\\research\\generative-cad\\out\\ship-engineering\\design-runs\\model-run-vlcf7q1z\\GA-1",
+      "geometry_check": "verified",
+      "status": "validated",
+      "sha256": {
+        "request.json": "a16c1810f2b04e76dec507938a3208c6f2a5e0583d1c6d035798ba9ee746e1c0",
+        "receipt.json": "cc31195e21649baca52c3e91852de0215345148f71795038dee8aa649c6fcc6f",
+        "response.txt": "48bbf0b19b3c78d9cd5206aaf6969ad14f6644ee00e0faeb6895c615730f729b",
+        "geometry_check.json": "7d12166ac4c8ed13690b6f46c38ebd11c46675dfce9b017174c77834a708c5b7",
+        "validated_prefix.json": "8c38a653524c54776db82fc89413139d1ecb21d959670b3826d97a72eeee4693"
+      }
+    },
+    {
+      "stage": "DETAIL",
+      "directory": "DETAIL-1",
+      "attempt": 1,
+      "geometry_check": "verified",
+      "status": "validated",
+      "sha256": {
+        "request.json": "dab029fd08152086837136a4f5d72c81fcf84211f4391b69559c5eb2486de4cc",
+        "response.txt": "cf34610eaa3a573e92c8d9fa2a9e5d4f31cac59597ee1a674412d7c407daa854",
+        "receipt.json": "334b4af814b27a7bf42538ee393dbf6d167433891f5860df828c40306926e614",
+        "geometry_check.json": "bf5626a5ff5a428a46dee66747e678d36cbaad855a6f41e98439b27c923e1ed9",
+        "validated_prefix.json": "f5a058b4a878bff23e6f909bc3c76fe2de4be8bc7aed6d02a473b2aa7581599c"
+      }
+    },
+    {
+      "stage": "PRODUCTION",
+      "directory": "PRODUCTION-1",
+      "attempt": 1,
+      "geometry_check": "verified",
+      "status": "validated",
+      "sha256": {
+        "request.json": "ffb5633afdbda3cb9cf203278678903c3e1be222059db7b0068cbae3a48f391f",
+        "response.txt": "26aecf67f6da03688ec3c0aea703b32cb28d90826ef9fb52bba2e63e58b303d3",
+        "receipt.json": "e1099d3a4727ea405d23323b5a32bfe04070b37bcdcffbdcec5296edefebb72a",
+        "geometry_check.json": "cb4e772c036ba9b59d9f6925493ac7875eb0fbc4b52f31f4b3770c384e116401",
+        "validated_prefix.json": "16580ed143875c000e27c9edca3288adde830b2772ca0a9fe67327e23cbb606d"
+      }
+    },
+    {
+      "stage": "OUTFIT",
+      "directory": "OUTFIT-1",
+      "attempt": 1,
+      "geometry_check": "verified",
+      "status": "validated",
+      "sha256": {
+        "request.json": "ef3c2080f92af1b153108195168cc470b4f2004fd57aad040a882ac6ca505577",
+        "response.txt": "3f9266fbd8f5518e09f461168e7bec8f98eec670281af810b4ebe0dc67b44fd0",
+        "receipt.json": "b531b6b3ddb3e4f741245eff9d54ca220213e26e2d1e414f5132557932ca0a52",
+        "geometry_check.json": "28b9bc5407801c7007ea2f965ac16360455b2b158347f983482691fcab6b07bc",
+        "validated_prefix.json": "3fddd256718780c20960bb9240247d6228bc331bc0dff03bc55a4324985c1ebc"
+      }
+    }
+  ],
+  "program_sha256": "3fddd256718780c20960bb9240247d6228bc331bc0dff03bc55a4324985c1ebc",
+  "program_content_sha256": "407feff3570017883c23727c47ffb783d673e5f3aae4e5b558101635782fcbe2"
+}

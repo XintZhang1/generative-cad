@@ -76,6 +76,20 @@ class NavalResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Drawing inputs differ"):
             verify(run)
 
+    def test_publication_lock_name_is_reserved_across_filesystems(self):
+        staged = self.out / "candidate"
+        staged.mkdir()
+        (staged / ".CAD-PUBLISH.LOCK").write_bytes(b"candidate")
+        for existing in (False, True):
+            destination = self.out / str(existing)
+            if existing:
+                destination.mkdir()
+            with self.assertRaisesRegex(ValueError, "reserved publication lock"):
+                publish_delivery(staged, destination)
+            self.assertEqual(destination.exists(), existing)
+            if existing:
+                self.assertEqual(list(destination.iterdir()), [])
+
     def test_partial_delivery_publication_restores_geometry_and_drawing(self):
         staged = self.out / "candidate"
         staged.mkdir()

@@ -55,7 +55,7 @@ def publish_delivery(staged, out):
     from maintenance import lease
 
     check_delivery_entry(staged)
-    if (staged / ".cad-publish.lock").exists():
+    if any(entry.name.rstrip(" .").casefold() == ".cad-publish.lock" for entry in staged.iterdir()):
         raise ValueError("A staged CAD file uses the reserved publication lock name")
     out = out.resolve()
     if not out.exists():
@@ -100,6 +100,8 @@ def install_delivery(staged, out, previous):
             target = out / name
             if not target.resolve().is_relative_to(out):
                 raise ValueError(f"Delivery path outside the output directory: {name}")
+            if target.exists() and target.samefile(out / ".cad-publish.lock"):
+                raise ValueError("A staged CAD file targets the active publication lock")
             missing = []
             parent = target.parent
             while not parent.exists():

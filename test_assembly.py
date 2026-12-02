@@ -97,6 +97,15 @@ class AssemblyTests(unittest.TestCase):
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
         self.assertEqual(
+            desired_motion("There is no need to slide during fitting")[0], "fixed"
+        )
+        self.assertEqual(
+            desired_motion("The bracket must not rotate and must slide during fitting")[
+                0
+            ],
+            "slide",
+        )
+        self.assertEqual(
             desired_motion("The bracket must not move or slide during fitting")[0],
             "fixed",
         )
@@ -125,6 +134,11 @@ class AssemblyTests(unittest.TestCase):
             self.assertIsNone(by_op["parallel_slots"]["candidate"])
             self.assertEqual(by_op["parallel_slots"]["status"], status)
             self.assertIsNotNone(by_op["round_bores"]["candidate"])
+        doc["context"] = "沿下管连续调位"
+        doc["bindings"]["pin_diameter"] = 0.05
+        doc["bindings"]["minimum"] = -0.01
+        with self.assertRaisesRegex(ValueError, "nonnegative"):
+            recommendations(replay(doc))
 
     def test_reference_binding_errors_and_hidden_material(self):
         parent = (

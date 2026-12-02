@@ -75,6 +75,16 @@ def recommendations(current, mode="local", provider=None, evidence=None):
         and chosen.get("motion") in ("fixed", "slide")
     ):
         motion, reviewer = chosen["motion"], "selected_candidate"
+    minimum, missing_travel = 0, []
+    if "required_travel" in mount and motion != "fixed":
+        try:
+            minimum = length_mm(doc, mount["required_travel"])
+        except NeedValues as exc:
+            if motion == "slide":
+                raise
+            missing_travel = exc.names
+        if minimum < 0:
+            raise DesignError("Required travel must be nonnegative")
     parent = {
         k: doc[k]
         for k in ("dialect", "units", "bindings", "relations", "quantities")
@@ -145,14 +155,10 @@ def recommendations(current, mode="local", provider=None, evidence=None):
                 status="motion_conflict", task_reason="本方案的试装运动与任务要求不符。"
             )
             continue
-        if natural == "slide" and "required_travel" in mount:
-            try:
-                minimum = length_mm(doc, mount["required_travel"])
-            except NeedValues as exc:
-                row.update(status="needs_binding", unbound=exc.names)
+        if natural == "slide":
+            if missing_travel:
+                row.update(status="needs_binding", unbound=missing_travel)
                 continue
-            if minimum < 0:
-                raise DesignError("Required travel must be nonnegative")
             if np.ptp(row["travel_interval_m"]) * MM_PER_M + GEOMETRIC_MM < minimum:
                 row.update(
                     status="motion_conflict",

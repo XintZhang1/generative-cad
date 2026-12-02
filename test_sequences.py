@@ -25,6 +25,45 @@ from sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):
+    def test_review_lint_preserves_unicode_paths_and_existing_statements(self):
+        from quality_lint import learn
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tree = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(
+                    [
+                        "git",
+                        "-C",
+                        tmp,
+                        "-c",
+                        "user.name=CAD test",
+                        "-c",
+                        "user.email=cad@example.invalid",
+                        "-c",
+                        "core.quotepath=true",
+                        *args,
+                    ],
+                    encoding="utf8",
+                ).strip()
+
+            git("init", "-q")
+            edited, added = "part_零件.py", "mesh_曲面.py"
+            (tree / edited).write_text("existing()\n", encoding="utf8")
+            git("add", "--", edited)
+            git("commit", "-qm", "baseline")
+            base = git("rev-parse", "HEAD")
+            (tree / edited).write_text("existing()\nnew_call()\n", encoding="utf8")
+            (tree / added).write_text("other_call()\n", encoding="utf8")
+            git("add", "--", edited, added)
+            git("commit", "-qm", "candidate")
+            findings = [f"{edited}:1 prior", f"{edited}:2 new", f"{added}:1 added"]
+            rules = learn(
+                tree, base, git("rev-parse", "HEAD"), findings, {edited, added}
+            )
+            self.assertEqual([r["reason"] for r in rules], findings[1:])
+
     def test_worker_scope_closes_descendants_after_exit_or_timeout(self):
         import socket
         import sys

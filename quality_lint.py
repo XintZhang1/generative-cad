@@ -143,9 +143,9 @@ def learn(root, base, head, findings, allowed):
         file = loc[1]
         line = int(loc[2])
         existed = (
-            git(root, "ls-tree", "--name-only", base, "--", file)
+            git(root, "ls-tree", "-z", "--name-only", base, "--", file)
             .decode("utf8")
-            .splitlines()
+            .split("\0")
         )
         before = (
             git(root, "show", base + ":" + file).decode("utf8")

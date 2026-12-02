@@ -14,7 +14,7 @@
     "下管座只用来展示安装位置，开口大小由零件图另定。": {
       "intent": "independent",
       "role": null,
-      "quote": "开口大小由零件图另定",
+      "quote": "下管座只用来展示安装位置，开口大小由零件图另定。",
       "model": "DeepSeek-V4.1-Flash",
       "effort": "low"
     },
@@ -28,7 +28,7 @@
     "即便更换检具座也请保留自己的开口尺寸。": {
       "intent": "independent",
       "role": null,
-      "quote": "即便更换检具座也请保留自己的开口尺寸。",
+      "quote": "保留自己的开口尺寸",
       "model": "DeepSeek-V4.1-Flash",
       "effort": "low"
     },
@@ -42,7 +42,7 @@
     "新板上要给检具座留贯穿的配合位置，设计改款时两者须联动。": {
       "intent": "link",
       "role": "检具座",
-      "quote": "新板上要给检具座留贯穿的配合位置，设计改款时两者须联动。",
+      "quote": "要给检具座留贯穿的配合位置，设计改款时两者须联动",
       "model": "DeepSeek-V4.1-Flash",
       "effort": "low"
     },
@@ -77,7 +77,7 @@
     "要做自行车转接板，配合哪一座尚未确定。": {
       "intent": "unknown",
       "role": null,
-      "quote": "要做自行车转接板，配合哪一座尚未确定。",
+      "quote": "配合哪一座尚未确定",
       "model": "DeepSeek-V4.1-Flash",
       "effort": "low"
     },

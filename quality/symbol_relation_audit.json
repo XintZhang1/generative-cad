@@ -12,7 +12,7 @@
     "test": 288
   },
   "best_validation": {
-    "step": 650,
+    "step": 550,
     "correct": 180,
     "total": 180
   },
@@ -63,20 +63,20 @@
         "total": 96
       },
       "both_task_counterparts_correct": {
-        "correct": 31,
+        "correct": 29,
         "total": 96
       },
       "by_expression": {
         "double": {
-          "correct": 18,
+          "correct": 14,
           "total": 32
         },
         "double_plus": {
-          "correct": 9,
+          "correct": 14,
           "total": 32
         },
         "equal": {
-          "correct": 24,
+          "correct": 41,
           "total": 64
         },
         "free": {
@@ -84,20 +84,20 @@
           "total": 96
         },
         "half": {
-          "correct": 22,
+          "correct": 9,
           "total": 32
         },
         "sum": {
-          "correct": 23,
+          "correct": 18,
           "total": 32
         }
       }
     },
     "without_task": {
-      "correct": 81,
+      "correct": 96,
       "total": 288,
       "both_geometry_counterparts_correct": {
-        "correct": 38,
+        "correct": 15,
         "total": 96
       },
       "both_task_counterparts_correct": {
@@ -106,33 +106,33 @@
       },
       "by_expression": {
         "double": {
-          "correct": 17,
+          "correct": 0,
           "total": 32
         },
         "double_plus": {
-          "correct": 15,
+          "correct": 17,
           "total": 32
         },
         "equal": {
-          "correct": 32,
+          "correct": 23,
           "total": 64
         },
         "free": {
-          "correct": 0,
+          "correct": 47,
           "total": 96
         },
         "half": {
-          "correct": 15,
+          "correct": 9,
           "total": 32
         },
         "sum": {
-          "correct": 2,
+          "correct": 0,
           "total": 32
         }
       }
     },
     "without_both": {
-      "correct": 41,
+      "correct": 67,
       "total": 288,
       "both_geometry_counterparts_correct": {
         "correct": 0,
@@ -144,23 +144,23 @@
       },
       "by_expression": {
         "double": {
-          "correct": 4,
+          "correct": 0,
           "total": 32
         },
         "double_plus": {
-          "correct": 9,
+          "correct": 13,
           "total": 32
         },
         "equal": {
-          "correct": 14,
+          "correct": 15,
           "total": 64
         },
         "free": {
-          "correct": 0,
+          "correct": 38,
           "total": 96
         },
         "half": {
-          "correct": 14,
+          "correct": 1,
           "total": 32
         },
         "sum": {
@@ -175,52 +175,47 @@
     "distinct_link_phrases": 5,
     "distinct_free_phrases": 5,
     "raw": {
-      "correct": 110,
+      "correct": 138,
       "total": 288,
       "both_geometry_counterparts_correct": {
-        "correct": 29,
+        "correct": 49,
         "total": 96
       },
       "both_task_counterparts_correct": {
-        "correct": 20,
+        "correct": 40,
         "total": 96
       },
       "by_expression": {
         "double": {
-          "correct": 17,
+          "correct": 27,
           "total": 36
         },
         "double_plus": {
-          "correct": 17,
+          "correct": 28,
           "total": 36
         },
         "equal": {
-          "correct": 14,
+          "correct": 22,
           "total": 64
         },
         "free": {
-          "correct": 49,
+          "correct": 40,
           "total": 96
         },
         "half": {
-          "correct": 4,
+          "correct": 3,
           "total": 28
         },
         "sum": {
-          "correct": 9,
+          "correct": 18,
           "total": 28
         }
       }
     },
     "native": {
       "cases": 288,
-      "links_proposed": 65,
-      "exact_symbol_graphs": 56,
-      "valid_solids": 65,
-      "final_opening_matches_task": 56,
-      "requested_link_deferred": 136,
-      "correctly_free": 87,
-      "linked_despite_independent_intent": 9
+      "requested_link_deferred": 192,
+      "correctly_free": 96
     }
   },
   "public_program_audit": {

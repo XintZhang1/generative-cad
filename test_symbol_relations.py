@@ -135,11 +135,82 @@ class SymbolRelationTests(unittest.TestCase):
         self.assertIsNotNone(unresolved.issue)
         self.assertFalse(unresolved.resolve(doc)[0]["relations"])
         doc["bindings"]["slot_width"] = 0.008
+        doc["bindings"]["slot_length"] = 0.020
         with self.assertRaises(ValueError):
             request_slots(doc)
         source = fixture()
         source["quantities"]["slot_length"] = "angle_deg"
         self.assertIsNone(draft(source))
+
+    def test_either_slot_dimension_can_be_fixed_by_the_operator(self):
+        for closed, number, missing in (
+            ("slot_width", 0.008, "slot_length"),
+            ("slot_length", 0.020, "slot_width"),
+        ):
+            original = fixture()
+            original["bindings"][closed] = number
+            d = pending_request(original, [missing])
+            resolver = RelationResolver(replay(d), ROOT / "models")
+            branch, _ = resolver.resolve(d)
+            self.assertEqual(list(branch["relations"]), [missing])
+            adopted = accept_relation(d, branch)
+            self.assertEqual(adopted["bindings"][closed], number)
+            np.testing.assert_allclose(
+                measured_slot(replay(adopted).shape), [8, 20], atol=1e-6
+            )
+            d["bindings"][closed] = number + 0.001
+            free, _ = resolver.resolve(d)
+            self.assertEqual(free["bindings"], {missing: None})
+
+    def test_side_breakout_does_not_certify_an_opposite_face_exit(self):
+        from train_symbol_relations import event
+        from relation_runtime import observe_source
+
+        d = fixture()
+        d["units"] = "mm"
+        dims = {"side": 20, "shift": 12, "height": 10, "x": 5, "y": 0, "diam": 2}
+        d.update(bindings=dims, quantities=dict.fromkeys(dims, "length"))
+        ops = [
+            event("a", "Workplane", None, "XY"),
+            event("base", "rect", "a", "$side", "$side"),
+            event("upper", "workplane", "base", "$height"),
+            event("shift", "center", "upper", "$shift", "$y"),
+            event("top_rim", "rect", "shift", "$side", "$side"),
+            event("taper", "loft", "top_rim"),
+            event("top", "faces", "taper", ">Z"),
+            {
+                "op": "workplane",
+                "id": "wp",
+                "on": "top",
+                "kwargs": {"centerOption": "CenterOfMass"},
+            },
+            event("offset", "center", "wp", "$x", "$y"),
+            event("cut", "hole", "offset", "$diam"),
+        ]
+        self.assertEqual(
+            observe_source(d, {"role": "检具座", "history": ops, "feature": "cut"})[
+                "observed"
+            ],
+            "unverified_exit",
+        )
+
+    def test_independent_phrasings_and_linear_candidate_count(self):
+        from train_symbol_relations import LANGUAGE_FREE
+        from symbol_pointer import expressions
+
+        d = draft(fixture())
+        r = RelationResolver(replay(d), ROOT / "models")
+        for phrase in LANGUAGE_FREE:
+            for role in ("下管座", "检具座"):
+                b, _ = r.resolve({**d, "context": phrase.format(role)})
+                self.assertFalse(b["relations"])
+        sources = [
+            {"measure": m, "role": str(i)}
+            for i in range(1000)
+            for m in ("travel", "radius")
+        ]
+        self.assertEqual(len(expressions(sources, "slot_length")), 2001)
+        self.assertEqual(len(expressions(sources, "diameter")), 3001)
 
     def test_ordinary_decoder_candidate_uses_the_same_trained_pointer(self):
         class HoleChoice:

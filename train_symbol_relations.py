@@ -194,9 +194,9 @@ def collect(families, phrases):
                     raise ValueError(
                         "Native fixture does not realize the independent design label."
                     )
-            choices = expressions(sources)
             for role in (*ROLES, None):
                 for measure in MEASURES:
+                    choices = expressions(sources, measure)
                     gold = label_for(meta, role, measure)
                     rows.append(
                         dict(

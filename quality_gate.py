@@ -119,6 +119,7 @@ def supervise(job):
     log = scratch / "results.jsonl"
     log.touch()
     records = {}
+    incomplete = None
     while pending := (list(r for r in rows if r["signature"] not in records)):
         active.unlink(missing_ok=True)
         cases.write_text(json.dumps(pending), encoding="utf8")
@@ -163,7 +164,7 @@ def supervise(job):
                 json.loads(s) for s in log.read_text(encoding="utf8").splitlines()
             )
         }
-        if process.returncode:
+        if timed_out or process.returncode:
             marker = active.read_text(encoding="ascii") if active.exists() else ""
             key, _, phase = marker.partition(":")
             if (
@@ -186,9 +187,15 @@ def supervise(job):
                 f.write(json.dumps(record) + "\n")
             records[key] = record
         elif len(records) != len(rows):
-            raise RuntimeError(
-                "CAD worker ended without completing its assigned cases."
-            )
+            # A worker may exit cleanly before logging its final case. Resume
+            # from confirmed records once and retain a failure for a repeat.
+            marker = active.read_text(encoding="ascii") if active.exists() else ""
+            progress = (len(records), marker)
+            if progress == incomplete:
+                raise RuntimeError(
+                    f"CAD worker twice exited without progress at {marker}."
+                )
+            incomplete = progress
     return [records[row["signature"]] for row in rows]
 
 

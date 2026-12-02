@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 from time import perf_counter, sleep
-from isolated_gate import clean_env, stop_worker
+from isolated_gate import clean_env, running_worker, stop_worker
 from quality_oracle import native_bytes, native_shape, equivalent
 
 
@@ -136,10 +136,12 @@ def supervise(job):
         for flag, value in (("--write", write), ("--check", check)):
             if value:
                 cmd.extend([flag, str(value)])
-        with (scratch / "worker.log").open("ab") as output:
-            process = subprocess.Popen(
+        with (
+            (scratch / "worker.log").open("ab") as output,
+            running_worker(
                 cmd, stdout=output, stderr=output, env=clean_env()
-            )
+            ) as process,
+        ):
             start = perf_counter()
             seen = None
             timed_out = False

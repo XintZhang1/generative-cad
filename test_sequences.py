@@ -25,6 +25,50 @@ from sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):
+    def test_worker_timeout_closes_descendant_listener(self):
+        import socket
+        import sys
+        from time import monotonic, sleep
+        from isolated_gate import running_worker, stop_worker
+
+        child = """
+import socket, sys
+from pathlib import Path
+with socket.socket() as listener:
+    listener.bind(("127.0.0.1", 0))
+    listener.listen()
+    listener.settimeout(30)
+    target = Path(sys.argv[1])
+    temp = target.with_suffix(".tmp")
+    temp.write_text(str(listener.getsockname()[1]), encoding="ascii")
+    temp.replace(target)
+    for _ in range(2):
+        conn, _ = listener.accept()
+        conn.close()
+"""
+        parent = "import subprocess, sys; subprocess.run([sys.executable, '-c', sys.argv[1], sys.argv[2]], check=True)"
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = Path(tmp) / "port"
+            with running_worker(
+                [sys.executable, "-c", parent, child, str(marker)]
+            ) as process:
+                deadline = monotonic() + 15
+                while (
+                    not marker.exists()
+                    and monotonic() < deadline
+                    and process.poll() is None
+                ):
+                    sleep(0.02)
+                self.assertTrue(marker.is_file(), "Descendant listener failed to start")
+                address = ("127.0.0.1", int(marker.read_text(encoding="ascii")))
+                with socket.create_connection(address, timeout=2):
+                    pass
+                stop_worker(process)
+                self.assertIsNotNone(process.returncode)
+                with self.assertRaises(ConnectionRefusedError):
+                    with socket.create_connection(address, timeout=4):
+                        pass
+
     def test_import_display_selection_and_untracked_revision(self):
         doc = parse_program(
             "import cadquery as cq\nfirst=cq.Workplane().box(2,3,4)\nshow_object(first)\nother=cq.Workplane().sphere(9)"

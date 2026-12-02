@@ -1,11 +1,13 @@
 """Run reviewed executable changes with read-only inputs and no host credentials."""
 
 import ast
+from contextlib import contextmanager
 import io
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import tarfile
 import tempfile
@@ -58,21 +60,44 @@ def clean_env():
 
 
 def stop_worker(process):
-    if os.name == "nt" and process.poll() is None:
-        try:
+    if process.poll() is not None:
+        return
+    tree_failure = None
+    try:
+        if os.name == "nt":
             subprocess.run(
                 ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
+                check=True,
                 timeout=15,
             )
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-    try:
-        if process.poll() is None:
+        else:
+            os.killpg(process.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except (OSError, subprocess.SubprocessError) as exc:
+        tree_failure = exc
+    if process.poll() is None:
+        try:
             process.kill()
+        except ProcessLookupError:
+            pass
+    process.wait(timeout=15)
+    if tree_failure is not None:
+        raise RuntimeError(
+            f"Could not confirm termination of worker tree {process.pid}"
+        ) from tree_failure
+
+
+@contextmanager
+def running_worker(command, **kwargs):
+    process = subprocess.Popen(command, start_new_session=os.name != "nt", **kwargs)
+    try:
+        yield process
     finally:
-        process.wait()
+        if process.poll() is None:
+            stop_worker(process)
 
 
 def verified_factory_change(tree, base, head):

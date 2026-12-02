@@ -6,11 +6,10 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import random
-import subprocess
 import sys
 import tempfile
 from time import monotonic, sleep
-from isolated_gate import stop_worker
+from isolated_gate import running_worker, stop_worker
 
 
 ROOT = Path(__file__).resolve().parent
@@ -79,7 +78,7 @@ def collect(corpus, out, limits):
             queue = folder / "queue.json"
             queue.write_text(json.dumps(rows), encoding="utf8")
             (folder / "active").unlink(missing_ok=True)
-            with subprocess.Popen(
+            with running_worker(
                 [
                     sys.executable,
                     __file__,

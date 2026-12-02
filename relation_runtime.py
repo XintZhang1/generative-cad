@@ -1,11 +1,14 @@
 """Bind the next CAD parameter to symbols observed on named reference bodies."""
 
 import json
+from math import pi
 
 import cadquery as cq
 import numpy as np
 import torch
+from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.Precision import Precision
+from OCP.TopTools import TopTools_IndexedMapOfShape
 
 from assembly_constraints import InterfaceError, opening, vec
 from cad_sequence import NAME, replay
@@ -126,8 +129,54 @@ def seat(body):
     return faces[0]
 
 
-def opposite_opening(body, entrance, port):
+def bore_wall(body, rim, port, normal):
+    edge_ids = TopTools_IndexedMapOfShape()
+
+    def ids(edges):
+        return {edge_ids.Add(edge.wrapped) for edge in edges}
+
+    entrance_edges = ids(rim.Edges())
+    faces, boundaries, incidence = [], [], {}
+    for face in body.Faces():
+        if face.geomType() != "CYLINDER":
+            continue
+        surface = BRepAdaptor_Surface(face.wrapped).Cylinder()
+        axis = surface.Axis()
+        if (
+            abs(surface.Radius() - port.radius) > EPS
+            or np.linalg.norm(np.cross(axis.Direction().Coord(), normal))
+            > Precision.Angular_s()
+            or np.linalg.norm(
+                np.cross(np.asarray(axis.Location().Coord()) - port.center, normal)
+            )
+            > EPS
+        ):
+            continue
+        face_edges = ids(face.Edges())
+        for key in face_edges:
+            incidence.setdefault(key, []).append(len(faces))
+        faces.append(face)
+        boundaries.append(face_edges)
+    if not entrance_edges.issubset(incidence):
+        return (), set(), edge_ids
+    pending = [face for edge in entrance_edges for face in incidence[edge]]
+    visited, edges = set(), set()
+    while pending:
+        index = pending.pop()
+        if index in visited:
+            continue
+        visited.add(index)
+        for key in boundaries[index] - edges:
+            pending.extend(incidence[key])
+        edges.update(boundaries[index])
+    return [faces[i] for i in visited], edges, edge_ids
+
+
+def opposite_opening(body, entrance, rim, port):
     normal = vec(entrance.normalAt())
+    wall, edges, edge_ids = bore_wall(body, rim, port, normal)
+    if not wall:
+        return False
     possible = []
     for face in body.Faces():
         if face.geomType() != "PLANE":
@@ -139,6 +188,8 @@ def opposite_opening(body, entrance, port):
         ):
             possible.extend(face.innerWires())
     for wire in possible:
+        if not all(edge_ids.FindIndex(edge.wrapped) in edges for edge in wire.Edges()):
+            continue
         try:
             end = opening(wire)
         except InterfaceError:
@@ -150,7 +201,15 @@ def opposite_opening(body, entrance, port):
             and np.linalg.norm(end.spine) <= EPS
             and abs(end.radius - port.radius) <= EPS
         ):
-            return True
+            height = float(delta @ normal)
+            frame = cq.Plane(origin=tuple(port.center), normal=tuple(-normal))
+            bounds = [frame.toLocalCoords(face).BoundingBox() for face in wall]
+            if any(box.zmin < -EPS or box.zmax > height + EPS for box in bounds):
+                continue
+            area = sum(face.Area() for face in wall)
+            budget = 2 * pi * EPS * (port.radius + height + EPS)
+            if abs(area - 2 * pi * port.radius * height) <= budget:
+                return True
     return False
 
 
@@ -226,7 +285,7 @@ def observe_source(doc, spec):
         "blind"
         if obstruction
         else "through"
-        if opposite_opening(body, face, port)
+        if opposite_opening(body, face, wires[0], port)
         else "unverified_exit"
     )
     return dict(

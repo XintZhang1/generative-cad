@@ -193,6 +193,46 @@ class SymbolRelationTests(unittest.TestCase):
             ],
             "unverified_exit",
         )
+        dims.update(span=60, gap=10, shelf=3, bore_x=17, bridge=4, lift=8, cut_depth=12)
+        d["quantities"] = dict.fromkeys(dims, "length")
+        shelf = [
+            {
+                "id": "lower_plane",
+                "op": "Workplane",
+                "args": ["XY"],
+                "kwargs": {"origin": ["$y", "$y", "-$gap"]},
+            },
+            event("lower_rim", "rect", "lower_plane", "$span", "$side"),
+            event("lower", "extrude", "lower_rim", "$shelf"),
+            event("upper_face", "faces", "lower", ">Z"),
+            event("lower_layout", "workplane", "upper_face"),
+            event("lower_center", "center", "lower_layout", "$bore_x", "$y"),
+            event("lower_bore", "hole", "lower_center", "$diam"),
+            event("pad", "faces", "lower_bore", ">Z"),
+            {
+                "id": "bridge_plane",
+                "op": "workplane",
+                "on": "pad",
+                "kwargs": {"centerOption": "CenterOfBoundBox"},
+            },
+            event("bridge_center", "center", "bridge_plane", "-$x", "$y"),
+            event("bridge_rim", "rect", "bridge_center", "$bridge", "$side"),
+            event("connected", "extrude", "bridge_rim", "$lift"),
+            event("single_body", "union", "taper", "@connected"),
+        ]
+        extended = [
+            *ops[:6],
+            *shelf,
+            {**ops[6], "on": "single_body"},
+            *ops[7:-1],
+            event("cut", "hole", "offset", "$diam", "$cut_depth"),
+        ]
+        self.assertEqual(
+            observe_source(
+                d, {"role": "检具座", "history": extended, "feature": "cut"}
+            )["observed"],
+            "unverified_exit",
+        )
 
     def test_independent_phrasings_and_linear_candidate_count(self):
         from train_symbol_relations import LANGUAGE_FREE

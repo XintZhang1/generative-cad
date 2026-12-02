@@ -2,6 +2,7 @@ import json
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+import tracemalloc
 import unittest
 
 from workflow_evaluate import measure_domain, prefix_id
@@ -14,6 +15,35 @@ class DistinctCommands:
 
 
 class PublicPrefixMatchingTests(unittest.TestCase):
+    def test_large_unscored_predictions_are_hashed_without_retaining_their_payload(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            source = folder / "predictions.jsonl"
+            row = {"domain": "fusion", "condition": "full", "checkpoint_sha256": "checkpoint",
+                   "detail": "x" * 8192}
+            line = json.dumps(row).encode() + b"\r\n"
+            checksum = sha256()
+            with source.open("wb") as stream:
+                for _ in range(2048):
+                    stream.write(line)
+                    checksum.update(line)
+            (folder / "report.json").write_text(json.dumps({
+                "corpus_sha256": "corpus", "quantization": "none", "checkpoint_sha256": "checkpoint",
+                "predictions_sha256": checksum.hexdigest(), "domains": {"public": {"full": {"operation": {"correct": 0}}}},
+                "public_operation_ranking": {"top1": 0},
+            }), encoding="utf8")
+            tracemalloc.start()
+            try:
+                self.assertEqual(align_predictions(folder, [], "corpus", "checkpoint"), ({}, checksum.hexdigest()))
+                peak = tracemalloc.get_traced_memory()[1]
+            finally:
+                tracemalloc.stop()
+            self.assertLess(peak, source.stat().st_size // 4)
+            with source.open("ab") as stream:
+                stream.write(b"\n")
+            with self.assertRaisesRegex(ValueError, "file digest"):
+                align_predictions(folder, [], "corpus", "checkpoint")
+
     def test_reordered_predictions_with_repeated_targets_and_input_tokens(self):
         base = dict(split="test", domain="public", family="shared", source="archive", source_id="part-A",
                     prefix_length=1, target=["OP.cut"], context=["TASK", "KERNEL", "HISTORY", "sketch"])

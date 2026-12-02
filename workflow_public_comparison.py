@@ -2,8 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
-from hashlib import sha256
-from io import BytesIO
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 
@@ -14,7 +13,7 @@ from cad_sequence import symbolic_view, vocabulary
 from command_lm import CommandGPT, CONTEXT
 from sequence_model import STOP, encode
 from workflow_corpus import DEFAULT, ROOT, digest, observed
-from workflow_evaluate import prefix_id, read_hashed_rows
+from workflow_evaluate import hashed_rows, prefix_id
 
 
 def align_predictions(folder, rows, corpus_hash, checkpoint_hash):
@@ -23,16 +22,12 @@ def align_predictions(folder, rows, corpus_hash, checkpoint_hash):
         raise ValueError("Stored predictions use a different corpus or quantization.")
     if report["checkpoint_sha256"] != checkpoint_hash:
         raise ValueError("Evaluation report belongs to a different checkpoint.")
-    payload = (folder / "predictions.jsonl").read_bytes()
-    prediction_hash = sha256(payload).hexdigest()
-    if prediction_hash != report.get("predictions_sha256"):
-        raise ValueError("Prediction file digest differs from its evaluation report; regenerate predictions.")
     expected = {prefix_id(row): row for row in rows}
     if len(expected) != len(rows):
         raise ValueError("Duplicate corpus prefix identity.")
     values = {}
-    for line in BytesIO(payload):
-        pred = json.loads(line)
+    prediction_digest = sha256()
+    for pred in hashed_rows(folder / "predictions.jsonl", prediction_digest):
         if pred.get("checkpoint_sha256") != checkpoint_hash:
             raise ValueError("Prediction row belongs to a different checkpoint.")
         if pred["domain"] != "public" or pred["condition"] != "full":
@@ -48,6 +43,9 @@ def align_predictions(folder, rows, corpus_hash, checkpoint_hash):
         ):
             raise ValueError(f"Stored source position, family or target differs for prefix {key}.")
         values[key] = pred["model"][0] if pred["model"] else None
+    prediction_hash = prediction_digest.hexdigest()
+    if prediction_hash != report.get("predictions_sha256"):
+        raise ValueError("Prediction file digest differs from its evaluation report; regenerate predictions.")
     if expected.keys() != values.keys():
         raise ValueError("Missing public prefix predictions.")
     hits = sum(value == expected[key]["target"][0] for key, value in values.items())
@@ -88,20 +86,39 @@ def evaluate(folder):
     raw = ROOT / "data/zero-to-cad/cases.jsonl"
     frozen = ROOT / ".cad/kernel-evidence-v1/prefixes.jsonl"
     weights = ROOT / "models/sequence.pt"
-    raw_cases, raw_hash = read_hashed_rows(raw)
-    evidence_rows, frozen_hash = read_hashed_rows(frozen)
-    legacy_bytes = weights.read_bytes()
-    legacy_hash = sha256(legacy_bytes).hexdigest()
+    corpus_digest = sha256()
+    rows = [
+        row for row in hashed_rows(folder / "workflow_rows.jsonl", corpus_digest)
+        if row["split"] == "test" and row["domain"] == "public" and row["audit_public"]
+    ]
+    current_hash = corpus_digest.hexdigest()
+    needed_parts = {row["family"].removeprefix("zero:") for row in rows}
+    source, counts, transitions = {}, Counter(), defaultdict(Counter)
+    raw_digest = sha256()
+    for item in hashed_rows(raw, raw_digest):
+        if item["split"] == "test" and item["signature"] in needed_parts:
+            source[item["signature"]] = item
+        if item["split"] == "train":
+            ops = [e["op"] for e in item["document"]["history"]]
+            for previous, nxt in zip(ops, [*ops[1:], STOP]):
+                counts[nxt] += 1
+                transitions[previous][nxt] += 1
+    raw_hash = raw_digest.hexdigest()
+    frozen_digest = sha256()
+    frozen_rows = {
+        r["id"]: r for r in hashed_rows(frozen, frozen_digest) if r["split"] == "test" and "state" in r
+    }
+    frozen_hash = frozen_digest.hexdigest()
+    with weights.open("rb") as weight_stream:
+        legacy_hash = file_digest(weight_stream, "sha256").hexdigest()
+        weight_stream.seek(0)
+        state = torch.load(weight_stream, map_location="cpu", weights_only=True)
     if [raw_hash, frozen_hash, legacy_hash] != [
         legacy_report["corpus_sha256"],
         legacy_report["prefix_file_sha256"],
         legacy_report["weights_sha256"]["sequence.pt"],
     ]:
         raise ValueError("Legacy corpus, frozen prefix evidence or checkpoint changed.")
-    corpus = folder / "workflow_rows.jsonl"
-    corpus_rows, current_hash = read_hashed_rows(corpus)
-    rows = [r for r in corpus_rows if r["split"] == "test" and r["domain"] == "public" and r["audit_public"]]
-    del corpus_rows
     variants = {"compact": "compact", "large": "large-pointer"}
     forecasts, checkpoints, receipts = {}, {}, {}
     for name, experiment in variants.items():
@@ -117,19 +134,6 @@ def evaluate(folder):
             "identity": "workflow-prefix-v1",
         }
     checkpoints["legacy"] = legacy_hash
-    frozen_rows = {
-        r["id"]: r for r in evidence_rows if r["split"] == "test" and "state" in r
-    }
-    source, counts, transitions = {}, Counter(), defaultdict(Counter)
-    for item in raw_cases:
-        if item["split"] == "test":
-            source[item["signature"]] = item
-        if item["split"] == "train":
-            ops = [e["op"] for e in item["document"]["history"]]
-            for previous, nxt in zip(ops, [*ops[1:], STOP]):
-                counts[nxt] += 1
-                transitions[previous][nxt] += 1
-    state = torch.load(BytesIO(legacy_bytes), map_location="cpu", weights_only=True)
     model = CommandGPT(state["vocab"]).eval()
     model.load_state_dict(state["weights"])
     ops = [op for op in [*vocabulary(), STOP] if "OP." + op in model.lookup]
@@ -222,7 +226,7 @@ def evaluate(folder):
 
 
 def unique_inputs(folder, original):
-    from workflow_evaluate import selected_tests
+    from workflow_evaluate import sample_domains
 
     def fingerprint(row):
         return sha256(
@@ -233,12 +237,32 @@ def unique_inputs(folder, original):
 
     primary_path = folder / "workflow_rows.jsonl"
     supplement_path = folder / "long-rows-extended.jsonl"
-    primary, primary_hash = read_hashed_rows(primary_path)
-    supplement, supplement_hash = read_hashed_rows(supplement_path)
-    if primary_hash != original["workflow_corpus_sha256"]:
+    groups = {name: [] for name in ("public_fixed", "primary_fusion_test", "long_validation", "long_test")}
+    public_ids = []
+    domain_sizes = Counter()
+    hashes = {}
+    for path in (primary_path, supplement_path):
+        checksum = sha256()
+        for row in hashed_rows(path, checksum):
+            domain, split = row["domain"], row["split"]
+            if path == primary_path:
+                if split != "test" or (domain == "public" and not row.get("audit_public")):
+                    continue
+                domain_sizes[domain] += 1
+                if domain not in ("public", "fusion"):
+                    continue
+                if domain == "public":
+                    public_ids.append(prefix_id(row))
+                group = "public_fixed" if domain == "public" else "primary_fusion_test"
+            elif split in ("val", "test"):
+                group = "long_validation" if split == "val" else "long_test"
+            else:
+                continue
+            groups[group].append(((domain, fingerprint(row)), tuple(row["target"]), row["family"]))
+        hashes[path.name] = checksum.hexdigest()
+    if hashes[primary_path.name] != original["workflow_corpus_sha256"]:
         raise ValueError("Sensitivity and paired scores use different primary corpora.")
-    training = [r for r in primary + supplement if r["split"] == "train"]
-    hashes = {primary_path.name: primary_hash, supplement_path.name: supplement_hash}
+    feedback_files = {}
     for model in ("large-pointer", "compact"):
         report = json.loads((folder / model / "training.json").read_bytes())
         if (
@@ -250,48 +274,55 @@ def unique_inputs(folder, original):
             feedback = (
                 folder / Path(report["config"]["feedback"].replace("\\", "/")).name
             )
-            feedback_rows, feedback_hash = read_hashed_rows(feedback)
-            if feedback_hash != report["feedback_sha256"]:
-                raise ValueError("Additional feedback differs from training manifest.")
+            if feedback_files.setdefault(feedback, report["feedback_sha256"]) != report["feedback_sha256"]:
+                raise ValueError("Conflicting training manifests for the feedback file.")
             hashes[feedback.name] = report["feedback_sha256"]
-            training.extend(feedback_rows)
-    if any(r["split"] != "train" for r in training):
-        raise ValueError("Unexpected split among training rows.")
-    families = {(r["domain"], r["family"]) for r in training}
-    contexts = defaultdict(lambda: defaultdict(set))
-    for r in training:
-        contexts[r["domain"]][fingerprint(r)].add(tuple(r["target"]))
+
+    wanted = defaultdict(set)
+    families = set()
+    for group in groups.values():
+        for key, target, family in group:
+            wanted[key].add(target)
+            families.add(family)
+    domains = {domain for domain, _ in wanted}
+    seen, seen_targets = set(), set()
+    for path in (primary_path, supplement_path, *feedback_files):
+        checksum = sha256()
+        for row in hashed_rows(path, checksum):
+            if row["split"] != "train":
+                if path in feedback_files:
+                    raise ValueError("Unexpected split among feedback training rows.")
+                continue
+            if row["family"] in families:
+                raise ValueError("Evaluation family occurred in training.")
+            if row["domain"] in domains:
+                key = row["domain"], fingerprint(row)
+                if key in wanted:
+                    seen.add(key)
+                    target = tuple(row["target"])
+                    if target in wanted[key]:
+                        seen_targets.add((key, target))
+        if checksum.hexdigest() != hashes[path.name]:
+            raise ValueError(f"Training data changed for {path.name}.")
 
     def overlap(group):
         totals = Counter(rows=0, seen_context=0, seen_context_and_target=0)
-        for r in group:
-            if (r["domain"], r["family"]) in families:
-                raise ValueError("Evaluation family occurred in training.")
-            targets = contexts[r["domain"]].get(fingerprint(r), set())
+        for key, target, _ in group:
             totals.update(
                 rows=1,
-                seen_context=int(bool(targets)),
-                seen_context_and_target=int(tuple(r["target"]) in targets),
+                seen_context=int(key in seen),
+                seen_context_and_target=int((key, target) in seen_targets),
             )
         return dict(totals)
 
     eval_spec = json.loads((folder / "eval-compact" / "report.json").read_bytes())
-    selected = selected_tests(
-        primary, eval_spec["held_out_counts"]["fusion"], eval_spec["seed"]
+    selected = sample_domains(
+        {d: range(n) for d, n in domain_sizes.items()}, eval_spec["held_out_counts"]["fusion"], eval_spec["seed"]
     )
-    public = selected["public"]
-    groups = {
-        "public_fixed": public,
-        "primary_fusion_test": [
-            r for r in primary if r["domain"] == "fusion" and r["split"] == "test"
-        ],
-        "primary_fusion_scored": selected["fusion"],
-        "long_validation": [r for r in supplement if r["split"] == "val"],
-        "long_test": [r for r in supplement if r["split"] == "test"],
-    }
-    flags = {prefix_id(r): bool(contexts["public"].get(fingerprint(r))) for r in public}
+    groups["primary_fusion_scored"] = [groups["primary_fusion_test"][i] for i in selected["fusion"]]
+    flags = {pid: key in seen for pid, (key, _, _) in zip(public_ids, groups["public_fixed"], strict=True)}
     scored_ids = [e["prefix_id"] for e in original["rows"]]
-    if len(flags) != len(public) or len(scored_ids) != len(flags) or set(scored_ids) != set(flags):
+    if len(flags) != len(public_ids) or len(scored_ids) != len(flags) or set(scored_ids) != set(flags):
         raise ValueError("Frozen prefix identities differ.")
     examples = [e for e in original["rows"] if not flags[e["prefix_id"]]]
     parts = sorted({r["part"] for r in examples})

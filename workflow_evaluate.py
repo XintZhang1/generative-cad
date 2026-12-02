@@ -2,8 +2,7 @@
 
 import argparse
 from collections import Counter, defaultdict
-from hashlib import sha256
-from io import BytesIO
+from hashlib import file_digest, sha256
 import json
 from pathlib import Path
 import random
@@ -18,9 +17,13 @@ from workflow_runtime import WorkflowPredictor, precision
 from workflow_train import write_json
 
 
-def read_hashed_rows(path):
-    payload = path.read_bytes()
-    return [json.loads(line) for line in BytesIO(payload) if line.strip()], sha256(payload).hexdigest()
+def hashed_rows(path, hasher):
+    """Consume to EOF before using the digest. Hash the original bytes, including blank lines."""
+    with path.open("rb") as stream:
+        for line in stream:
+            hasher.update(line)
+            if line.strip():
+                yield json.loads(line)
 
 
 def prefix_id(row):
@@ -48,6 +51,10 @@ def selected_tests(rows, budget, seed):
             row["domain"] != "public" or row.get("audit_public")
         ):
             eligible[row["domain"]].append(row)
+    return sample_domains(eligible, budget, seed)
+
+
+def sample_domains(eligible, budget, seed):
     rng = random.Random(seed)
     return {
         k: v if k == "public" else rng.sample(v, min(budget, len(v)))
@@ -103,9 +110,10 @@ def rank_public(engine, rows, batch_size, token_budget):
     }
 
 
-def measure_domain(engine, rows, omit, batch_size, token_budget):
+def measure_domain(engine, rows, omit, batch_size, token_budget, *, emit=None):
     op = exact = ended = linked = linked_total = 0
     outputs = []
+    record = outputs.append if emit is None else emit
     seen = set()
     for batch in batches(rows, batch_size, token_budget):
         predictions = engine.batch([r["context"] for r in batch], omit=omit)
@@ -123,7 +131,7 @@ def measure_domain(engine, rows, omit, batch_size, token_budget):
             if len(target) > 1:
                 linked_total += 1
                 linked += equal
-            outputs.append(
+            record(
                 {
                     "id": row.get("id"),
                     "prefix_id": key,
@@ -202,12 +210,13 @@ def main():
     args = cli.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
-    with BytesIO(args.checkpoint.read_bytes()) as checkpoint:
-        checkpoint_hash = sha256(checkpoint.getbuffer()).hexdigest()
+    with args.checkpoint.open("rb") as checkpoint:
+        checkpoint_hash = file_digest(checkpoint, "sha256").hexdigest()
+        checkpoint.seek(0)
         engine = WorkflowPredictor.load(checkpoint, args.device, args.int8)
-    rows, corpus_hash = read_hashed_rows(args.data)
-    selected = selected_tests(rows, args.per_domain, args.seed)
-    del rows
+    corpus_digest = sha256()
+    selected = selected_tests(hashed_rows(args.data, corpus_digest), args.per_domain, args.seed)
+    corpus_hash = corpus_digest.hexdigest()
     candidates = [
         r["context"]
         for key in ("penetration", "assembly", "cae_prep")
@@ -234,35 +243,27 @@ def main():
             engine, selected["public"], args.batch, args.tokens
         )
         report["domains"] = {}
-        with BytesIO() as stream:
-            for domain, rows in selected.items():
-                results = {}
-                omissions = [("full", ())]
-                if domain not in ("public", "fusion"):
-                    omissions += [
-                        ("omit_task", ("TASK",)),
-                        ("omit_kernel", ("KERNEL",)),
-                    ]
-                for name, omit in omissions:
-                    results[name], detail = measure_domain(
-                        engine, rows, omit, args.batch, args.tokens
-                    )
-                    for item in detail:
-                        stream.write((
-                            json.dumps(
-                                {"domain": domain, "condition": name, "corpus_sha256": corpus_hash,
-                                 "checkpoint_sha256": checkpoint_hash, **item},
-                                ensure_ascii=False,
-                            )
-                            + "\n"
-                        ).encode("utf8"))
-                report["domains"][domain] = results
-                print(domain, json.dumps(results["full"]), flush=True)
-            predictions = stream.getvalue()
-        report["predictions_sha256"] = sha256(predictions).hexdigest()
         with TemporaryDirectory(dir=args.out) as temp:
             staged = Path(temp) / "predictions.jsonl"
-            staged.write_bytes(predictions)
+            prediction_digest = sha256()
+            with staged.open("wb") as stream:
+                def emit(item):
+                    row = {"domain": domain, "condition": name, "corpus_sha256": corpus_hash,
+                           "checkpoint_sha256": checkpoint_hash, **item}
+                    line = (json.dumps(row, ensure_ascii=False) + "\n").encode("utf8")
+                    stream.write(line)
+                    prediction_digest.update(line)
+
+                for domain, rows in selected.items():
+                    results = {}
+                    omissions = [("full", ())]
+                    if domain not in ("public", "fusion"):
+                        omissions += [("omit_task", ("TASK",)), ("omit_kernel", ("KERNEL",))]
+                    for name, omit in omissions:
+                        results[name], _ = measure_domain(engine, rows, omit, args.batch, args.tokens, emit=emit)
+                    report["domains"][domain] = results
+                    print(domain, json.dumps(results["full"]), flush=True)
+            report["predictions_sha256"] = prediction_digest.hexdigest()
             staged.replace(args.out / staged.name)
         if args.native:
             from workflow_native_eval import evaluate, inference_metadata

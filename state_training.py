@@ -9,7 +9,7 @@ import random
 import sys
 import tempfile
 from time import monotonic, sleep
-from isolated_gate import running_worker, stop_worker
+from isolated_gate import running_worker
 
 
 ROOT = Path(__file__).resolve().parent
@@ -102,9 +102,8 @@ def collect(corpus, out, limits):
                         seen, start = current, monotonic()
                     if monotonic() - start > (30 if seen else 120):
                         reason = "timeout"
-                        stop_worker(process)
                         break
-                code = -1 if reason == "timeout" else process.returncode
+            code = -1 if reason == "timeout" else process.returncode
             complete = {
                 json.loads(l)["id"] for l in log.read_text(encoding="utf8").splitlines()
             }

@@ -1,7 +1,7 @@
 """Run reviewed executable changes with read-only inputs and no host credentials."""
 
 import ast
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import io
 import json
 import os
@@ -59,45 +59,59 @@ def clean_env():
     }
 
 
-def stop_worker(process):
-    if process.poll() is not None:
-        return
-    tree_failure = None
-    try:
-        if os.name == "nt":
-            subprocess.run(
-                ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=True,
-                timeout=15,
-            )
-        else:
-            os.killpg(process.pid, signal.SIGKILL)
-    except ProcessLookupError:
-        pass
-    except (OSError, subprocess.SubprocessError) as exc:
-        tree_failure = exc
-    if process.poll() is None:
-        try:
-            process.kill()
-        except ProcessLookupError:
-            pass
-    process.wait(timeout=15)
-    if tree_failure is not None:
-        raise RuntimeError(
-            f"Could not confirm termination of worker tree {process.pid}"
-        ) from tree_failure
-
-
 @contextmanager
 def running_worker(command, **kwargs):
-    process = subprocess.Popen(command, start_new_session=os.name != "nt", **kwargs)
+    if os.name != "nt":
+        process = subprocess.Popen(command, start_new_session=True, **kwargs)
+        try:
+            yield process
+        finally:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait(timeout=15)
+        return
+
+    import sys
+    import win32api
+    import win32con
+    import win32job
+
+    bootstrap = (
+        "import subprocess, sys\n"
+        "if sys.stdin.buffer.read(1) != b'G': sys.exit(125)\n"
+        "sys.exit(subprocess.run(sys.argv[1:], stdin=subprocess.DEVNULL).returncode)"
+    )
+    job = win32job.CreateJobObject(None, "")
+    process = None
     try:
+        limits = win32job.QueryInformationJobObject(
+            job, win32job.JobObjectExtendedLimitInformation
+        )
+        limits["BasicLimitInformation"]["LimitFlags"] |= (
+            win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        )
+        win32job.SetInformationJobObject(
+            job, win32job.JobObjectExtendedLimitInformation, limits
+        )
+        process = subprocess.Popen(
+            [sys.executable, "-I", "-S", "-c", bootstrap, *command],
+            stdin=subprocess.PIPE,
+            **kwargs,
+        )
+        access = win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE
+        with closing(win32api.OpenProcess(access, False, process.pid)) as handle:
+            win32job.AssignProcessToJobObject(job, handle)
+        process.stdin.write(b"G")
+        process.stdin.close()
         yield process
     finally:
-        if process.poll() is None:
-            stop_worker(process)
+        job.Close()
+        if process is not None:
+            if not process.stdin.closed:
+                process.stdin.close()
+            process.wait(timeout=15)
 
 
 def verified_factory_change(tree, base, head):

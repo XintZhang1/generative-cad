@@ -30,7 +30,9 @@
       595
     ]
   ],
-  "test_parts": 1,
+  "test_parts": 120,
+  "scheduled_test_parts": 120,
+  "scheduled_test_prefixes": 360,
   "test_prefixes": 359,
   "excluded_prefixes": {
     "operation_failed": 1
@@ -154,8 +156,8 @@
     }
   },
   "paired_95pct_interval_top3_full_minus_history": [
-    -0.011142061281337047,
-    -0.011142061281337047
+    -0.03064066852367688,
+    0.008356545961002786
   ],
   "resampling": "4000 paired bootstrap draws by held-out part signature, seed 731. Generator-template independence was not tested."
 }

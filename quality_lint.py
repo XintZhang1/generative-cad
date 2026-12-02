@@ -142,7 +142,16 @@ def learn(root, base, head, findings, allowed):
             continue
         file = loc[1]
         line = int(loc[2])
-        before = git(root, "show", base + ":" + file).decode("utf8")
+        existed = (
+            git(root, "ls-tree", "--name-only", base, "--", file)
+            .decode("utf8")
+            .splitlines()
+        )
+        before = (
+            git(root, "show", base + ":" + file).decode("utf8")
+            if file in existed
+            else ""
+        )
         after = git(root, "show", head + ":" + file).decode("utf8")
         nodes = [
             n

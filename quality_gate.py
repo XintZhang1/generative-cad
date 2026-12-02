@@ -12,7 +12,7 @@ import subprocess
 import sys
 import tempfile
 from time import perf_counter, sleep
-from isolated_gate import clean_env, running_worker, stop_worker
+from isolated_gate import clean_env, running_worker
 from quality_oracle import native_bytes, native_shape, equivalent
 
 
@@ -156,7 +156,6 @@ def supervise(job):
                     os.environ.get("CAD_CASE_TIMEOUT", "90")
                 ):
                     timed_out = True
-                    stop_worker(process)
                     break
         records = {
             r["id"]: r

@@ -29,6 +29,48 @@ def two_blocks(offset):
 
 
 class KernelStateTests(unittest.TestCase):
+    def test_audit_groups_parts_and_detects_a_missing_frozen_prefix(self):
+        import json
+        from pathlib import Path
+        from kernel_tokens import contract_hash
+        from recommendation_audit import ROOT, audit
+        from sequence_model import encode
+        from state_training import jobs
+
+        cases = [
+            {"signature": key, "split": "test", "document": parse_program(source)}
+            for key, source in (
+                ("block", "import cadquery as cq\nresult=cq.Workplane().box(4,3,2)"),
+                ("ball", "import cadquery as cq\nresult=cq.Workplane().sphere(4)"),
+            )
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            corpus, states = Path(tmp) / "corpus", Path(tmp) / "prefixes"
+            corpus.write_text("\n".join(map(json.dumps, cases)), encoding="utf8")
+            records = []
+            for row in jobs(corpus, {"train": 0, "val": 0, "test": 2}):
+                active = replay(row["doc"])
+                records.append(
+                    json.dumps(
+                        {
+                            "id": row["id"],
+                            "split": "test",
+                            "label": row["label"],
+                            "contract": contract_hash(),
+                            "state": active.kernel_tokens,
+                            "prefix": encode(symbolic_view(active.document)),
+                        }
+                    )
+                )
+            states.write_text("\n".join(records), encoding="utf8")
+            report = audit(corpus, states, ROOT / "models", test_parts=2)
+            self.assertEqual(
+                (report["test_parts"], report["test_prefixes"]), (2, len(records))
+            )
+            states.write_text("\n".join(records[1:]), encoding="utf8")
+            with self.assertRaisesRegex(ValueError, "Missing 1 frozen"):
+                audit(corpus, states, ROOT / "models", test_parts=2)
+
     def test_source_scoped_hole_survives_a_height_crossing(self):
         from recommendation_audit import support_intent_check
 

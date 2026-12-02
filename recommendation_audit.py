@@ -93,7 +93,14 @@ def support_intent_check():
     }
 
 
-def audit(corpus, evidence, checkpoints):
+def audit(corpus, evidence, checkpoints, test_parts=120):
+    from state_training import jobs
+
+    if test_parts < 1:
+        raise ValueError("The frozen test-part count must be positive.")
+    expected_ids = {
+        r["id"] for r in jobs(corpus, {"train": 0, "val": 0, "test": test_parts})
+    }
     policy = SequencePolicy(checkpoints, kernel_candidate=True)
     if policy.state is None:
         raise ValueError(
@@ -133,13 +140,13 @@ def audit(corpus, evidence, checkpoints):
             row = json.loads(line)
             if row["split"] != "test":
                 continue
-            key, suffix = row["id"].rsplit(".", 1)
-            if key not in test_documents or row["id"] in seen:
+            part_signature, suffix = row["id"].rsplit(".", 1)
+            if row["id"] not in expected_ids or row["id"] in seen:
                 raise ValueError(
                     "The prefix must belong to a unique held-out part and position."
                 )
             seen.add(row["id"])
-            doc, at = test_documents[key], int(suffix)
+            doc, at = test_documents[part_signature], int(suffix)
             history = doc["history"]
             if not 1 <= at <= len(history):
                 raise ValueError("Prefix position is outside the held-out part.")
@@ -168,13 +175,18 @@ def audit(corpus, evidence, checkpoints):
             x = torch.tensor(
                 [model.ids(row["prefix"][-CONTEXT:])], device=model.word.weight.device
             )
-            for key, state in (
+            for method, state in (
                 ("history", None),
                 ("full", policy.state([row["state"]])),
             ):
                 top = model(x, state)[0, -1, ids].topk(3).indices.tolist()
-                tops[key] = [valid[i] for i in top]
-            predictions.append((key, row["label"], tops))
+                tops[method] = [valid[i] for i in top]
+            predictions.append((part_signature, row["label"], tops))
+
+    if expected_ids != seen:
+        raise ValueError(
+            f"Missing {len(expected_ids - seen)} frozen prefix outcomes. Record explicit exclusions."
+        )
 
     labels = Counter(label for _, label, _ in predictions)
     if not labels:
@@ -215,6 +227,8 @@ def audit(corpus, evidence, checkpoints):
         "training_transition_count": counts.total(),
         "training_top_operations": counts.most_common(5),
         "test_parts": len(by_part),
+        "scheduled_test_parts": len({item.rsplit(".", 1)[0] for item in expected_ids}),
+        "scheduled_test_prefixes": len(expected_ids),
         "test_prefixes": len(predictions),
         "excluded_prefixes": excluded,
         "test_observed_operation_count": len(labels),
@@ -236,8 +250,14 @@ if __name__ == "__main__":
     )
     p.add_argument("--models", type=Path, default=ROOT / "models")
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument(
+        "--test-parts",
+        type=int,
+        default=120,
+        help="Test-part budget used for prefix collection.",
+    )
     a = p.parse_args()
-    result = audit(a.corpus, a.prefixes, a.models)
+    result = audit(a.corpus, a.prefixes, a.models, a.test_parts)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf8")
     print(json.dumps({"prefixes": result["test_prefixes"], "scores": result["scores"]}))

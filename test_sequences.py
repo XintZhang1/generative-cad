@@ -25,11 +25,11 @@ from sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):
-    def test_worker_timeout_closes_descendant_listener(self):
+    def test_worker_scope_closes_descendants_after_exit_or_timeout(self):
         import socket
         import sys
         from time import monotonic, sleep
-        from isolated_gate import running_worker, stop_worker
+        from isolated_gate import running_worker
 
         child = """
 import socket, sys
@@ -42,32 +42,46 @@ with socket.socket() as listener:
     temp = target.with_suffix(".tmp")
     temp.write_text(str(listener.getsockname()[1]), encoding="ascii")
     temp.replace(target)
-    for _ in range(2):
+    while True:
         conn, _ = listener.accept()
         conn.close()
 """
-        parent = "import subprocess, sys; subprocess.run([sys.executable, '-c', sys.argv[1], sys.argv[2]], check=True)"
-        with tempfile.TemporaryDirectory() as tmp:
-            marker = Path(tmp) / "port"
-            with running_worker(
-                [sys.executable, "-c", parent, child, str(marker)]
-            ) as process:
-                deadline = monotonic() + 15
-                while (
-                    not marker.exists()
-                    and monotonic() < deadline
-                    and process.poll() is None
-                ):
-                    sleep(0.02)
-                self.assertTrue(marker.is_file(), "Descendant listener failed to start")
-                address = ("127.0.0.1", int(marker.read_text(encoding="ascii")))
-                with socket.create_connection(address, timeout=2):
-                    pass
-                stop_worker(process)
-                self.assertIsNotNone(process.returncode)
-                with self.assertRaises(ConnectionRefusedError):
-                    with socket.create_connection(address, timeout=4):
+        parent = """
+import subprocess, sys
+child = subprocess.Popen([sys.executable, "-c", sys.argv[1], sys.argv[2]])
+if sys.argv[3] == "wait":
+    sys.exit(child.wait())
+"""
+        for action in ("wait", "exit"):
+            with self.subTest(leader=action), tempfile.TemporaryDirectory() as tmp:
+                marker = Path(tmp) / "port"
+                with running_worker(
+                    [sys.executable, "-c", parent, child, str(marker), action]
+                ) as process:
+                    deadline = monotonic() + 15
+                    while not marker.exists() and monotonic() < deadline:
+                        sleep(0.02)
+                    self.assertTrue(
+                        marker.is_file(), "Descendant listener failed to start"
+                    )
+                    address = ("127.0.0.1", int(marker.read_text(encoding="ascii")))
+                    with socket.create_connection(address, timeout=2):
                         pass
+                    if action == "exit":
+                        self.assertEqual(process.wait(timeout=10), 0)
+                self.assertIsNotNone(process.returncode)
+                deadline = monotonic() + 8
+                while monotonic() < deadline:
+                    try:
+                        with socket.create_connection(address, timeout=3):
+                            pass
+                    except ConnectionRefusedError:
+                        break
+                    except TimeoutError:
+                        continue
+                    sleep(0.02)
+                else:
+                    self.fail("Descendant listener survived the worker scope")
 
     def test_import_display_selection_and_untracked_revision(self):
         doc = parse_program(

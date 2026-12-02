@@ -96,6 +96,24 @@ class AssemblyTests(unittest.TestCase):
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        self.assertEqual(
+            desired_motion("The carriage must not slide along the rail backward")[0],
+            "unspecified",
+        )
+        for punctuation in (",", "，", ";", "。"):
+            self.assertEqual(
+                desired_motion(
+                    f"The carriage must not slide{punctuation} unless the pin is released"
+                )[0],
+                "unspecified",
+            )
+        self.assertEqual(
+            desired_motion(
+                "The carriage must not slide along the amber fixture",
+                datum_names=["amber fixture"],
+            )[0],
+            "fixed",
+        )
         for datum in (
             "the guide rail",
             "the assembly rail",

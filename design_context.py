@@ -28,34 +28,82 @@ def model_context(text):
 CLAUSE_BOUNDARY = re.compile(r"[。；，!?！？;\n]|[.,](?!\d)|但是|而是|\bbut\b", re.I)
 
 
-def unqualified_slide_tail(text):
-    tail = CLAUSE_BOUNDARY.split(text, maxsplit=1)[0]
+def unqualified_slide_tail(text, datum_names):
+    pieces = CLAUSE_BOUNDARY.split(text, maxsplit=1)
+    if len(pieces) == 2 and re.match(
+        r"^[\s,，;；]*(?:(?:but|however|但(?:是)?)\s*[,，]?\s*)?"
+        r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)",
+        pieces[1],
+        re.I,
+    ):
+        return False
     suffix = re.fullmatch(
         r"\s*(?:(?:or|and)\s+(?:move|translate|rotate|slide|adjust)\s*)*(?:at all\s*)?"
         r"(?:(?:along|on)\s+(?P<datum>[$@]?[a-z_][\w-]*(?:\s+[$@]?[a-z_][\w-]*)*?)\s*)?"
         r"(?:(?:during|before|while)\s+(?:(?:the|trial|initial|final)\s+)*"
         r"(?:fitting|installation|assembly|tightening|locking))?\s*",
-        tail,
+        pieces[0],
         re.I,
     )
     if suffix is None:
         return False
-    datum = suffix["datum"] or ""
+    datum = re.sub(
+        r"^(?:the|a|an|this|that|its)\s+", "", (suffix["datum"] or "").casefold()
+    )
+    if not datum or datum in datum_names or re.fullmatch(r"[$@][\w-]+", datum):
+        return True
+    words = datum.split()
+    if len(words) > 1 and words[-1] not in {
+        "axis",
+        "bar",
+        "baseline",
+        "bearing",
+        "bore",
+        "centerline",
+        "channel",
+        "datum",
+        "dovetail",
+        "edge",
+        "face",
+        "groove",
+        "guide",
+        "line",
+        "path",
+        "pin",
+        "plane",
+        "rail",
+        "seat",
+        "shaft",
+        "slot",
+        "spindle",
+        "surface",
+        "track",
+        "tube",
+    }:
+        return False
     return not re.search(
         r"\b(?:(?!assembly\b)[a-z]+ly|if|unless|except|without|beyond|more|less|than|past|until|under|over|"
         r"within|by|above|below|during|before|after|when|while|with|at|for|provided|once|only|"
-        r"and|or|far|farther|further|faster|slower|little|some|enough|up to|from|towards?|to|between|"
+        r"and|or|far|farther|further|faster|slower|forward[s]?|backward[s]?|little|some|enough|up to|from|towards?|to|between|"
         r"half|quarter|mm|cm|m|(?:milli|centi)?met(?:er|re)s?|inches)\b",
         datum,
         re.I,
     )
 
 
-def desired_motion(text, explicit="from_context"):
+def desired_motion(text, explicit="from_context", datum_names=()):
     if explicit in ("fixed", "slide", "unspecified"):
         return explicit, "declared"
     if explicit != "from_context":
         raise DesignError("Unknown assembly motion requirement")
+    if not isinstance(datum_names, (list, tuple)) or any(
+        not isinstance(n, str) or not n.strip() for n in datum_names
+    ):
+        raise DesignError("Mount datum names must be a list of nonempty labels")
+    datums = {
+        re.sub(r"^(?:the|a|an|this|that|its)\s+", "", n.strip().casefold())
+        for n in datum_names
+    }
     slide = r"(?:沿下管(?:连续)?(?:调节|调位|滑动)|连续调位|调位|滑动|\bcontinuous adjustment\b|\bslid(?:e|es|ing)\b|\badjust along\b)"
     fixed = r"(?:固定(?:孔位|定位|安装|孔距定位)|\bstationary\b|\bfixed(?: location)?\b|\bself[- ]locat\w*)"
     polarity = re.compile(
@@ -74,7 +122,7 @@ def desired_motion(text, explicit="from_context"):
             intents.add(match.lastgroup)
         elif match.lastgroup == "slide":
             if match.group().isascii() and not unqualified_slide_tail(
-                text[match.end() :]
+                text[match.end() :], datums
             ):
                 continue
             between = re.sub(
@@ -139,12 +187,13 @@ def judge_mates(provider, mode, doc, explicit, rows):
         ):
             raise DesignError("Invalid candidate rating")
     quote = answer.get("quote")
+    datums = doc.get("mount", {}).get("datum_names", ())
     if (
         not isinstance(quote, str)
         or not quote.strip()
         or quote not in brief
-        or desired_motion(quote)[0] != motion
-        or desired_motion(brief)[0] != motion
+        or desired_motion(quote, datum_names=datums)[0] != motion
+        or desired_motion(brief, datum_names=datums)[0] != motion
     ):
         motion = "unspecified"
     return motion, ratings

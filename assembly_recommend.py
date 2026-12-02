@@ -76,7 +76,9 @@ def recommendations(current, mode="local", provider=None, evidence=None):
     doc = current.document
     mount = doc["mount"]
     explicit = mount.get("motion", "from_context")
-    motion, reviewer = desired_motion(text_context(doc), explicit)
+    motion, reviewer = desired_motion(
+        text_context(doc), explicit, mount.get("datum_names", ())
+    )
     chosen = doc.get("assembly_choice", {})
     if (
         motion == "unspecified"

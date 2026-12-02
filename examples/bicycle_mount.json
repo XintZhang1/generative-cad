@@ -80,6 +80,7 @@
   ],
   "mount": {
     "motion": "from_context",
+    "datum_names": ["下管", "down tube", "down-tube mounting datum"],
     "layout": "layout",
     "points": [
       ["-$part_half", "$zero"],

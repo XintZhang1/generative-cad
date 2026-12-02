@@ -6,13 +6,13 @@
 
 当前两个权重的专用符号指针覆盖九个局部引用 `S0` 至 `S8`。任务、内核和历史共同决定注意力；同一符号在输入中多次出现时，其复制概率相加。关系类型与操作由 decoder 生成，尺寸由执行端绑定。公开 Zero-To-CAD 题只监督作者的下一操作名，Fusion 题可监督特征参数角色但缺少原生内核观测。对于同时需要数十个实体引用的大装配，目前还缺少实测。[符号机制](workflow_decoder.py) · [数据构造](workflow_corpus.py)
 
+## 可以直接使用的权重
+
 | 用途 | 参数 | 上下文上限 | 本地文件 |
 |---|---:|---:|---|
 | 大模型研究对照 | 256,147,457 | 8,192 | [验证集选中的大模型](out/workflow-decoder/large-pointer/best.pt) |
 | 小模型 CPU 或 GPU 推理 | 15,820,801 | 4,096 | [小模型权重](out/workflow-decoder/compact/best.pt) |
 | 小模型 CPU INT8 部署 | 同上 | 4,096 | [独立 INT8 文件](out/workflow-decoder/compact-cpu-int8.pt) · [仅推理离线包](out/workflow-decoder/offline-cad-proposals.zip) |
-
-## 可以直接使用的权重
 
 从仓库根目录用装有 PyTorch 的 Python 运行。例如下面的输入含同一艘船上两种任务，以及不同进度下的八个公开前缀。输出 JSONL 中 `tokens` 是模型原始提案，`ended` 说明模型是否自行结束了这一条操作。
 
@@ -37,6 +37,8 @@ python workflow_train.py --data out/workflow-decoder/workflow_rows.jsonl --extra
 ```
 
 ## 工程效果与边界
+
+目前没有充分证据判断哪种参数规模泛化更好。两个权重各自只有一个训练种子，训练预算、初始化和课程不同。已有的六对反馈来自代理设计师，完整的人类偏好训练与独立大工程盲测仍待开展。在 308 个未见公开前缀上，小模型相对大模型的配对命中率差为 +0.32 个百分点，95% 区间为 −4.82 至 +5.48 个百分点。模型的部署成本、生成池覆盖率和独立工程通过率应分别比较。[配对结果](quality/workflow_prefix_overlap.json) · [生成与语义排序实验](WORKFLOW_RANKING.md)
 
 在 359 个相同公开前缀上，旧 51 万参数历史模型、普通大模型、加符号指针的大模型和小模型的下一操作首选分别为 158、159、171、172 次命中。上一步频率基线命中 163 次。配对重采样按零件计，大模型和小模型相对频率基线的 95% 区间均包含零。在独立的长历史测试中，256、1,024、4,096 和 8,192 窗口的完整操作均为 1/4。没有长上下文稳定改善泛化的证据。[配对评测](out/workflow-decoder/paired-public.json) · [长上下文对照](out/workflow-decoder/long-eval-large.json)
 

@@ -1,0 +1,895 @@
+{
+  "protocol": "Two frozen checkpoints with different curricula and budgets, one seed each. Five domains and 120 held-out cases for action sampling; four briefs over two imposed route choices on two public geometries for ranking. Shared presentations are cached across model comparisons. Direct-control times include service/network and identity verification. No scaling or production-quality conclusion.",
+  "source_sha256": {
+    "sampling.json": "63a70cbc0fd85a5abcc55ec2aa6de5f470bf3bd93cd71471312d2c7eac949246",
+    "validity.json": "0fa8cf8b9584922691639bcbb8003fbfd79fbf4f6e3224a39f9c9d399377f531",
+    "native-pilot/semantic-live.json": "c432b3dec4c53fcaa1c81874e5ea9b051aa9473df825c955ff2354300ed58ef0",
+    "direct-control.json": "17bb26811c650394a1c539d669dedc8381630aaee3425e61a5db25df5960de9b",
+    "direct-control-vocabulary-diagnostic.json": "f9841e167a8c1f51f503cbed5bdcc41a3961d4222ffd9bc500ec6c1daf08d584"
+  },
+  "sampling": {
+    "corpus_sha256": "a739dd2869ca7e089c217baf26256d2536232f6f06ed84579558b6fad6fd6f88",
+    "seed": 421,
+    "draws": 16,
+    "temperatures": [
+      0.7,
+      1.0,
+      1.4
+    ],
+    "batch_size": 8,
+    "device": "cuda",
+    "device_name": "NVIDIA GeForce RTX 3080",
+    "torch_version": "2.7.1+cu118",
+    "elapsed_scope": "Warm generation and deduplication per prefix; excludes model load, disk IO, verification and ranking.",
+    "interpretation": "Canonical distinct operations per prefix are an upper bound on distinct feasible outcomes. Reference coverage tests agreement with one recorded continuation. Public examples predict operation names only.",
+    "models": {
+      "compact": {
+        "checkpoint_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+        "pools_sha256": "d06af19ce9584cefffc2f6e28dbb6ad5789d2ee5ecf03197978302036c66ab0b",
+        "overall": {
+          "prefixes": 120,
+          "draws": 1920,
+          "emitted_end": 1916,
+          "completed_op_draws": 1864,
+          "unique_token_actions": 411,
+          "canonical_actions": 411,
+          "operation_types": 205,
+          "greedy_reference_match": 94,
+          "reference_in_pool": 108,
+          "decode_seconds": 17.51637570053572,
+          "p50_pool_seconds": 0.12822489999234676,
+          "p95_pool_seconds": 0.32046259997878224,
+          "completed_op_draws_per_second": 106.41470769224205,
+          "canonical_actions_per_second": 23.463757972913886,
+          "prefixes_with_multiple_canonical": 54
+        },
+        "domains": {
+          "public": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 349,
+            "unique_token_actions": 102,
+            "canonical_actions": 102,
+            "operation_types": 102,
+            "greedy_reference_match": 15,
+            "reference_in_pool": 21,
+            "decode_seconds": 1.5900656000594608,
+            "p50_pool_seconds": 0.06624024998745881,
+            "p95_pool_seconds": 0.07453780004289001,
+            "completed_op_draws_per_second": 219.4877997404315,
+            "canonical_actions_per_second": 64.14829677227512,
+            "prefixes_with_multiple_canonical": 23
+          },
+          "fusion": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 380,
+            "completed_op_draws": 379,
+            "unique_token_actions": 230,
+            "canonical_actions": 230,
+            "operation_types": 26,
+            "greedy_reference_match": 7,
+            "reference_in_pool": 15,
+            "decode_seconds": 6.957918200059794,
+            "p50_pool_seconds": 0.27676209999481216,
+            "p95_pool_seconds": 0.5536809000186622,
+            "completed_op_draws_per_second": 54.47031556029834,
+            "canonical_actions_per_second": 33.0558643241916,
+            "prefixes_with_multiple_canonical": 24
+          },
+          "penetration": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 372,
+            "unique_token_actions": 28,
+            "canonical_actions": 28,
+            "operation_types": 27,
+            "greedy_reference_match": 24,
+            "reference_in_pool": 24,
+            "decode_seconds": 3.324698800162878,
+            "p50_pool_seconds": 0.13249195003299974,
+            "p95_pool_seconds": 0.1772066000266932,
+            "completed_op_draws_per_second": 111.889834947387,
+            "canonical_actions_per_second": 8.421815533674291,
+            "prefixes_with_multiple_canonical": 4
+          },
+          "assembly": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 381,
+            "unique_token_actions": 27,
+            "canonical_actions": 27,
+            "operation_types": 26,
+            "greedy_reference_match": 24,
+            "reference_in_pool": 24,
+            "decode_seconds": 3.1454609000938945,
+            "p50_pool_seconds": 0.13435179999214597,
+            "p95_pool_seconds": 0.1803453000029549,
+            "completed_op_draws_per_second": 121.12692292205153,
+            "canonical_actions_per_second": 8.58379768738948,
+            "prefixes_with_multiple_canonical": 3
+          },
+          "cae_prep": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 383,
+            "unique_token_actions": 24,
+            "canonical_actions": 24,
+            "operation_types": 24,
+            "greedy_reference_match": 24,
+            "reference_in_pool": 24,
+            "decode_seconds": 2.4982322001596913,
+            "p50_pool_seconds": 0.10340795002412051,
+            "p95_pool_seconds": 0.15335069998400286,
+            "completed_op_draws_per_second": 153.30840743126998,
+            "canonical_actions_per_second": 9.606793154962089,
+            "prefixes_with_multiple_canonical": 0
+          }
+        }
+      },
+      "large": {
+        "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+        "pools_sha256": "675605a53b114ff895e7691fd2234890118d611dbcb3630b66695085a7de24dc",
+        "overall": {
+          "prefixes": 120,
+          "draws": 1920,
+          "emitted_end": 1918,
+          "completed_op_draws": 1886,
+          "unique_token_actions": 499,
+          "canonical_actions": 499,
+          "operation_types": 207,
+          "greedy_reference_match": 79,
+          "reference_in_pool": 106,
+          "decode_seconds": 60.011811100062914,
+          "p50_pool_seconds": 0.49863734998507425,
+          "p95_pool_seconds": 0.8966601000283845,
+          "completed_op_draws_per_second": 31.427146847064957,
+          "canonical_actions_per_second": 8.315029839175724,
+          "prefixes_with_multiple_canonical": 84
+        },
+        "domains": {
+          "public": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 359,
+            "unique_token_actions": 102,
+            "canonical_actions": 102,
+            "operation_types": 102,
+            "greedy_reference_match": 11,
+            "reference_in_pool": 22,
+            "decode_seconds": 3.927886799850967,
+            "p50_pool_seconds": 0.16051370001514442,
+            "p95_pool_seconds": 0.20485919999191537,
+            "completed_op_draws_per_second": 91.39774598738978,
+            "canonical_actions_per_second": 25.968161812573143,
+            "prefixes_with_multiple_canonical": 23
+          },
+          "fusion": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 382,
+            "completed_op_draws": 380,
+            "unique_token_actions": 229,
+            "canonical_actions": 229,
+            "operation_types": 28,
+            "greedy_reference_match": 9,
+            "reference_in_pool": 13,
+            "decode_seconds": 21.79878510016715,
+            "p50_pool_seconds": 0.7541269999928772,
+            "p95_pool_seconds": 1.6634515000041574,
+            "completed_op_draws_per_second": 17.43216414372956,
+            "canonical_actions_per_second": 10.505172602405445,
+            "prefixes_with_multiple_canonical": 24
+          },
+          "penetration": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 380,
+            "unique_token_actions": 44,
+            "canonical_actions": 44,
+            "operation_types": 29,
+            "greedy_reference_match": 21,
+            "reference_in_pool": 23,
+            "decode_seconds": 12.858352999901399,
+            "p50_pool_seconds": 0.5323003500234336,
+            "p95_pool_seconds": 0.7670909999869764,
+            "completed_op_draws_per_second": 29.55277398302208,
+            "canonical_actions_per_second": 3.4219001454025566,
+            "prefixes_with_multiple_canonical": 14
+          },
+          "assembly": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 384,
+            "unique_token_actions": 35,
+            "canonical_actions": 35,
+            "operation_types": 24,
+            "greedy_reference_match": 24,
+            "reference_in_pool": 24,
+            "decode_seconds": 12.257158200023696,
+            "p50_pool_seconds": 0.5344043499790132,
+            "p95_pool_seconds": 0.6755048999912106,
+            "completed_op_draws_per_second": 31.328632113050286,
+            "canonical_actions_per_second": 2.8554742811373957,
+            "prefixes_with_multiple_canonical": 8
+          },
+          "cae_prep": {
+            "prefixes": 24,
+            "draws": 384,
+            "emitted_end": 384,
+            "completed_op_draws": 383,
+            "unique_token_actions": 89,
+            "canonical_actions": 89,
+            "operation_types": 24,
+            "greedy_reference_match": 14,
+            "reference_in_pool": 24,
+            "decode_seconds": 9.169628000119701,
+            "p50_pool_seconds": 0.3750829500204418,
+            "p95_pool_seconds": 0.534540000022389,
+            "completed_op_draws_per_second": 41.76832473411138,
+            "canonical_actions_per_second": 9.705955355968442,
+            "prefixes_with_multiple_canonical": 15
+          }
+        }
+      }
+    }
+  },
+  "synthetic_acceptance": {
+    "verifier": {
+      "ocp": "7.9.3.1",
+      "observation_schema_sha256": "81e8ed0854593e3a08029ae185ea7ec347c848ecede6ee93efab06cf27b74d49",
+      "verifier_sha256": "11fa4d4611c046f3becd21a48d01d1e2f75b4226053a34383eed85a181b3bb8d"
+    },
+    "models": {
+      "compact": {
+        "penetration": {
+          "prefixes": 24,
+          "distinct": 28,
+          "typed_distinct": 27,
+          "pass": 24,
+          "OCCT_calibration_plate_three_rebindings": 16,
+          "prefixes_with_pass": 24,
+          "prefixes_with_multiple_passes": 0,
+          "procedural_stage_contract": 8,
+          "unverified": 3,
+          "grammar_rejected": 1
+        },
+        "assembly": {
+          "prefixes": 24,
+          "distinct": 27,
+          "typed_distinct": 25,
+          "pass": 24,
+          "procedural_stage_contract": 24,
+          "prefixes_with_pass": 24,
+          "prefixes_with_multiple_passes": 0,
+          "grammar_rejected": 2,
+          "unverified": 1
+        },
+        "cae_prep": {
+          "prefixes": 24,
+          "distinct": 24,
+          "typed_distinct": 24,
+          "pass": 24,
+          "procedural_stage_contract": 24,
+          "prefixes_with_pass": 24,
+          "prefixes_with_multiple_passes": 0
+        }
+      },
+      "large": {
+        "penetration": {
+          "prefixes": 24,
+          "distinct": 44,
+          "typed_distinct": 38,
+          "pass": 23,
+          "OCCT_calibration_plate_three_rebindings": 16,
+          "fail": 10,
+          "prefixes_with_pass": 23,
+          "prefixes_with_multiple_passes": 0,
+          "procedural_stage_contract": 7,
+          "unverified": 5,
+          "grammar_rejected": 6
+        },
+        "assembly": {
+          "prefixes": 24,
+          "distinct": 35,
+          "typed_distinct": 27,
+          "pass": 24,
+          "procedural_stage_contract": 24,
+          "prefixes_with_pass": 24,
+          "prefixes_with_multiple_passes": 0,
+          "fail": 3,
+          "grammar_rejected": 8
+        },
+        "cae_prep": {
+          "prefixes": 24,
+          "distinct": 89,
+          "typed_distinct": 82,
+          "pass": 24,
+          "procedural_stage_contract": 24,
+          "fail": 58,
+          "prefixes_with_pass": 24,
+          "prefixes_with_multiple_passes": 0,
+          "grammar_rejected": 7
+        }
+      }
+    },
+    "scope": "Synthetic family stage-contract checks; supported passage bindings replay on an OCCT calibration plate. Alternatives left unverified can be feasible. Label-aware checks are withheld from the reranker."
+  },
+  "native_pools": [
+    {
+      "model": "compact",
+      "fixture": "kcs",
+      "mode": "same_prefix",
+      "draws": 16,
+      "token_distinct": 2,
+      "valid_draws": 14,
+      "distinct_physical_effects": 1,
+      "effect_frequencies": {
+        "kcs/complete passage/service_water": 14
+      },
+      "pool_sha256": "27bd8ae9ceb8fc25b41afc807ffe53868ed1023692cfce8b07405cc83de9a881",
+      "checkpoint_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+      "generation_seconds": 1.0656286000157706,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": false,
+          "local": "kcs/complete passage/service_water",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "8b40ecf1b98773205c477078a71cf2e4aae4323a255fd4925052579334d584cb",
+              "selected": null,
+              "source": "deepseek_abstain",
+              "correct": false,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "kcs/complete passage/service_water",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "628c7fe387307e80b3b484132a172cd88647b7c8658f2da9b244e0d6f5fd6d77",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "compact",
+      "fixture": "kcs",
+      "mode": "object_focus",
+      "draws": 16,
+      "token_distinct": 4,
+      "valid_draws": 14,
+      "distinct_physical_effects": 2,
+      "effect_frequencies": {
+        "kcs/complete passage/ballast": 7,
+        "kcs/complete passage/service_water": 7
+      },
+      "pool_sha256": "84f9ebc0f6ff2e9237f4ce64acb8d90671ec46557042ad69b3deef7ee5c016a1",
+      "checkpoint_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+      "generation_seconds": 3.0640254999743775,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "kcs/complete passage/ballast",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "66585f18ae81cb3d20517cd7a32ace4f2f17c1d27f3ad742335bac1399e10b63",
+              "selected": "kcs/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "2ca136fd3703114ce1c586b94f36e63a64734e15ead2386ba1928d2311a7ab32",
+              "selected": "kcs/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "kcs/complete passage/ballast",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "9440f4b32292027a67c75f772a066b1376edef787474a772d8dd81d0eaaac7cc",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "7e5b295993bad3477e72483d29cb3a1277109e68b8ac0429d683a616ca590ab2",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "compact",
+      "fixture": "napa",
+      "mode": "same_prefix",
+      "draws": 16,
+      "token_distinct": 9,
+      "valid_draws": 3,
+      "distinct_physical_effects": 1,
+      "effect_frequencies": {
+        "napa/complete passage/service_water": 3
+      },
+      "pool_sha256": "02962f8c7d23eb22afeb2185b1164f17cd5960af0b42aca38a899a6c519763b9",
+      "checkpoint_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+      "generation_seconds": 1.431372199964244,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "napa/complete passage/service_water",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "7fc8efd759df47663185fc5559bf860fce2d62cd21a265047574c7a8c4d5732d",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": false,
+          "local": "napa/complete passage/service_water",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "4268904d056066683ff4e593ca3c11e04c6477ad61b8bf97a9724de6dbdd9e11",
+              "selected": null,
+              "source": "deepseek_abstain",
+              "correct": false,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "compact",
+      "fixture": "napa",
+      "mode": "object_focus",
+      "draws": 16,
+      "token_distinct": 5,
+      "valid_draws": 12,
+      "distinct_physical_effects": 2,
+      "effect_frequencies": {
+        "napa/complete passage/ballast": 6,
+        "napa/complete passage/service_water": 6
+      },
+      "pool_sha256": "8c6c20fe3e42b29f16d365819dbffd9f5b00b1e3b3e3ad170ba4e0262c379c48",
+      "checkpoint_sha256": "dc5659337ae6fa991be9dfb3c33e5f6c4424bc74807772f67d81d36bc295273e",
+      "generation_seconds": 2.2354983999975957,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "napa/complete passage/ballast",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "8f70e2e0e5b3af7c3d5b9c6eaa4f91dc28d67b1b4dac933eee51c8bfe8e257b5",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "74adf040887e803d95eae1b84915378994d5cc5aa4991dcfea5c9ced5a6c8d8c",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "napa/complete passage/ballast",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "2e942f7bceb5a65eac2dd29fd36beadccb758ad52e9de6f6892d30052345e85f",
+              "selected": "napa/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "321955872a6e444a9491ab2c5230c7611dc2abf11c583c883e92394860be658e",
+              "selected": "napa/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "fixture": "kcs",
+      "mode": "same_prefix",
+      "draws": 16,
+      "token_distinct": 4,
+      "valid_draws": 13,
+      "distinct_physical_effects": 1,
+      "effect_frequencies": {
+        "kcs/complete passage/service_water": 13
+      },
+      "pool_sha256": "00cfd6c7f48010fe7dd7f8732661d458903fe490ae93de1371b91e9d6242d4ba",
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "generation_seconds": 12.38011159998132,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": false,
+          "local": "kcs/complete passage/service_water",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "8b40ecf1b98773205c477078a71cf2e4aae4323a255fd4925052579334d584cb",
+              "selected": null,
+              "source": "deepseek_abstain",
+              "correct": false,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "kcs/complete passage/service_water",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "628c7fe387307e80b3b484132a172cd88647b7c8658f2da9b244e0d6f5fd6d77",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "fixture": "kcs",
+      "mode": "object_focus",
+      "draws": 16,
+      "token_distinct": 2,
+      "valid_draws": 16,
+      "distinct_physical_effects": 2,
+      "effect_frequencies": {
+        "kcs/complete passage/ballast": 8,
+        "kcs/complete passage/service_water": 8
+      },
+      "pool_sha256": "34be73f27f190a6b8a5325191bc006fb55dcf0134bea6f79e0a7bc79073302ea",
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "generation_seconds": 16.327243600040674,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "kcs/complete passage/ballast",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "66585f18ae81cb3d20517cd7a32ace4f2f17c1d27f3ad742335bac1399e10b63",
+              "selected": "kcs/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "2ca136fd3703114ce1c586b94f36e63a64734e15ead2386ba1928d2311a7ab32",
+              "selected": "kcs/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "kcs/complete passage/ballast",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "9440f4b32292027a67c75f772a066b1376edef787474a772d8dd81d0eaaac7cc",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "7e5b295993bad3477e72483d29cb3a1277109e68b8ac0429d683a616ca590ab2",
+              "selected": "kcs/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "fixture": "napa",
+      "mode": "same_prefix",
+      "draws": 16,
+      "token_distinct": 4,
+      "valid_draws": 9,
+      "distinct_physical_effects": 1,
+      "effect_frequencies": {
+        "napa/complete passage/service_water": 9
+      },
+      "pool_sha256": "35f9b17b235e83a016cabc07062d944b6aee8ea5f0861e2e3511e93492bc20e0",
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "generation_seconds": 14.60907700000098,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "napa/complete passage/service_water",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "7fc8efd759df47663185fc5559bf860fce2d62cd21a265047574c7a8c4d5732d",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": false,
+          "local": "napa/complete passage/service_water",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "4268904d056066683ff4e593ca3c11e04c6477ad61b8bf97a9724de6dbdd9e11",
+              "selected": null,
+              "source": "deepseek_abstain",
+              "correct": false,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "model": "large",
+      "fixture": "napa",
+      "mode": "object_focus",
+      "draws": 16,
+      "token_distinct": 4,
+      "valid_draws": 13,
+      "distinct_physical_effects": 2,
+      "effect_frequencies": {
+        "napa/complete passage/ballast": 7,
+        "napa/complete passage/service_water": 6
+      },
+      "pool_sha256": "acd7d75a94653ee847fb0654743c06718af5fec569d5ce2f3b608c4f78d612d0",
+      "checkpoint_sha256": "060c4f9b25a19c9fd53f830799aa3ae462dd897faeea57330806767329142b86",
+      "generation_seconds": 17.105954400030896,
+      "briefs": [
+        {
+          "brief": "window-1",
+          "preferred_present": true,
+          "local": "napa/complete passage/ballast",
+          "local_correct": false,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "8f70e2e0e5b3af7c3d5b9c6eaa4f91dc28d67b1b4dac933eee51c8bfe8e257b5",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "74adf040887e803d95eae1b84915378994d5cc5aa4991dcfea5c9ced5a6c8d8c",
+              "selected": "napa/complete passage/service_water",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        },
+        {
+          "brief": "window-2",
+          "preferred_present": true,
+          "local": "napa/complete passage/ballast",
+          "local_correct": true,
+          "judgments": [
+            {
+              "position": 0,
+              "request": "2e942f7bceb5a65eac2dd29fd36beadccb758ad52e9de6f6892d30052345e85f",
+              "selected": "napa/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            },
+            {
+              "position": 1,
+              "request": "321955872a6e444a9491ab2c5230c7611dc2abf11c583c883e92394860be658e",
+              "selected": "napa/complete passage/ballast",
+              "source": "deepseek",
+              "correct": true,
+              "reason": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "independent_live_presentations": [
+    {
+      "source": "deepseek_abstain",
+      "uses": 2,
+      "seconds": 4.238537799974438,
+      "request_sha256": "8b40ecf1b98773205c477078a71cf2e4aae4323a255fd4925052579334d584cb"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 2.3746035000076517,
+      "request_sha256": "628c7fe387307e80b3b484132a172cd88647b7c8658f2da9b244e0d6f5fd6d77"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 2.037494999996852,
+      "request_sha256": "66585f18ae81cb3d20517cd7a32ace4f2f17c1d27f3ad742335bac1399e10b63"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.731247899995651,
+      "request_sha256": "2ca136fd3703114ce1c586b94f36e63a64734e15ead2386ba1928d2311a7ab32"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.864759200019762,
+      "request_sha256": "9440f4b32292027a67c75f772a066b1376edef787474a772d8dd81d0eaaac7cc"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.6714249000069685,
+      "request_sha256": "7e5b295993bad3477e72483d29cb3a1277109e68b8ac0429d683a616ca590ab2"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 2.1148511999635957,
+      "request_sha256": "7fc8efd759df47663185fc5559bf860fce2d62cd21a265047574c7a8c4d5732d"
+    },
+    {
+      "source": "deepseek_abstain",
+      "uses": 2,
+      "seconds": 2.9962190000223927,
+      "request_sha256": "4268904d056066683ff4e593ca3c11e04c6477ad61b8bf97a9724de6dbdd9e11"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.7966905999928713,
+      "request_sha256": "8f70e2e0e5b3af7c3d5b9c6eaa4f91dc28d67b1b4dac933eee51c8bfe8e257b5"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.9882308000233024,
+      "request_sha256": "74adf040887e803d95eae1b84915378994d5cc5aa4991dcfea5c9ced5a6c8d8c"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 1.7986739000189118,
+      "request_sha256": "2e942f7bceb5a65eac2dd29fd36beadccb758ad52e9de6f6892d30052345e85f"
+    },
+    {
+      "source": "deepseek",
+      "uses": 2,
+      "seconds": 2.2208964999881573,
+      "request_sha256": "321955872a6e444a9491ab2c5230c7611dc2abf11c583c883e92394860be658e"
+    }
+  ],
+  "direct_control": {
+    "kcs": {
+      "model": "DeepSeek-V4.1-Flash",
+      "effort": "low",
+      "requested": 16,
+      "returned_plans": 2,
+      "valid_plans": 2,
+      "distinct_physical_effects": 2,
+      "generation_seconds": 15.46261799999047,
+      "provider_status": "completed",
+      "effects": {
+        "kcs/complete passage/ballast": 1,
+        "kcs/complete passage/service_water": 1
+      }
+    },
+    "napa": {
+      "model": "DeepSeek-V4.1-Flash",
+      "effort": "low",
+      "requested": 16,
+      "returned_plans": 2,
+      "valid_plans": 2,
+      "distinct_physical_effects": 2,
+      "generation_seconds": 23.17449950001901,
+      "provider_status": "completed",
+      "effects": {
+        "napa/complete passage/service_water": 1,
+        "napa/complete passage/ballast": 1
+      }
+    }
+  },
+  "diagnostic": {
+    "scope": "Incorrect execution vocabulary in first control; superseded and excluded.",
+    "source": "direct-control-vocabulary-diagnostic.json"
+  }
+}

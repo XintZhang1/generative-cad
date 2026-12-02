@@ -7,6 +7,7 @@ import unittest
 
 from deepseek_api import FAMILY, MODEL
 from history import DesignError
+from naval_build import build
 from naval_program import generate_program, STAGES
 
 
@@ -59,6 +60,27 @@ class NavalResumeTests(unittest.TestCase):
             transport=self.transport,
             **kwargs,
         )
+
+    def test_rejected_provider_response_preserves_delivery(self):
+        report = self.generate()
+        run = Path(report["directory"])
+        response = run / report["attempts"][0]["directory"] / "response.txt"
+        response.write_bytes(response.read_bytes() + b"\n")
+        existing = self.out / "accepted-delivery"
+        existing.mkdir()
+        prior = {
+            name: ("previous " + name).encode()
+            for name in ("program.json", "local_input.json", "result.json", "ai-provenance.json")
+        }
+        for name, contents in prior.items():
+            (existing / name).write_bytes(contents)
+        fresh = self.out / "first-delivery"
+        for destination in (existing, fresh):
+            with self.subTest(destination=destination.name):
+                with self.assertRaisesRegex(ValueError, "Altered response.txt"):
+                    build(self.out / "hull.iges", run, destination, views=False)
+        self.assertEqual({p.name: p.read_bytes() for p in existing.iterdir()}, prior)
+        self.assertFalse(fresh.exists())
 
     def test_same_drawing_reuses_repair_and_rechecks_every_prefix(self):
         def check(program):

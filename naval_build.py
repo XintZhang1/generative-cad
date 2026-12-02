@@ -327,7 +327,6 @@ def build(source, run, out, views=True):
     from time import perf_counter
 
     begin = perf_counter()
-    out.mkdir(parents=True, exist_ok=True)
     inputs = json.loads((run / "local_input.json").read_bytes())
     program = json.loads((run / "program.json").read_bytes())
     proof = json.loads((run / "result.json").read_bytes())
@@ -341,6 +340,11 @@ def build(source, run, out, views=True):
         raise ValueError(
             "The run must contain its original validated program and matching digest."
         )
+    provenance = None
+    if any((run / row["directory"]).is_dir() for row in proof["attempts"]):
+        from verify_provider_run import verify
+
+        provenance = verify(run)
     validate_program(
         program,
         inputs["bindings"],
@@ -378,6 +382,9 @@ def build(source, run, out, views=True):
         piping,
         expected_stations_m=drawing_stations(inputs["bindings"]),
     )
+    out.mkdir(parents=True, exist_ok=True)
+    provenance_path = out / "ai-provenance.json"
+    provenance_path.unlink(missing_ok=True)
     dump(out / "geometry-audit.json", audit)
     if not audit["passed"]:
         print(
@@ -452,10 +459,8 @@ def build(source, run, out, views=True):
     dump(out / "source.json", {**hull.metadata, "cuts": hull.cut_evidence})
     for file in ("program.json", "local_input.json", "result.json"):
         shutil.copyfile(run / file, out / file)
-    if any((run / row["directory"]).is_dir() for row in proof["attempts"]):
-        from verify_provider_run import verify
-
-        dump(out / "ai-provenance.json", verify(run))
+    if provenance is not None:
+        dump(provenance_path, provenance)
     design = design_for_views("KCS 集装箱船 · 首肩部分段", rows)
     dump(out / "view-design.json", design)
     if views:

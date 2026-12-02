@@ -1,0 +1,756 @@
+{
+  "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+  "device": "cpu",
+  "threads": 2,
+  "seeds": 6,
+  "temperature": 1.4,
+  "fixtures": {
+    "kcs": {
+      "rollouts": {
+        "plain": {
+          "episodes": 12,
+          "intent_pass": 9,
+          "finished": 9,
+          "rejected_attempts": 3,
+          "recovered_after_rejection": 0,
+          "model_calls": 42
+        },
+        "mask": {
+          "episodes": 12,
+          "intent_pass": 9,
+          "finished": 9,
+          "rejected_attempts": 3,
+          "recovered_after_rejection": 0,
+          "model_calls": 42
+        },
+        "resample": {
+          "episodes": 12,
+          "intent_pass": 12,
+          "finished": 12,
+          "rejected_attempts": 4,
+          "recovered_after_rejection": 3,
+          "model_calls": 52
+        },
+        "repair": {
+          "episodes": 12,
+          "intent_pass": 10,
+          "finished": 10,
+          "rejected_attempts": 9,
+          "recovered_after_rejection": 1,
+          "model_calls": 51
+        }
+      },
+      "precomputation": {
+        "precompute_seconds": 2.716722799988929,
+        "work_orders": [
+          {
+            "brief": "window-1",
+            "source": "deepseek",
+            "selected_service": "ballast",
+            "preferred": true
+          },
+          {
+            "brief": "window-2",
+            "source": "deepseek",
+            "selected_service": "service_water",
+            "preferred": true
+          }
+        ],
+        "learned": {
+          "ballast": {
+            "chosen": "ballast",
+            "correct": true,
+            "logits": [
+              6.727080345153809,
+              -1.365431785583496
+            ]
+          },
+          "service_water": {
+            "chosen": "service_water",
+            "correct": true,
+            "logits": [
+              -1.4037652015686035,
+              6.807477951049805
+            ]
+          }
+        },
+        "verified_services": [
+          "ballast",
+          "service_water"
+        ],
+        "next_proposals": {
+          "ballast": [
+            [
+              "OP.locate_crossing",
+              "S1",
+              "S3"
+            ]
+          ],
+          "service_water": [
+            [
+              "OP.locate_crossing",
+              "S0",
+              "S3"
+            ]
+          ]
+        }
+      },
+      "selection_and_edit": {
+        "status": "rebuilt",
+        "chosen_service": "service_water",
+        "select_seconds": 1.580000389367342e-05,
+        "preserved_steps": [
+          [
+            "OP.locate_crossing",
+            "S0",
+            "S3"
+          ]
+        ],
+        "old_ticket": "CACHE_SELECTION_STALE",
+        "old_revision": "aa4bd28d26a641ebb0be650d594d67b8",
+        "new_revision": "bb50fc06cf5e48908253a4fb2b1ad8ef",
+        "old_readback": {
+          "material": {
+            "S1": true,
+            "S0": true
+          },
+          "faces": 15,
+          "cylinders": 0,
+          "volume_mm3": 5019270824.492834,
+          "passed_edits": []
+        },
+        "new_readback": {
+          "material": {
+            "S1": true,
+            "S0": true
+          },
+          "faces": 15,
+          "cylinders": 0,
+          "volume_mm3": 5021399942.775742,
+          "passed_edits": []
+        },
+        "finished": true,
+        "intent_pass": true,
+        "final_observation": {
+          "material": {
+            "S1": true,
+            "S0": false
+          },
+          "faces": 16,
+          "cylinders": 1,
+          "volume_mm3": 5021256220.867094,
+          "passed_edits": [
+            "current",
+            "selected_od",
+            "other_od",
+            "shift_host"
+          ]
+        }
+      }
+    },
+    "napa": {
+      "rollouts": {
+        "plain": {
+          "episodes": 12,
+          "intent_pass": 9,
+          "finished": 9,
+          "rejected_attempts": 3,
+          "recovered_after_rejection": 0,
+          "model_calls": 42
+        },
+        "mask": {
+          "episodes": 12,
+          "intent_pass": 9,
+          "finished": 9,
+          "rejected_attempts": 3,
+          "recovered_after_rejection": 0,
+          "model_calls": 42
+        },
+        "resample": {
+          "episodes": 12,
+          "intent_pass": 12,
+          "finished": 12,
+          "rejected_attempts": 5,
+          "recovered_after_rejection": 3,
+          "model_calls": 53
+        },
+        "repair": {
+          "episodes": 12,
+          "intent_pass": 12,
+          "finished": 12,
+          "rejected_attempts": 4,
+          "recovered_after_rejection": 3,
+          "model_calls": 52
+        }
+      },
+      "precomputation": {
+        "precompute_seconds": 3.7592403000453487,
+        "work_orders": [
+          {
+            "brief": "window-1",
+            "source": "deepseek",
+            "selected_service": "service_water",
+            "preferred": true
+          },
+          {
+            "brief": "window-2",
+            "source": "deepseek",
+            "selected_service": "ballast",
+            "preferred": true
+          }
+        ],
+        "learned": {
+          "ballast": {
+            "chosen": "ballast",
+            "correct": true,
+            "logits": [
+              7.319211483001709,
+              -3.516894578933716
+            ]
+          },
+          "service_water": {
+            "chosen": "service_water",
+            "correct": true,
+            "logits": [
+              -1.6193962097167969,
+              6.524238586425781
+            ]
+          }
+        },
+        "verified_services": [
+          "ballast",
+          "service_water"
+        ],
+        "next_proposals": {
+          "ballast": [
+            [
+              "OP.locate_crossing",
+              "S2",
+              "S5"
+            ]
+          ],
+          "service_water": [
+            [
+              "OP.locate_crossing",
+              "S8",
+              "S5"
+            ]
+          ]
+        }
+      },
+      "selection_and_edit": {
+        "status": "rebuilt",
+        "chosen_service": "service_water",
+        "select_seconds": 1.2000033166259527e-05,
+        "preserved_steps": [
+          [
+            "OP.locate_crossing",
+            "S8",
+            "S5"
+          ]
+        ],
+        "old_ticket": "CACHE_SELECTION_STALE",
+        "old_revision": "9f05c66cebe748a9b70056ae2638c5fb",
+        "new_revision": "54f06b2b5ee1443996d51d04b9517099",
+        "old_readback": {
+          "material": {
+            "S8": true,
+            "S2": true
+          },
+          "faces": 8,
+          "cylinders": 0,
+          "volume_mm3": 67388864.0000001,
+          "passed_edits": []
+        },
+        "new_readback": {
+          "material": {
+            "S8": true,
+            "S2": true
+          },
+          "faces": 8,
+          "cylinders": 0,
+          "volume_mm3": 67388864.0000001,
+          "passed_edits": []
+        },
+        "finished": true,
+        "intent_pass": true,
+        "final_observation": {
+          "material": {
+            "S8": false,
+            "S2": true
+          },
+          "faces": 9,
+          "cylinders": 1,
+          "volume_mm3": 67298200.55688813,
+          "passed_edits": [
+            "current",
+            "selected_od",
+            "other_od",
+            "shift_host"
+          ]
+        }
+      }
+    }
+  },
+  "trace_sha256": "41201d8bfdbe69de6feeffce1b0b6491ffb694ebe766715b2802c70371af9f16",
+  "base_git": "88764ae35a52c55ee63f02e6169dcd1fd8c16261",
+  "paired_geometry_count": 2,
+  "reference_audit": {
+    "source": "out/cpu-reference-audit/taxonomy.json",
+    "sha256": "49e9990c0076dc372ba285f12251a0df409d75bb111759e900a58161d95ecb58",
+    "by_domain": {
+      "public": {
+        "outside_static_scope": 384
+      },
+      "fusion": {
+        "outside_static_scope": 378,
+        "nonreference_syntax_or_end": 6
+      },
+      "penetration": {
+        "reference_continuation_matches": 373,
+        "outside_static_scope": 4,
+        "hard_reference": 2,
+        "different_operation": 5
+      },
+      "assembly": {
+        "reference_continuation_matches": 376,
+        "outside_static_scope": 5,
+        "hard_reference": 2,
+        "nonreference_syntax_or_end": 1
+      },
+      "cae_prep": {
+        "reference_continuation_matches": 381,
+        "outside_static_scope": 2,
+        "nonreference_syntax_or_end": 1
+      }
+    },
+    "raw_draws_with_duplicates": 1920,
+    "prior_paired_work_orders": [
+      {
+        "fixture": "kcs",
+        "brief": "window-1",
+        "selected_effect": "kcs/complete passage/ballast",
+        "intent_correct": true
+      },
+      {
+        "fixture": "kcs",
+        "brief": "window-2",
+        "selected_effect": "kcs/complete passage/ballast",
+        "intent_correct": false
+      },
+      {
+        "fixture": "napa",
+        "brief": "window-1",
+        "selected_effect": "napa/complete passage/ballast",
+        "intent_correct": false
+      },
+      {
+        "fixture": "napa",
+        "brief": "window-2",
+        "selected_effect": "napa/complete passage/ballast",
+        "intent_correct": true
+      }
+    ]
+  },
+  "throughput": {
+    "threads": 2,
+    "trials": 7,
+    "torch_version": "2.7.1+cu118",
+    "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+    "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+    "corpus_sha256": "a739dd2869ca7e089c217baf26256d2536232f6f06ed84579558b6fad6fd6f88",
+    "kcs_inputs_sha256": "77120ea113df80e0f6ce326adac75ebe82d1e002df6cfaa283bb92ab369140e5",
+    "scope": "Single-request warm CPU INT8 greedy decode including masks, prefill, KV and Python return. Alternating dense/sparse order by seeded draw. Excludes input verification, compiler creation, kernel replay, model load and remote calls.",
+    "cases": 44,
+    "case_domains": {
+      "assembly": 12,
+      "cae_prep": 12,
+      "penetration": 12,
+      "public_kcs": 8
+    },
+    "greedy_packet_matches": 44,
+    "stochastic_packet_matches": 88,
+    "masked_steps": 62,
+    "singleton_steps": 26,
+    "greedy_trials_seconds": {
+      "dense": [
+        1.6238184,
+        1.4694872,
+        1.5165405,
+        1.4299574,
+        1.453885,
+        1.197531,
+        1.3082823
+      ],
+      "sparse": [
+        1.5732902,
+        1.4038,
+        1.4144053,
+        1.4047193,
+        1.4021455,
+        1.1331343,
+        1.2924034
+      ]
+    },
+    "greedy_aggregate_requests_per_second": {
+      "dense": 30.263741630183954,
+      "sparse": 31.34349622453341
+    },
+    "greedy_end_to_end_speedup": 1.035678159281949,
+    "micro_head": {
+      "candidate_count": 3,
+      "global_vocab": 4173,
+      "sample_hidden_states": 6,
+      "max_absolute_score_error": 0.0,
+      "greedy_matches": 6,
+      "median_us": {
+        "sparse": 492.2235,
+        "dense": 735.6995
+      },
+      "speedup": 1.4946452170609488
+    }
+  },
+  "frozen_decoder_compatibility": {
+    "archive_sha256": "aa6d5b18bec4794b7d0f79f7ce224b235f4680b5b503781e262dc7c68ba87db3",
+    "old_logits_sha256": "2684b9017a76579ba59decda8f8395a06606987abac74df84627125795a2bbcd",
+    "new_logits_sha256": "2684b9017a76579ba59decda8f8395a06606987abac74df84627125795a2bbcd",
+    "contexts": 8,
+    "vectors_compared": 40,
+    "matched_greedy": 8
+  },
+  "first_branch_policy": {
+    "learn": {
+      "projects": {
+        "train": 24,
+        "val": 6,
+        "test": 16,
+        "public": 2
+      },
+      "seed": 731,
+      "training_rollouts_per_arm": 2080,
+      "paired_test_accuracy_interval": [
+        0.0,
+        0.0
+      ],
+      "scope": "On-policy contextual bandit over frozen, model-generated first actions. Frozen CPU decoder supplies remaining actions. Selected outcomes evaluated lazily; deterministic branches memoized by project/action. Auxiliary labels are compiler survival, emitted FINISH, original physical pass, and full edited physical pass. No human labels; synthetic plate distribution and two public fixtures.",
+      "test": {
+        "frozen": {
+          "correct": 0.75,
+          "expected_success": 0.6537067133467644,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.2522148243151605,
+          "return_value": 0.6875
+        },
+        "return_only": {
+          "correct": 0.75,
+          "expected_success": 0.7698782322113402,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.24717340734787285,
+          "return_value": 0.6875
+        },
+        "return_and_stages": {
+          "correct": 0.75,
+          "expected_success": 0.7593066465924494,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 1.0616714689604123e-05,
+          "return_value": 0.6875
+        }
+      },
+      "public": {
+        "frozen": {
+          "correct": 0.75,
+          "expected_success": 0.7247468642890453,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.25206315889954567,
+          "return_value": 0.6875
+        },
+        "return_only": {
+          "correct": 0.75,
+          "expected_success": 0.7560167275369167,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.24623823165893555,
+          "return_value": 0.6875
+        },
+        "return_and_stages": {
+          "correct": 0.75,
+          "expected_success": 0.7533443127758801,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 1.0581675155663106e-05,
+          "return_value": 0.6875
+        }
+      }
+    },
+    "learn-interactions": {
+      "projects": {
+        "train": 24,
+        "val": 6,
+        "test": 16,
+        "public": 2
+      },
+      "seed": 9731,
+      "training_rollouts_per_arm": 4800,
+      "paired_test_accuracy_interval": [
+        0.25,
+        0.25
+      ],
+      "scope": "On-policy contextual bandit over frozen, model-generated first actions. Frozen CPU decoder supplies remaining actions. Selected outcomes evaluated lazily; deterministic branches memoized by project/action. Auxiliary labels are compiler survival, emitted FINISH, original physical pass, and full edited physical pass. No human labels; synthetic plate distribution and two public fixtures.",
+      "test": {
+        "frozen": {
+          "correct": 0.75,
+          "expected_success": 0.5859936432680115,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.2485057667363435,
+          "pool_stage_brier": 0.24224279122427106,
+          "return_value": 0.6875
+        },
+        "return_only": {
+          "correct": 1.0,
+          "expected_success": 0.9995407843962312,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.25795364659279585,
+          "pool_stage_brier": 0.29329178715124726,
+          "return_value": 1.0
+        },
+        "return_and_stages": {
+          "correct": 1.0,
+          "expected_success": 0.9987452523782849,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 2.0120298911407986e-06,
+          "pool_stage_brier": 0.04835142508818535,
+          "return_value": 1.0
+        },
+        "no_interaction": {
+          "correct": 1.0,
+          "expected_success": 0.9954226138070226,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 3.1946290661721832e-06,
+          "pool_stage_brier": 0.0590457734579104,
+          "return_value": 1.0
+        }
+      },
+      "public": {
+        "frozen": {
+          "correct": 0.75,
+          "expected_success": 0.7247468642890453,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.24840602092444897,
+          "pool_stage_brier": 0.24937997944653034,
+          "return_value": 0.6875
+        },
+        "return_only": {
+          "correct": 1.0,
+          "expected_success": 0.9995821267366409,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 0.25885963067412376,
+          "pool_stage_brier": 0.2823353223502636,
+          "return_value": 1.0
+        },
+        "return_and_stages": {
+          "correct": 1.0,
+          "expected_success": 0.9984790310263634,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 1.9786325360371393e-06,
+          "pool_stage_brier": 0.026956313668051735,
+          "return_value": 1.0
+        },
+        "no_interaction": {
+          "correct": 1.0,
+          "expected_success": 0.9945471212267876,
+          "available": 1.0,
+          "physical": 1.0,
+          "stage_brier": 3.0423986601135766e-06,
+          "pool_stage_brier": 0.037019914016127586,
+          "return_value": 1.0
+        }
+      }
+    },
+    "deployed_adapter_sha256": "be2e7546dae8260cef7ff8cc7d5661b0ef7e1f4b1d0545efc59067cd0b9e145e"
+  },
+  "two_steps": {
+    "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+    "settings": {
+      "checkpoint": "out\\workflow-decoder\\compact-cpu-int8.pt",
+      "out": "out\\cpu-two-step-return-v2",
+      "train_projects": 12,
+      "test_projects": 8,
+      "samples": 8,
+      "threads": 2,
+      "updates": 120,
+      "batch": 16,
+      "seed": 23017,
+      "exploration": 0.2
+    },
+    "coverage": {
+      "train": {
+        "distinct_trajectories_by_outcome": {
+          "passed_all_edits": 24,
+          "KERNEL_EDIT_CHECK_FAILED/current": 8,
+          "KERNEL_EDIT_CHECK_FAILED/selected_od": 16
+        },
+        "first_histogram": {
+          "2": 12
+        },
+        "second_histogram": {
+          "2": 24
+        },
+        "first_nontrivial": 12,
+        "first_states": 12,
+        "second_nontrivial": 24,
+        "second_states": 24,
+        "second_mixed_terminal": 24
+      },
+      "test": {
+        "distinct_trajectories_by_outcome": {
+          "passed_all_edits": 16,
+          "KERNEL_EDIT_CHECK_FAILED/current": 4,
+          "KERNEL_EDIT_CHECK_FAILED/selected_od": 12
+        },
+        "first_histogram": {
+          "2": 8
+        },
+        "second_histogram": {
+          "2": 16
+        },
+        "first_nontrivial": 8,
+        "first_states": 8,
+        "second_nontrivial": 16,
+        "second_states": 16,
+        "second_mixed_terminal": 16
+      }
+    },
+    "test": {
+      "frozen": {
+        "metrics": {
+          "available": 1.0,
+          "success": 0.5,
+          "complete": 1.0,
+          "expected_success": 0.28316900169011205,
+          "greedy_reward": 0.375
+        },
+        "route_weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bore_weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "first_only": {
+        "metrics": {
+          "available": 1.0,
+          "success": 0.5,
+          "complete": 0.5,
+          "expected_success": 0.49759797006845474,
+          "greedy_reward": 0.0
+        },
+        "route_weights": [
+          3.2189109325408936,
+          -3.2189106941223145,
+          -2.4457883834838867,
+          2.445788621902466
+        ],
+        "bore_weights": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "both_steps": {
+        "metrics": {
+          "available": 1.0,
+          "success": 1.0,
+          "complete": 1.0,
+          "expected_success": 0.9969626143574715,
+          "greedy_reward": 1.0
+        },
+        "route_weights": [
+          3.6500861644744873,
+          -3.650085926055908,
+          -2.5034019947052,
+          2.5034019947052
+        ],
+        "bore_weights": [
+          -1.9207098484039307,
+          1.9207096099853516,
+          0.0,
+          1.9207096099853516,
+          -1.9207098484039307,
+          0.0,
+          0.0,
+          -0.43669626116752625,
+          0.0
+        ]
+      }
+    },
+    "generated_service_foci": [
+      "ballast",
+      "service_water"
+    ],
+    "conditions": [
+      "nominal dimensions",
+      "selected pipe OD enlarged 10%",
+      "other pipe OD enlarged 10%",
+      "host station shifted 0.16 m"
+    ],
+    "reward": {
+      "complete_and_requested_service": 1.0,
+      "complete_other_service": -0.25,
+      "incomplete": -1.0
+    },
+    "features": "First step: task tag / observed service category. Second: operand multiplicities for selected OD, other OD, and allowance. Zero-initialized 4- and 9-weight residuals on the frozen decoder scores.",
+    "scope": "Restricted to two observed services, locate then sum, followed by up to two greedy compact actions. No rerolls for cut/FINISH. Empty pools count as task failures. Commuted operands share one candidate. Both non-frozen arms sample with the same epsilon mixture; test uses its unperturbed policy. Rewards are native and service-based, with no human labels."
+  },
+  "interactive": {
+    "fixture": "kcs",
+    "runtime": "compact CPU INT8",
+    "checkpoint_sha256": "e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a",
+    "threads": 2,
+    "mode": "resample",
+    "adapter_sha256": "be2e7546dae8260cef7ff8cc7d5661b0ef7e1f4b1d0545efc59067cd0b9e145e",
+    "journal_sha256": "441d88d43490bd8958b45634756d42263d72b5d1f55738f6090cc254662841cd",
+    "transport": "JSONL subprocess stdin/stdout",
+    "scope": "civil pipe passage",
+    "feedback_provenance": "automated integration harness acting as a designer",
+    "count": 35,
+    "roundtrip_median_precomputed_ms": 0.257,
+    "events_sha256": "8c79ad94c0ee1e88902e50f5475bf5ce407f15e67b1f076ad77f3e321ad43437"
+  },
+  "report_hashes": {
+    "out/cpu-loop/learn/study.json": "4eeb5860fa33819379b5ab5f1c8b49c98db3e70396560b6255a5336a0a54a25d",
+    "out/cpu-loop/learn-interactions/study.json": "4486728ad49a368f1695e9ea58a2a0c7a8fd23be30d3f6d0bc0e4a42e8255c74",
+    "out/cpu-loop/learn-interactions/bench.json": "00cf11d64cc48cc3d1100ce5c61e05c8456f6bbf51bad1f3b90107889d81a278",
+    "out/cpu-loop/verified/report.json": "17324bee6f1d94ded4074bd56ec0fc14afc3b147caa4a45676f24da551e8af7f",
+    "out/cpu-loop/verified/traces.jsonl": "41201d8bfdbe69de6feeffce1b0b6491ffb694ebe766715b2802c70371af9f16",
+    "out/cpu-two-step-return-v2/study.json": "742f11aa3a95a563f33d7c55a93dbdfc93c68730c508b05a063cb7292d7471ce",
+    "out/cpu-two-step-return-v2/generated.jsonl": "dfedeb613786231e0212022ee1a3fc6b994d4db50673dbbbbbeb53c29731fe57"
+  }
+}

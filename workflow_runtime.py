@@ -150,11 +150,19 @@ class WorkflowPredictor:
         """Return both the emitted tokens and whether this proposal reached END."""
         return self.batch([context])[0]
 
-    @torch.inference_mode()
     def score_actions(self, context, actions):
         """Mean generated-token log probability including END under a shared prompt."""
+        return self._candidate_scores(context, actions, with_states=False)[0]
+
+    def score_actions_with_states(self, context, actions):
+        """Return the same scores and the final action-token state for each valid candidate."""
+        return self._candidate_scores(context, actions, with_states=True)
+
+    @torch.inference_mode()
+    def _candidate_scores(self, context, actions, *, with_states):
+        states = [None] * len(actions) if with_states else None
         if not actions:
-            return []
+            return [], states
         prompt = self.prompt(context)
         result = [float("-inf")] * len(actions)
         eligible = [
@@ -171,10 +179,17 @@ class WorkflowPredictor:
                 x = torch.nn.utils.rnn.pad_sequence(seqs, batch_first=True).to(
                     self.device
                 )
-                logits = self.model(x)[:, len(prompt) - 1 :].float().log_softmax(-1)
+                if with_states:
+                    hidden, _ = self.model._hidden(x)
+                    scores = self.model.logits_from_hidden(x, hidden)
+                    for idx, (original, out) in enumerate(group):
+                        states[original] = hidden[idx, len(prompt) + len(out) - 2].clone()
+                else:
+                    scores = self.model(x)
+                logits = scores[:, len(prompt) - 1 :].float().log_softmax(-1)
                 for idx, (original, out) in enumerate(group):
                     result[original] = float(logits[idx, range(len(out)), out].mean())
-        return result
+        return result, states
 
 
 def decode_queue(engine, requests, batch_size, *, length_window=0, temperature=0.0, seed=421):

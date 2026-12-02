@@ -20,6 +20,8 @@ jobs:
         run: python -m unittest -v test_workflow_decoder test_workflow_queue test_workflow_feedback test_workflow_public_comparison test_workflow_native_gate
       - name: Check candidate generation and semantic selection
         run: python -m unittest -v test_workflow_proposal_pool test_workflow_semantic_rank test_workflow_design_fixture test_workflow_rank_pilot
+      - name: Check CPU reference masks, native transactions and trajectory policy
+        run: python -m unittest -v test_cad_ref_compiler test_cad_cpu_decode test_cad_kernel_loop test_cad_loop_learning test_cad_multistep_return test_cad_next_step test_cad_trajectory
       - run: python -m unittest -v test_sequences test_topology test_kernel_state test_assembly test_symbol_relations test_scene_generation test_scene_benchmark test_scene_brief test_scene_replay_audit test_naval_piping test_naval_structure test_naval_resume test_naval_exchange test_process_stage test_stage_planning test_naval_completion
       - name: Replay public KCS design and inspect exchanged geometry
         timeout-minutes: 20

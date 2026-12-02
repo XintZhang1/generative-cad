@@ -83,9 +83,18 @@ class SourcePointer(nn.Module):
     def adjust(self, logits, hidden, bank, coordinates):
         if bank is None or not len(coordinates):
             return logits
-        keys, slots, valid = bank
         batch, token = coordinates.unbind(1)
-        h = hidden[batch, token]
+        base = logits[batch[:, None], token[:, None], self.symbol_ids].float()
+        combined = self.symbol_logits(base, hidden[batch, token], bank, batch)
+        result = logits.clone()
+        result[batch[:, None], token[:, None], self.symbol_ids] = combined.to(
+            result.dtype
+        )
+        return result
+
+    def symbol_logits(self, base, h, bank, batch):
+        """Mix source attention with logits over the complete source-symbol alphabet."""
+        keys, slots, valid = bank
         query = self.query(h)
         scores = (keys[batch] * query[:, None]).sum(-1).float() / (
             query.size(-1) ** 0.5
@@ -94,17 +103,11 @@ class SourcePointer(nn.Module):
         weights = scores.softmax(-1) * valid[batch]
         copy = weights.new_zeros((len(batch), len(self.symbol_ids)))
         copy.scatter_add_(1, slots[batch], weights)
-        base = logits[batch[:, None], token[:, None], self.symbol_ids].float()
         mix = self.gate(h).float().sigmoid() * valid[batch].any(1, keepdim=True)
         distribution = (1 - mix) * base.softmax(-1) + mix * copy
-        combined = (
+        return (
             base.logsumexp(-1, keepdim=True) + distribution.clamp_min(1e-30).log()
         )
-        result = logits.clone()
-        result[batch[:, None], token[:, None], self.symbol_ids] = combined.to(
-            result.dtype
-        )
-        return result
 
 
 class WorkflowDecoder(nn.Module):
@@ -168,6 +171,10 @@ class WorkflowDecoder(nn.Module):
 
     def forward(self, input_ids):
         hidden, _ = self._hidden(input_ids)
+        return self.logits_from_hidden(input_ids, hidden)
+
+    def logits_from_hidden(self, input_ids, hidden):
+        """Apply the standard tied output head and optional pointer to decoder states."""
         logits = F.linear(hidden, self.word.weight)
         if self.pointer is not None:
             decoding = (input_ids == 2).long().cumsum(1) > 0
@@ -199,8 +206,9 @@ class WorkflowDecoder(nn.Module):
         return logits[:, 0], cache
 
     @torch.inference_mode()
-    def decode_step(self, input_ids, past):
-        """Append one token [B,1] per prompt and return next-token logits and new cache."""
+    def advance(self, input_ids, past):
+        """Append one token, keeping its hidden state available for a restricted output head."""
+        bank = None
         if self.pointer is not None:
             past, bank = past
         if (
@@ -212,6 +220,12 @@ class WorkflowDecoder(nn.Module):
                 "Expected one new token and a populated cache for every layer."
             )
         hidden, cache = self._hidden(input_ids, past, cache=True)
+        return hidden, bank, (cache, bank) if self.pointer is not None else cache
+
+    @torch.inference_mode()
+    def decode_step(self, input_ids, past):
+        """Append one token [B,1] per prompt and return next-token logits and new cache."""
+        hidden, bank, cache = self.advance(input_ids, past)
         logits = F.linear(hidden, self.word.weight)
         if self.pointer is not None:
             positions = torch.stack(
@@ -222,5 +236,4 @@ class WorkflowDecoder(nn.Module):
                 1,
             )
             logits = self.pointer.adjust(logits, hidden, bank, positions)
-            cache = (cache, bank)
         return logits[:, 0], cache

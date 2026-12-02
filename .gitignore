@@ -8,6 +8,7 @@ models/*
 !models/sequence_templates.json
 !models/sequence_training.json
 !models/kernel_state.pt
+!models/passage_branch_policy.pt
 !models/symbol_relations.pt
 !models/kernel_training.json
 !models/diffusion.pt

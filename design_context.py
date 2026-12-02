@@ -32,16 +32,19 @@ def desired_motion(text, explicit="from_context"):
         raise DesignError("Unknown assembly motion requirement")
     slide = r"(?:沿下管(?:连续)?(?:调节|调位|滑动)|连续调位|调位|滑动|\bcontinuous adjustment\b|\bslid(?:e|es|ing)\b|\badjust along\b)"
     fixed = r"(?:固定(?:孔位|定位|安装|孔距定位)|\bstationary\b|\bfixed(?: location)?\b|\bself[- ]locat\w*)"
-    negative = r"(?:无需|不需要|不允许|禁止|不能|不可|不要|不必|不|without\s+|no\s+|never\s+|not\s+(?:(?:need to|allow|be)\s+)?|cannot\s+)\s*$"
+    negation = r"无需|不需要|不允许|禁止|不能|不可|不要|不必|\b(?:without|no|never|not|cannot)\b"
+    negative = rf"(?:{negation}|不)\s*(?:(?:need to|allow|be|remain)\s+)?(?:(?:move|slide|translate|rotate|adjust)\s+(?:or|and)\s+)*$"
     intents = set()
     for match in re.finditer(f"(?P<slide>{slide})|(?P<fixed>{fixed})", text, re.I):
-        clause = re.split(r"[。；，,.!?！？;\n]", text[: match.start()])[-1]
+        clause = re.split(
+            r"[。；，,.!?！？;\n]|但是|而是|\bbut\b", text[: match.start()], flags=re.I
+        )[-1]
         if re.search(r"是否|能否|要不要|待定|\bwhether\b", clause, re.I):
             continue
         negated = re.search(negative, clause, re.I)
-        if not negated:
+        if not negated and not re.search(negation, clause, re.I):
             intents.add(match.lastgroup)
-        elif match.lastgroup == "slide":
+        elif negated and match.lastgroup == "slide":
             intents.add("fixed")
     if len(intents) == 1:
         return intents.pop(), "local_intent_vocabulary"

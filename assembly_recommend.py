@@ -133,13 +133,6 @@ def recommendations(current, mode="local", provider=None, evidence=None):
         for item in ratings.values():
             item["supported_intent"] = inferred
         reviewer = "DeepSeek-V4.1-Flash/" + mode
-    minimum = (
-        length_mm(doc, mount["required_travel"])
-        if "required_travel" in mount and motion == "slide"
-        else 0
-    )
-    if minimum < 0:
-        raise DesignError("Required travel must be nonnegative")
     for row in rows:
         name = row["op"]
         if name not in shapes:
@@ -152,12 +145,20 @@ def recommendations(current, mode="local", provider=None, evidence=None):
                 status="motion_conflict", task_reason="本方案的试装运动与任务要求不符。"
             )
             continue
-        if np.ptp(row["travel_interval_m"]) * MM_PER_M + GEOMETRIC_MM < minimum:
-            row.update(
-                status="motion_conflict",
-                task_reason="两个槽的共同行程小于所需调位行程。",
-            )
-            continue
+        if natural == "slide" and "required_travel" in mount:
+            try:
+                minimum = length_mm(doc, mount["required_travel"])
+            except NeedValues as exc:
+                row.update(status="needs_binding", unbound=exc.names)
+                continue
+            if minimum < 0:
+                raise DesignError("Required travel must be nonnegative")
+            if np.ptp(row["travel_interval_m"]) * MM_PER_M + GEOMETRIC_MM < minimum:
+                row.update(
+                    status="motion_conflict",
+                    task_reason="两个槽的共同行程小于所需调位行程。",
+                )
+                continue
         if motion == "unspecified":
             reason = "此接口可安装，请指定是否需要在紧固前连续调位。"
         elif natural == "fixed":

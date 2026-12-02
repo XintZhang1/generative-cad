@@ -96,6 +96,10 @@ class AssemblyTests(unittest.TestCase):
             )
         self.assertEqual(desired_motion("不需要连续调位")[0], "fixed")
         self.assertEqual(desired_motion("不需要沿下管调节")[0], "fixed")
+        self.assertEqual(
+            desired_motion("The bracket must not move or slide during fitting")[0],
+            "fixed",
+        )
         self.assertEqual(desired_motion("尚未决定是否沿下管滑动")[0], "unspecified")
 
     def test_slots_have_finite_travel_and_lock_keeps_operator_symbol(self):
@@ -108,6 +112,19 @@ class AssemblyTests(unittest.TestCase):
         self.assertAlmostEqual(rows[0]["verified_offsets_m"][0], 0.004)
         doc["bindings"]["chosen"] = 0.15
         self.assertFalse(any(r["candidate"] for r in recommendations(replay(doc))[2]))
+
+    def test_short_or_unbound_slot_is_excluded_before_operator_chooses(self):
+        doc = fixture()
+        doc["context"] = "设计一辆自行车"
+        doc["quantities"]["minimum"] = "length"
+        doc["mount"]["required_travel"] = "$minimum"
+        for requirement, status in [(0.1, "motion_conflict"), (None, "needs_binding")]:
+            doc["bindings"]["minimum"] = requirement
+            _, _, rows, _, _ = recommendations(replay(doc))
+            by_op = {r["op"]: r for r in rows}
+            self.assertIsNone(by_op["parallel_slots"]["candidate"])
+            self.assertEqual(by_op["parallel_slots"]["status"], status)
+            self.assertIsNotNone(by_op["round_bores"]["candidate"])
 
     def test_reference_binding_errors_and_hidden_material(self):
         parent = (
@@ -226,7 +243,7 @@ class AssemblyTests(unittest.TestCase):
 
     def test_nested_deepcad_rings_and_disconnected_profiles(self):
         from math import pi
-        from assembly_benchmark import deepcad_face
+        from assembly_benchmark import deepcad_face, directed_prism
         from history import DesignError
 
         def point(x, y, z):
@@ -252,8 +269,13 @@ class AssemblyTests(unittest.TestCase):
                 "z_axis": point(0, 0, 1),
             }
         }
-        shape, _ = deepcad_face(sk, {"loops": [loop(0, 1), loop(0, 3)]})
+        shape, normal = deepcad_face(sk, {"loops": [loop(0, 1), loop(0, 3)]})
         self.assertAlmostEqual(cq.Shape.cast(shape).Area(), (30**2 - 10**2) * pi)
+        reverse = cq.Shape.cast(
+            directed_prism(shape, normal, "REVERSE", 6)
+        ).BoundingBox()
+        self.assertAlmostEqual(reverse.zmax, 0)
+        self.assertAlmostEqual(reverse.zmin, -6)
         with self.assertRaises(DesignError):
             deepcad_face(sk, {"loops": [loop(5, 1), loop(0, 1)]})
 

@@ -83,10 +83,18 @@ def deepcad_face(sketch, region):
     )
 
 
-def deepcad_solid(doc):
-    import cadquery as cq
+def directed_prism(face, normal, direction, magnitude_mm):
     from OCP.BRepPrimAPI import BRepPrimAPI_MakePrism
     from OCP.gp import gp_Vec
+
+    if direction not in ("FORWARD", "REVERSE") or magnitude_mm <= 0:
+        raise ValueError("Expected a positive one-sided extrusion length")
+    distance = magnitude_mm if direction == "FORWARD" else -magnitude_mm
+    return BRepPrimAPI_MakePrism(face, gp_Vec(*(normal * distance))).Shape()
+
+
+def deepcad_solid(doc):
+    import cadquery as cq
     from fusion import ext_tokens
     from kernel import solid_volume
 
@@ -109,10 +117,8 @@ def deepcad_solid(doc):
         ref = obj["profiles"][0]
         sk = sketches[ref["sketch"]]
         face, normal = deepcad_face(sk, sk["profiles"][ref["profile"]])
-        depth = obj["extent_one"]["distance"]["value"] * 10
-        tool = cq.Shape.cast(
-            BRepPrimAPI_MakePrism(face, gp_Vec(*(normal * depth))).Shape()
-        )
+        magnitude_mm = abs(obj["extent_one"]["distance"]["value"]) * 10
+        tool = cq.Shape.cast(directed_prism(face, normal, cmd[4], magnitude_mm))
         mode = cmd[3]
         if mode == "NEW_BODY" and body is None:
             body = tool

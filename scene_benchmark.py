@@ -138,17 +138,25 @@ class Probes:
         return False
 
     def section(self, axis, at, start, stop, samples=75):
+        """Measure the longest uninterrupted run of occupied sample cells."""
         xyz = list(at)
-        hits = []
         step = (stop - start) / samples
+        run = 0
+        best = 0
+        last = None
         for i in range(samples):
             p = start + (i + 0.5) * step
             xyz[axis] = p
             if self.inside(*xyz):
-                hits.append(p)
-        if not hits:
+                run += 1
+                if run > best:
+                    best, last = run, i
+            else:
+                run = 0
+        if last is None:
             return 0.0, None
-        return hits[-1] - hits[0] + step, (hits[-1] + hits[0]) / 2
+        first = last - best + 1
+        return best * step, start + (first + last + 1) * step / 2
 
     def connected(self):
         from local_topology import TOPOLOGICAL_MM

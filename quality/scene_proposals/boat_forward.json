@@ -1,0 +1,120 @@
+{
+  "relations": {
+    "half_hull_length": [
+      "half",
+      "hull_length"
+    ],
+    "quarter_hull_length": [
+      "half",
+      "half_hull_length"
+    ],
+    "half_beam": [
+      "half",
+      "beam"
+    ],
+    "half_cabin_length": [
+      "half",
+      "cabin_length"
+    ],
+    "half_cabin_width": [
+      "half",
+      "cabin_width"
+    ],
+    "cabin_x_min": [
+      "difference",
+      "cabin_offset",
+      "half_cabin_length"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "hull_plane",
+      null,
+      "Workplane",
+      [
+        "XY"
+      ],
+      {}
+    ],
+    [
+      "hull_outline",
+      "hull_plane",
+      "polyline",
+      [
+        [
+          [
+            "-$half_hull_length",
+            "$half_beam"
+          ],
+          [
+            "$quarter_hull_length",
+            "$half_beam"
+          ],
+          [
+            "$half_hull_length",
+            "$zero"
+          ],
+          [
+            "$quarter_hull_length",
+            "-$half_beam"
+          ],
+          [
+            "-$half_hull_length",
+            "-$half_beam"
+          ]
+        ]
+      ],
+      {}
+    ],
+    [
+      "hull_closed",
+      "hull_outline",
+      "close",
+      [],
+      {}
+    ],
+    [
+      "hull_extruded",
+      "hull_closed",
+      "extrude",
+      [
+        "$hull_height"
+      ],
+      {}
+    ],
+    [
+      "hull_shape",
+      "hull_extruded",
+      "val",
+      [],
+      {}
+    ],
+    [
+      "cabin_solid",
+      null,
+      "Solid.makeBox",
+      [
+        "$cabin_length",
+        "$cabin_width",
+        "$cabin_height",
+        [
+          "$cabin_x_min",
+          "-$half_cabin_width",
+          "$hull_height"
+        ]
+      ],
+      {}
+    ],
+    [
+      "model",
+      "hull_shape",
+      "fuse",
+      [
+        "@cabin_solid"
+      ],
+      {}
+    ]
+  ],
+  "result": "model"
+}

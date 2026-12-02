@@ -1,0 +1,241 @@
+{
+  "relations": {
+    "half_length": [
+      "half",
+      "length"
+    ],
+    "neg_half_length": [
+      "opposite",
+      "half_length"
+    ],
+    "half_body_width": [
+      "half",
+      "body_width"
+    ],
+    "neg_half_body_width": [
+      "opposite",
+      "half_body_width"
+    ],
+    "body_top_z": [
+      "sum",
+      "body_floor",
+      "body_height"
+    ],
+    "half_cabin_length": [
+      "half",
+      "cabin_length"
+    ],
+    "neg_half_cabin_length": [
+      "opposite",
+      "half_cabin_length"
+    ],
+    "half_cabin_width": [
+      "half",
+      "cabin_width"
+    ],
+    "neg_half_cabin_width": [
+      "opposite",
+      "half_cabin_width"
+    ],
+    "cabin_top_z": [
+      "sum",
+      "body_top_z",
+      "cabin_height"
+    ],
+    "half_cargo_length": [
+      "half",
+      "cargo_length"
+    ],
+    "half_cargo_width": [
+      "half",
+      "cargo_width"
+    ],
+    "neg_half_cargo_width": [
+      "opposite",
+      "half_cargo_width"
+    ],
+    "cargo_min_x": [
+      "difference",
+      "cargo_offset",
+      "half_cargo_length"
+    ],
+    "half_tire_width": [
+      "half",
+      "tire_width"
+    ],
+    "half_axle_spacing": [
+      "half",
+      "axle_spacing"
+    ],
+    "rear_x": [
+      "opposite",
+      "half_axle_spacing"
+    ],
+    "half_track": [
+      "half",
+      "track"
+    ],
+    "left_y": [
+      "equal",
+      "half_track"
+    ],
+    "right_y": [
+      "opposite",
+      "half_track"
+    ],
+    "left_base_y": [
+      "difference",
+      "left_y",
+      "half_tire_width"
+    ],
+    "right_base_y": [
+      "difference",
+      "right_y",
+      "half_tire_width"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "body",
+      null,
+      "Solid.makeBox",
+      [
+        "$length",
+        "$body_width",
+        "$body_height",
+        [
+          "$neg_half_length",
+          "$neg_half_body_width",
+          "$body_floor"
+        ]
+      ],
+      {}
+    ],
+    [
+      "cabin",
+      null,
+      "Solid.makeBox",
+      [
+        "$cabin_length",
+        "$cabin_width",
+        "$cabin_height",
+        [
+          "$neg_half_cabin_length",
+          "$neg_half_cabin_width",
+          "$body_top_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "cargo",
+      null,
+      "Solid.makeBox",
+      [
+        "$cargo_length",
+        "$cargo_width",
+        "$cargo_height",
+        [
+          "$cargo_min_x",
+          "$neg_half_cargo_width",
+          "$cabin_top_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "dir_y",
+      null,
+      "Vector",
+      [
+        "$zero",
+        "$unit",
+        "$zero"
+      ],
+      {}
+    ],
+    [
+      "wheel_fl",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$half_axle_spacing",
+          "$left_base_y",
+          "$wheel_radius"
+        ],
+        "@dir_y"
+      ],
+      {}
+    ],
+    [
+      "wheel_fr",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$half_axle_spacing",
+          "$right_base_y",
+          "$wheel_radius"
+        ],
+        "@dir_y"
+      ],
+      {}
+    ],
+    [
+      "wheel_rl",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$rear_x",
+          "$left_base_y",
+          "$wheel_radius"
+        ],
+        "@dir_y"
+      ],
+      {}
+    ],
+    [
+      "wheel_rr",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$rear_x",
+          "$right_base_y",
+          "$wheel_radius"
+        ],
+        "@dir_y"
+      ],
+      {}
+    ],
+    [
+      "vehicle",
+      null,
+      "Compound.makeCompound",
+      [
+        [
+          "@body",
+          "@cabin",
+          "@cargo",
+          "@wheel_fl",
+          "@wheel_fr",
+          "@wheel_rl",
+          "@wheel_rr"
+        ]
+      ],
+      {}
+    ]
+  ],
+  "result": "vehicle"
+}

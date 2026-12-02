@@ -1,0 +1,153 @@
+{
+  "relations": {
+    "half_base_length": [
+      "half",
+      "base_length"
+    ],
+    "neg_half_base_length": [
+      "opposite",
+      "half_base_length"
+    ],
+    "half_base_width": [
+      "half",
+      "base_width"
+    ],
+    "neg_half_base_width": [
+      "opposite",
+      "half_base_width"
+    ],
+    "half_column_width": [
+      "half",
+      "column_width"
+    ],
+    "neg_half_column_width": [
+      "opposite",
+      "half_column_width"
+    ],
+    "column_top_z": [
+      "sum",
+      "base_height",
+      "column_height"
+    ],
+    "half_head_width": [
+      "half",
+      "head_width"
+    ],
+    "neg_half_head_width": [
+      "opposite",
+      "half_head_width"
+    ],
+    "half_tray_length": [
+      "half",
+      "tray_length"
+    ],
+    "neg_half_tray_length": [
+      "opposite",
+      "half_tray_length"
+    ],
+    "half_tray_width": [
+      "half",
+      "tray_width"
+    ],
+    "half_tray_thickness": [
+      "half",
+      "tray_thickness"
+    ],
+    "neg_tray_offset": [
+      "opposite",
+      "tray_offset"
+    ],
+    "tray_y_min": [
+      "difference",
+      "neg_tray_offset",
+      "half_tray_width"
+    ],
+    "tray_bottom_z": [
+      "difference",
+      "tray_z",
+      "half_tray_thickness"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "base",
+      null,
+      "Solid.makeBox",
+      [
+        "$base_length",
+        "$base_width",
+        "$base_height",
+        [
+          "$neg_half_base_length",
+          "$neg_half_base_width",
+          "$zero"
+        ]
+      ],
+      {}
+    ],
+    [
+      "column",
+      null,
+      "Solid.makeBox",
+      [
+        "$column_width",
+        "$column_width",
+        "$column_height",
+        [
+          "$neg_half_column_width",
+          "$neg_half_column_width",
+          "$base_height"
+        ]
+      ],
+      {}
+    ],
+    [
+      "head",
+      null,
+      "Solid.makeBox",
+      [
+        "$head_width",
+        "$head_width",
+        "$head_height",
+        [
+          "$neg_half_head_width",
+          "$neg_half_head_width",
+          "$column_top_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "tray",
+      null,
+      "Solid.makeBox",
+      [
+        "$tray_length",
+        "$tray_width",
+        "$tray_thickness",
+        [
+          "$neg_half_tray_length",
+          "$tray_y_min",
+          "$tray_bottom_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "body",
+      null,
+      "Compound.makeCompound",
+      [
+        [
+          "@base",
+          "@column",
+          "@head",
+          "@tray"
+        ]
+      ],
+      {}
+    ]
+  ],
+  "result": "body"
+}

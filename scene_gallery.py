@@ -66,6 +66,11 @@ RESULT_FIELDS = (
     "relations",
     "operation_order_sha256",
     "elapsed_s",
+    "kind",
+    "compiler_provenance",
+    "accepted_source_attempt",
+    "accepted_proposal_sha256",
+    "scale_test",
 )
 ATTEMPT_FIELDS = (
     "status",
@@ -75,6 +80,9 @@ ATTEMPT_FIELDS = (
     "volume_m3",
     "proposal_sha256",
     "unbound",
+    "source_attempt",
+    "source_status",
+    "request_task",
 )
 PRIVATE_STRING = re.compile(
     r"(?:[a-zA-Z]:[\\/]|\\\\[a-zA-Z0-9_.-]+\\|(?:^|\s)/(?:home|Users|tmp|mnt|var|opt)/"
@@ -326,6 +334,9 @@ def build(root, out):
             "executed",
             "first_attempt_executed",
             "geometry_passed",
+            "kind",
+            "scale_consistent",
+            "scaled_geometry_passed",
         )
         if k in source
     }

@@ -1,0 +1,10 @@
+{
+  "id": "CAD-9a50f7b9370a",
+  "check": "rejected_statement",
+  "files": [
+    "scene_generation.py"
+  ],
+  "digest": "9a50f7b9370aaf7ae035aa340514695f45ab422aabaede8ead838a487fe9573f",
+  "rejected_commit": "c60aa3273d0871a3ca996ee440e231f2f344a0fe",
+  "reason": "Reverse-ordered symbolic equations required one complete scan per relation. Order dependencies before propagating quantity types."
+}

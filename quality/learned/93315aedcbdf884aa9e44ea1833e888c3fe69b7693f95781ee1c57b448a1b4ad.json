@@ -1,0 +1,10 @@
+{
+  "id": "CAD-93315aedcbdf",
+  "check": "rejected_statement",
+  "files": [
+    "scene_generation.py"
+  ],
+  "digest": "93315aedcbdf884aa9e44ea1833e888c3fe69b7693f95781ee1c57b448a1b4ad",
+  "rejected_commit": "c60aa3273d0871a3ca996ee440e231f2f344a0fe",
+  "reason": "A failed speculative operation woke the ordinary maintenance queue before the generator could return a corrected program. Dispatch only an exhausted interactive failure."
+}

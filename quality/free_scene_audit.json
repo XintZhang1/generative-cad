@@ -1,0 +1,355 @@
+{
+  "model": "DeepSeek-V4.1-Flash",
+  "protocol": "Eight own-brief generations from empty histories. Fit and counterfactual position are measured on reimported STEP geometry. At most three assist attempts per brief. Resizing uses unchanged source proposals.",
+  "first_online_low": {
+    "cases": 8,
+    "executed": 4,
+    "first_attempt_executed": 3,
+    "geometry_passed": 4
+  },
+  "original_proposals_after_compiler_fix": {
+    "cases": 8,
+    "executed": 7,
+    "first_attempt_executed": 7,
+    "geometry_passed": 7
+  },
+  "fresh_online_low": {
+    "cases": 8,
+    "executed": 8,
+    "first_attempt_executed": 4,
+    "geometry_passed": 8
+  },
+  "resize_factor": 1.25,
+  "independent_resize_passed": 8,
+  "teacher_12288_tokens": {
+    "cases": 2,
+    "executed": 0,
+    "first_attempt_executed": 0,
+    "geometry_passed": 0
+  },
+  "teacher_32768_tokens_one_call_each": {
+    "cases": 2,
+    "executed": 2,
+    "first_attempt_executed": 2,
+    "geometry_passed": 2
+  },
+  "cases": [
+    {
+      "case": "boat_forward",
+      "original_attempts": [
+        "invalid",
+        "executed"
+      ],
+      "proposal_sha256": "bd65eb09da1fbc60c79d37a5bea901f2bcf0ceb5b2d8b966afdf2b5e4cdfd64c",
+      "cad_operations": 7,
+      "equations": 6,
+      "step_solids": 1,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "hull_midbeam_m": true,
+        "tapered_bow": true,
+        "deckhouse_length_m": true,
+        "deckhouse_width_m": true,
+        "deckhouse_center_x_m": true,
+        "deckhouse_center_y_m": true
+      },
+      "measured_volume_scale": 1.9531250000000002
+    },
+    {
+      "case": "boat_aft",
+      "original_attempts": [
+        "executed"
+      ],
+      "proposal_sha256": "75ddb7f4308c312c2c0d13c6995423f66019f2cbde738893ef999f801afb7e55",
+      "cad_operations": 7,
+      "equations": 8,
+      "step_solids": 1,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "hull_midbeam_m": true,
+        "tapered_bow": true,
+        "deckhouse_length_m": true,
+        "deckhouse_width_m": true,
+        "deckhouse_center_x_m": true,
+        "deckhouse_center_y_m": true
+      },
+      "measured_volume_scale": 1.9531249999999998
+    },
+    {
+      "case": "plane_high",
+      "original_attempts": [
+        "provider_error",
+        "provider_error",
+        "executed"
+      ],
+      "proposal_sha256": "2ee158d33d48fd9a359379653be13c23910c9de3786278d25c30ce6989c97219",
+      "cad_operations": 6,
+      "equations": 14,
+      "step_solids": 5,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "fuselage_width_m": true,
+        "left_wing_level_m": true,
+        "left_wing_thickness_m": true,
+        "left_wing_chord_m": true,
+        "left_tailplane": true,
+        "right_wing_level_m": true,
+        "right_wing_thickness_m": true,
+        "right_wing_chord_m": true,
+        "right_tailplane": true
+      },
+      "measured_volume_scale": 1.9531249999999998
+    },
+    {
+      "case": "plane_low",
+      "original_attempts": [
+        "executed"
+      ],
+      "proposal_sha256": "c10b838570e837220fe5f7a902b035a935de09cac4f2c4c03400e88275182741",
+      "cad_operations": 6,
+      "equations": 20,
+      "step_solids": 5,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "fuselage_width_m": true,
+        "left_wing_level_m": true,
+        "left_wing_thickness_m": true,
+        "left_wing_chord_m": true,
+        "left_tailplane": true,
+        "right_wing_level_m": true,
+        "right_wing_thickness_m": true,
+        "right_wing_chord_m": true,
+        "right_tailplane": true
+      },
+      "measured_volume_scale": 1.953125
+    },
+    {
+      "case": "car_forward",
+      "original_attempts": [
+        "invalid",
+        "executed"
+      ],
+      "proposal_sha256": "9ee20672a839a0b020debbaa9e81a967db7951d5e3f56ea700140d3ecef35106",
+      "cad_operations": 9,
+      "equations": 22,
+      "step_solids": 7,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "passenger_cabin_length_m": true,
+        "passenger_cabin_width_m": true,
+        "passenger_cabin_center_x_m": true,
+        "passenger_cabin_center_y_m": true,
+        "roof_cargo_length_m": true,
+        "roof_cargo_width_m": true,
+        "roof_cargo_center_x_m": true,
+        "roof_cargo_center_y_m": true,
+        "underbody_clearance": true,
+        "round_wheel_-1_-1": true,
+        "round_wheel_-1_1": true,
+        "round_wheel_1_-1": true,
+        "round_wheel_1_1": true
+      },
+      "measured_volume_scale": 1.9531249999999998
+    },
+    {
+      "case": "car_aft",
+      "original_attempts": [
+        "invalid",
+        "invalid",
+        "executed"
+      ],
+      "proposal_sha256": "b05589f1f325bf28349176de13ca4829a191c17b225b5ccc8c9c1a90d54bb55b",
+      "cad_operations": 9,
+      "equations": 16,
+      "step_solids": 7,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "lateral_center_m": true,
+        "floor_m": true,
+        "passenger_cabin_length_m": true,
+        "passenger_cabin_width_m": true,
+        "passenger_cabin_center_x_m": true,
+        "passenger_cabin_center_y_m": true,
+        "roof_cargo_length_m": true,
+        "roof_cargo_width_m": true,
+        "roof_cargo_center_x_m": true,
+        "roof_cargo_center_y_m": true,
+        "underbody_clearance": true,
+        "round_wheel_-1_-1": true,
+        "round_wheel_-1_1": true,
+        "round_wheel_1_-1": true,
+        "round_wheel_1_1": true
+      },
+      "measured_volume_scale": 1.9531249999999998
+    },
+    {
+      "case": "robot_left",
+      "original_attempts": [
+        "executed"
+      ],
+      "proposal_sha256": "850d87b0bfd07bbeeedc7472775a9ce2906804609bf1954931c4f076c5720b5b",
+      "cad_operations": 7,
+      "equations": 17,
+      "step_solids": 1,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "floor_m": true,
+        "base_width_m": true,
+        "base_center_y_m": true,
+        "column_width_m": true,
+        "column_center_y_m": true,
+        "head_width_m": true,
+        "head_center_y_m": true,
+        "tray_length_m": true,
+        "tray_thickness_m": true,
+        "tray_level_m": true,
+        "opposite_side_open": true
+      },
+      "measured_volume_scale": 1.953125
+    },
+    {
+      "case": "robot_right",
+      "original_attempts": [
+        "executed"
+      ],
+      "proposal_sha256": "687d9a8a6ba03f1874980b1662b0fc20a3977b60496ddadd02cbdf52e2b5c2ef",
+      "cad_operations": 5,
+      "equations": 16,
+      "step_solids": 4,
+      "task_checks": {
+        "valid_positive_solids": true,
+        "components_touch": true,
+        "overall_length_m": true,
+        "overall_width_m": true,
+        "overall_height_m": true,
+        "longitudinal_center_m": true,
+        "floor_m": true,
+        "base_width_m": true,
+        "base_center_y_m": true,
+        "column_width_m": true,
+        "column_center_y_m": true,
+        "head_width_m": true,
+        "head_center_y_m": true,
+        "tray_length_m": true,
+        "tray_thickness_m": true,
+        "tray_level_m": true,
+        "opposite_side_open": true
+      },
+      "measured_volume_scale": 1.953125
+    }
+  ],
+  "text_only_sensor_mount": {
+    "checks": {
+      "solid": true,
+      "box": true,
+      "corner_fillets": true,
+      "bore_and_outer_cylinder": true,
+      "open_bore": true,
+      "volume": true
+    },
+    "passed": true,
+    "measured_mm": [
+      120.0,
+      80.0,
+      40.0
+    ],
+    "volume_mm3": 91129.76859689136,
+    "reference_volume_mm3": 91129.7685968905,
+    "cylinders_mm": [
+      [
+        6.0,
+        -54.0,
+        -34.0,
+        1.0
+      ],
+      [
+        6.0,
+        -54.0,
+        34.0,
+        1.0
+      ],
+      [
+        6.0,
+        54.0,
+        -34.0,
+        1.0
+      ],
+      [
+        6.0,
+        54.0,
+        34.0,
+        1.0
+      ],
+      [
+        15.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      [
+        8.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "operations": [
+      "Workplane",
+      "box",
+      "edges",
+      "fillet",
+      "Vector",
+      "Vector",
+      "Solid.makeCylinder",
+      "union",
+      "Vector",
+      "Solid.makeCylinder",
+      "cut"
+    ]
+  }
+}

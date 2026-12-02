@@ -1,0 +1,217 @@
+{
+  "relations": {
+    "half_length": [
+      "half",
+      "length"
+    ],
+    "half_body_width": [
+      "half",
+      "body_width"
+    ],
+    "half_axle_spacing": [
+      "half",
+      "axle_spacing"
+    ],
+    "half_tire_width": [
+      "half",
+      "tire_width"
+    ],
+    "left_wheel_center_y": [
+      "half",
+      "track"
+    ],
+    "right_wheel_center_y": [
+      "opposite",
+      "left_wheel_center_y"
+    ],
+    "left_wheel_base_y": [
+      "difference",
+      "left_wheel_center_y",
+      "half_tire_width"
+    ],
+    "right_wheel_base_y": [
+      "difference",
+      "right_wheel_center_y",
+      "half_tire_width"
+    ],
+    "half_cabin_length": [
+      "half",
+      "cabin_length"
+    ],
+    "half_cabin_width": [
+      "half",
+      "cabin_width"
+    ],
+    "cabin_bottom_z": [
+      "sum",
+      "body_floor",
+      "body_height"
+    ],
+    "cabin_top_z": [
+      "sum",
+      "cabin_bottom_z",
+      "cabin_height"
+    ],
+    "half_cargo_length": [
+      "half",
+      "cargo_length"
+    ],
+    "half_cargo_width": [
+      "half",
+      "cargo_width"
+    ],
+    "neg_cargo_offset": [
+      "opposite",
+      "cargo_offset"
+    ],
+    "cargo_min_x": [
+      "difference",
+      "neg_cargo_offset",
+      "half_cargo_length"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "body",
+      null,
+      "Solid.makeBox",
+      [
+        "$length",
+        "$body_width",
+        "$body_height",
+        [
+          "-$half_length",
+          "-$half_body_width",
+          "$body_floor"
+        ]
+      ],
+      {}
+    ],
+    [
+      "cabin",
+      null,
+      "Solid.makeBox",
+      [
+        "$cabin_length",
+        "$cabin_width",
+        "$cabin_height",
+        [
+          "-$half_cabin_length",
+          "-$half_cabin_width",
+          "$cabin_bottom_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "cargo",
+      null,
+      "Solid.makeBox",
+      [
+        "$cargo_length",
+        "$cargo_width",
+        "$cargo_height",
+        [
+          "$cargo_min_x",
+          "-$half_cargo_width",
+          "$cabin_top_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "y_axis",
+      null,
+      "Vector",
+      [
+        "$zero",
+        "$unit",
+        "$zero"
+      ],
+      {}
+    ],
+    [
+      "front_left_wheel",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$half_axle_spacing",
+          "$left_wheel_base_y",
+          "$wheel_radius"
+        ],
+        "@y_axis"
+      ],
+      {}
+    ],
+    [
+      "front_right_wheel",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "$half_axle_spacing",
+          "$right_wheel_base_y",
+          "$wheel_radius"
+        ],
+        "@y_axis"
+      ],
+      {}
+    ],
+    [
+      "rear_left_wheel",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "-$half_axle_spacing",
+          "$left_wheel_base_y",
+          "$wheel_radius"
+        ],
+        "@y_axis"
+      ],
+      {}
+    ],
+    [
+      "rear_right_wheel",
+      null,
+      "Solid.makeCylinder",
+      [
+        "$wheel_radius",
+        "$tire_width",
+        [
+          "-$half_axle_spacing",
+          "$right_wheel_base_y",
+          "$wheel_radius"
+        ],
+        "@y_axis"
+      ],
+      {}
+    ],
+    [
+      "model",
+      null,
+      "Compound.makeCompound",
+      [
+        [
+          "@body",
+          "@cabin",
+          "@cargo",
+          "@front_left_wheel",
+          "@front_right_wheel",
+          "@rear_left_wheel",
+          "@rear_right_wheel"
+        ]
+      ],
+      {}
+    ]
+  ],
+  "result": "model"
+}

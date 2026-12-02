@@ -2,3 +2,4 @@
 *.sh text eol=lf
 .githooks/* text eol=lf
 *.pt binary
+quality/scene_proposals/*.json -text whitespace=cr-at-eol

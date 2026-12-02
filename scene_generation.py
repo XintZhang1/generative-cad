@@ -1,11 +1,13 @@
 """Generate an editable continuation in the native command language."""
 
 from hashlib import sha256
+from graphlib import TopologicalSorter, CycleError
 import json
 import math
 import os
 from pathlib import Path
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -15,7 +17,7 @@ from cad_sequence import CATALOG, CONSTRUCT, NAME, ReplayError, canonical, repla
 from deepseek_api import DeepSeek, EFFORT, FAMILY, ProviderError, TransientProviderError
 from design_context import model_context
 from history import DesignError
-from scene_arguments import normalize_args
+from scene_arguments import leaves, normalize_args, remember_vector
 from scene_brief import prepare_brief
 from symbolic import ARITY, NeedValues
 
@@ -65,14 +67,6 @@ def dump(path, obj):
     )
 
 
-def leaves(tree):
-    if isinstance(tree, (list, dict)):
-        for child in tree.values() if isinstance(tree, dict) else tree:
-            yield from leaves(child)
-    else:
-        yield tree
-
-
 def symbols(doc):
     return set(doc["bindings"]) | set(doc["relations"])
 
@@ -118,7 +112,8 @@ def compile_proposal(doc, proposal):
         )
     types = out.setdefault("quantities", {})
     used = symbols(out)
-    for role, name in constants(out).items():
+    constant_names = constants(out)
+    for role, name in constant_names.items():
         kind, number = CONSTANTS[role]
         if name not in used:
             out["bindings"][name] = number
@@ -136,43 +131,52 @@ def compile_proposal(doc, proposal):
     for name in free:
         out["bindings"][name] = None
         types[name] = "length"
-    pending = dict(relations)
-    while pending:
-        count = len(pending)
-        for name, expr in list(pending.items()):
-            if (
-                not isinstance(expr, list)
-                or not expr
-                or not isinstance(expr[0], str)
-                or ARITY.get(expr[0]) != len(expr) - 1
-            ):
-                raise DesignError(f"Invalid dimension equation for {name}.")
-            op, *args = expr
-            args = [a.removeprefix("$") if isinstance(a, str) else a for a in args]
-            if any(not isinstance(a, str) or a not in used for a in args):
-                raise DesignError(f"Unknown relation operand in {name}: {args!r}.")
-            if any(a in pending for a in args):
-                continue
-            kinds = [types.get(a) for a in args]
-            if None in kinds:
-                raise DesignError(f"Declare the quantity type of operands in {name}.")
-            if op == "product" and "scalar" in kinds:
-                kind = kinds[1 - kinds.index("scalar")]
-            elif op == "ratio" and (kinds[1] == "scalar" or kinds[0] == kinds[1]):
-                kind = "scalar" if kinds[0] == kinds[1] else kinds[0]
-            elif op not in ("product", "ratio") and len(set(kinds)) == 1:
-                kind = kinds[0]
-            else:
-                raise DesignError(f"Incompatible dimensions in {name}.")
-            types[name] = kind
-            out["relations"][name] = {"kind": op, "args": args}
-            del pending[name]
-        if len(pending) == count:
-            raise DesignError("Cyclic dimension relations.")
+    ordered = TopologicalSorter()
+    for name, expr in relations.items():
+        if (
+            not isinstance(expr, list)
+            or not expr
+            or not isinstance(expr[0], str)
+            or ARITY.get(expr[0]) != len(expr) - 1
+        ):
+            raise DesignError(f"Invalid dimension equation for {name}.")
+        op, *args = expr
+        args = [a.removeprefix("$") if isinstance(a, str) else a for a in args]
+        if any(not isinstance(a, str) or a not in used for a in args):
+            raise DesignError(f"Unknown relation operand in {name}: {args!r}.")
+        out["relations"][name] = {"kind": op, "args": args}
+        ordered.add(name, *(a for a in args if a in relations))
+    try:
+        order = tuple(ordered.static_order())
+    except CycleError as exc:
+        raise DesignError("Cyclic dimension relations.") from exc
+    for name in order:
+        rule = out["relations"][name]
+        op = rule["kind"]
+        kinds = [types.get(a) for a in rule["args"]]
+        if None in kinds:
+            raise DesignError(f"Declare the quantity type of operands in {name}.")
+        if op == "product" and "scalar" in kinds:
+            kind = kinds[1 - kinds.index("scalar")]
+        elif op == "ratio" and (kinds[1] == "scalar" or kinds[0] == kinds[1]):
+            kind = "scalar" if kinds[0] == kinds[1] else kinds[0]
+        elif op not in ("product", "ratio") and len(set(kinds)) == 1:
+            kind = kinds[0]
+        else:
+            raise DesignError(f"Incompatible dimensions in {name}.")
+        types[name] = kind
     known = {e["id"] for e in out["history"]}
     prior = out.get("result") or (out["history"][-1]["id"] if out["history"] else None)
     allowed = set().union(*CATALOG.values())
     links = {}
+    carries_prefix = {prior} if prior else set()
+    vectors = {}
+    zero_by_kind = {
+        "length": constant_names["zero"],
+        "scalar": constant_names["axis_zero"],
+    }
+    for event in out["history"]:
+        remember_vector(event, types, vectors, zero_by_kind)
     for row in steps:
         if not isinstance(row, list) or len(row) not in (4, 5):
             raise DesignError("Invalid operation record.")
@@ -192,8 +196,8 @@ def compile_proposal(doc, proposal):
             raise DesignError(f"Unknown operation or receiver at {name}.")
         if not isinstance(args, list) or not isinstance(kwargs, dict):
             raise DesignError("Invalid arguments.")
-        args, kwargs = normalize_args(op, args, kwargs, used)
-        parents = {on} if on else set()
+        args, kwargs = normalize_args(op, args, kwargs, used, vectors)
+        references = set()
         for val in leaves([args, kwargs]):
             if type(val) in (float, int):
                 raise DesignError(
@@ -211,14 +215,18 @@ def compile_proposal(doc, proposal):
                 if val.startswith("@"):
                     if val[1:] not in known:
                         raise DesignError(f"Unknown or forward reference {val}.")
-                    parents.add(val[1:])
+                    references.add(val[1:])
         event = {"id": name, "op": op, "args": args}
         if kwargs:
             event["kwargs"] = kwargs
         if on:
             event["on"] = on
         out["history"].append(event)
-        links[name] = parents
+        links[name] = references | ({on} if on else set())
+        # newObject keeps the receiving workplane as its parent but replaces its stack.
+        if references & carries_prefix or (op != "newObject" and on in carries_prefix):
+            carries_prefix.add(name)
+        remember_vector(event, types, vectors, zero_by_kind, generated=True)
         known.add(name)
     result = proposal["result"]
     if not isinstance(result, str) or result not in links:
@@ -230,7 +238,7 @@ def compile_proposal(doc, proposal):
         if item not in reachable:
             reachable.add(item)
             stack.extend(links.get(item, ()))
-    if not set(links).issubset(reachable) or (prior and prior not in reachable):
+    if not set(links).issubset(reachable) or (prior and result not in carries_prefix):
         raise DesignError(
             "The result must include the active prefix and all generated operations."
         )
@@ -307,15 +315,8 @@ def kernel_job(folder, inspect=False):
             "index": getattr(exc, "index", None),
             "op": getattr(exc, "op", None),
         }
-        if isinstance(exc, ReplayError) and exc.status == "operation_failed":
-            from evidence import Evidence
-
-            try:
-                evidence = Evidence()
-                payload["case_id"] = evidence.record(doc, exc)
-                evidence.wake()
-            except (OSError, RuntimeError) as evidence_error:
-                payload["evidence_error"] = str(evidence_error)
+        if isinstance(exc, ReplayError):
+            payload["native_status"] = exc.status
     dump(folder / "kernel.json", payload)
 
 
@@ -338,7 +339,27 @@ def isolated_kernel(folder, doc, inspect=False):
     return json.loads((folder / "kernel.json").read_bytes())
 
 
-def generate_scene(doc, out, mode="assist", *, provider=None, attempts=3):
+def source_manifest():
+    return {
+        name: sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+        for name in (
+            "scene_generation.py",
+            "scene_arguments.py",
+            "scene_brief.py",
+            "cad_sequence.py",
+            "units.py",
+            "deepseek_api.py",
+            "design_context.py",
+            "symbolic.py",
+            "local_topology.py",
+            "kernel_tokens.py",
+        )
+    }
+
+
+def generate_scene(
+    doc, out, mode="assist", *, provider=None, attempts=3, evidence=None
+):
     if mode not in ("assist", "teacher") or not 1 <= attempts <= 5:
         raise DesignError("Choose assist or teacher and one to five attempts.")
     authored, model_task = prepare_brief(canonical(doc, keep_edits=True))
@@ -354,17 +375,7 @@ def generate_scene(doc, out, mode="assist", *, provider=None, attempts=3):
         "kind": "scene_generation",
         "mode": mode,
         "model": FAMILY,
-        "source_sha256": {
-            name: sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-            for name in (
-                "scene_generation.py",
-                "scene_arguments.py",
-                "scene_brief.py",
-                "cad_sequence.py",
-                "units.py",
-                "deepseek_api.py",
-            )
-        },
+        "source_sha256": source_manifest(),
         "recommendations": [],
         "attempts": [],
         "stop": "failed",
@@ -471,6 +482,20 @@ def generate_scene(doc, out, mode="assist", *, provider=None, attempts=3):
             "previous_proposal": proposal,
             "diagnostic": diagnostic,
         }
+    last = report["attempts"][-1]
+    if (
+        evidence is not None
+        and report["stop"] == "failed"
+        and last.get("native_status") == "operation_failed"
+    ):
+        error = ReplayError(
+            last["native_status"], last["index"], last["op"], last["diagnostic"]
+        )
+        try:
+            report["case_id"] = evidence.record(candidate, error)
+            evidence.wake()
+        except (OSError, RuntimeError, sqlite3.Error) as exc:
+            report["maintenance_error"] = str(exc)
     dump(folder / "result.json", report)
     return report
 

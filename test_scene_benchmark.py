@@ -64,6 +64,21 @@ class SceneBenchmarkTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertFalse(result["checks"]["components_touch"]["passed"])
 
+    def test_enclosed_deckhouse_cavity_fails_solid_cross_sections(self):
+        # Keep the roof, floor and all outside dimensions; leave 4 mm walls.
+        reference = boat_reference(48)
+        cavity = cq.Solid.makeBox(54, 37, 23, (21, -18.5, 36))
+        hollow = reference.cut(cavity)
+        result = score(self.cases["boat_forward"], hollow)
+        checks = result["checks"]
+        self.assertTrue(checks["valid_positive_solids"]["passed"])
+        self.assertTrue(checks["components_touch"]["passed"])
+        for axis in ("length", "width", "height"):
+            self.assertTrue(checks[f"overall_{axis}_m"]["passed"])
+        self.assertFalse(result["passed"])
+        self.assertFalse(checks["deckhouse_length_m"]["passed"])
+        self.assertFalse(checks["deckhouse_width_m"]["passed"])
+
 
 if __name__ == "__main__":
     unittest.main()

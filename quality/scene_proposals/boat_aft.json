@@ -1,0 +1,128 @@
+{
+  "relations": {
+    "half_hull_length": [
+      "half",
+      "hull_length"
+    ],
+    "half_beam": [
+      "half",
+      "beam"
+    ],
+    "quarter_hull_length": [
+      "half",
+      "half_hull_length"
+    ],
+    "half_cabin_length": [
+      "half",
+      "cabin_length"
+    ],
+    "half_cabin_width": [
+      "half",
+      "cabin_width"
+    ],
+    "neg_cabin_offset": [
+      "opposite",
+      "cabin_offset"
+    ],
+    "cabin_min_x": [
+      "difference",
+      "neg_cabin_offset",
+      "half_cabin_length"
+    ],
+    "cabin_min_y": [
+      "opposite",
+      "half_cabin_width"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "wp1",
+      null,
+      "Workplane",
+      [
+        "XY"
+      ],
+      {}
+    ],
+    [
+      "wp2",
+      "wp1",
+      "polyline",
+      [
+        [
+          [
+            "-$half_hull_length",
+            "$half_beam"
+          ],
+          [
+            "$quarter_hull_length",
+            "$half_beam"
+          ],
+          [
+            "$half_hull_length",
+            "$zero"
+          ],
+          [
+            "$quarter_hull_length",
+            "-$half_beam"
+          ],
+          [
+            "-$half_hull_length",
+            "-$half_beam"
+          ]
+        ]
+      ],
+      {}
+    ],
+    [
+      "wp3",
+      "wp2",
+      "close",
+      [],
+      {}
+    ],
+    [
+      "wp4",
+      "wp3",
+      "extrude",
+      [
+        "$hull_height"
+      ],
+      {}
+    ],
+    [
+      "cab1",
+      null,
+      "Solid.makeBox",
+      [
+        "$cabin_length",
+        "$cabin_width",
+        "$cabin_height",
+        [
+          "$cabin_min_x",
+          "$cabin_min_y",
+          "$hull_height"
+        ]
+      ],
+      {}
+    ],
+    [
+      "wp5",
+      "wp4",
+      "union",
+      [
+        "@cab1"
+      ],
+      {}
+    ],
+    [
+      "solid1",
+      "wp5",
+      "val",
+      [],
+      {}
+    ]
+  ],
+  "result": "solid1"
+}

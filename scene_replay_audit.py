@@ -12,10 +12,11 @@ import subprocess
 import sys
 import time
 
-from cad_sequence import DIALECT
+from cad_sequence import DIALECT, canonical
 from design_context import model_context
 from scene_benchmark import scenes, score
-from scene_generation import compile_proposal, dump, kernel_job
+from scene_brief import prepare_brief
+from scene_generation import compile_proposal, dump, kernel_job, source_manifest
 
 
 SCALE = 1.25
@@ -24,6 +25,78 @@ ARTIFACTS = ("document.json", "predicted.step", "predicted.gcad", "predicted.png
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def compiler_provenance(source, current):
+    original = None
+    reason = None
+    try:
+        report = read(source / "result.json")
+        recorded = report.get("source_sha256") if isinstance(report, dict) else None
+        if isinstance(recorded, dict) and recorded:
+            original = recorded
+        else:
+            reason = "No source_sha256 manifest recorded in the original result.json."
+    except (OSError, ValueError) as exc:
+        reason = f"Original result.json unavailable ({type(exc).__name__})."
+    files = {}
+    for name in sorted(current.keys() | (original or {}).keys()):
+        old = (original or {}).get(name)
+        new = current.get(name)
+        if old is None:
+            status = "original_unavailable"
+        elif not isinstance(old, str) or not re.fullmatch(r"[a-fA-F0-9]{64}", old):
+            status = "original_invalid"
+        elif new is None:
+            status = "current_unavailable"
+        else:
+            status = "unchanged" if new == old.lower() else "changed"
+        files[name] = status
+    complete = bool(files) and all(
+        v in ("changed", "unchanged") for v in files.values()
+    )
+    return {
+        "original_source_sha256": original,
+        "current_source_sha256": current,
+        "files": files,
+        "original_status": "unavailable" if original is None else "recorded",
+        "unavailable_reason": reason,
+        "complete": complete,
+    }
+
+
+def request_comparison(path, prepared_task, legacy_task):
+    comparison = {
+        "recorded_task": None,
+        "prepared_task": prepared_task,
+        "recorded_model": None,
+        "request_sha256": None,
+        "status": "unavailable",
+    }
+    try:
+        raw = path.read_bytes()
+        comparison["request_sha256"] = sha256(raw).hexdigest()
+        request = json.loads(raw)
+        comparison["recorded_model"] = request["model"]
+        task = request["payload"]["task"]
+        if not isinstance(task, str):
+            raise ValueError("Recorded task is not text.")
+    except OSError as exc:
+        comparison["diagnostic"] = (
+            f"Original request.json unavailable ({type(exc).__name__})."
+        )
+        return comparison
+    except (ValueError, TypeError, KeyError) as exc:
+        comparison["diagnostic"] = str(exc)
+        return comparison
+    comparison["recorded_task"] = task
+    if task == prepared_task:
+        comparison["status"] = "matches_prepared"
+    elif task == legacy_task:
+        comparison["status"] = "matches_legacy_only"
+    else:
+        comparison["status"] = "mismatch"
+    return comparison
 
 
 def source_rows(root):
@@ -162,12 +235,15 @@ def audit_case(root, original, target):
     )
     folder = target / case_id / "replay"
     folder.mkdir(parents=True)
+    authored, prepared_task = prepare_brief(canonical(doc, keep_edits=True))
+    legacy_task = model_context(case["brief"])
     row = {k: original[k] for k in ("case", "brief", "dimensions_m", "model", "mode")}
     row.update(
         directory=str(folder),
         source_root=str(root),
         source_run=source.name,
         kind="offline_proposal_replay",
+        compiler_provenance=compiler_provenance(source, source_manifest()),
         stop="failed",
         attempts=[],
     )
@@ -175,6 +251,10 @@ def audit_case(root, original, target):
         raw_dir = source / f"attempt-{i}"
         path = raw_dir / "proposal.json"
         attempt = {"source_attempt": i, "source_status": old["status"]}
+        comparison = request_comparison(
+            raw_dir / "request.json", prepared_task, legacy_task
+        )
+        attempt["request_task"] = comparison
         row["attempts"].append(attempt)
         if not path.is_file() and not old.get("proposal_sha256"):
             attempt.update(
@@ -191,10 +271,14 @@ def audit_case(root, original, target):
                 raise ValueError(
                     "Proposal SHA-256 differs from the original trial record."
                 )
-            request = read(raw_dir / "request.json")
-            if request["model"] != row["model"] or request["payload"][
-                "task"
-            ] != model_context(case["brief"]):
+            if comparison["status"] == "unavailable":
+                raise ValueError(
+                    f"Original request unavailable: {comparison['diagnostic']}"
+                )
+            if (
+                comparison["recorded_model"] != row["model"]
+                or comparison["status"] == "mismatch"
+            ):
                 raise ValueError(
                     "The source request model or design brief disagrees with the case row."
                 )
@@ -204,7 +288,10 @@ def audit_case(root, original, target):
         (work / "proposal.json").write_bytes(raw)
         attempt["proposal_sha256"] = digest
         try:
-            candidate = compile_proposal(doc, json.loads(raw))
+            replay_doc = (
+                doc if comparison["status"] == "matches_legacy_only" else authored
+            )
+            candidate = compile_proposal(replay_doc, json.loads(raw))
             native, geometry = execute(work, candidate, case)
         except (ValueError, TypeError, KeyError) as exc:
             native = {"status": "invalid", "diagnostic": str(exc)}

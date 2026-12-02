@@ -1,0 +1,163 @@
+{
+  "relations": {
+    "half_fuselage_length": [
+      "half",
+      "fuselage_length"
+    ],
+    "half_fuselage_width": [
+      "half",
+      "fuselage_width"
+    ],
+    "half_fuselage_height": [
+      "half",
+      "fuselage_height"
+    ],
+    "half_wing_chord": [
+      "half",
+      "wing_chord"
+    ],
+    "half_wingspan": [
+      "half",
+      "wingspan"
+    ],
+    "half_wing_thickness": [
+      "half",
+      "wing_thickness"
+    ],
+    "wing_bottom_z": [
+      "difference",
+      "high_wing_z",
+      "half_wing_thickness"
+    ],
+    "half_tail_chord": [
+      "half",
+      "tail_chord"
+    ],
+    "half_tail_span": [
+      "half",
+      "tail_span"
+    ],
+    "half_tail_thickness": [
+      "half",
+      "wing_thickness"
+    ],
+    "fuselage_mid_z": [
+      "sum",
+      "zero",
+      "half_fuselage_height"
+    ],
+    "tail_min_z": [
+      "difference",
+      "fuselage_mid_z",
+      "half_tail_thickness"
+    ],
+    "tail_center_x": [
+      "opposite",
+      "tail_offset"
+    ],
+    "tail_min_x": [
+      "difference",
+      "tail_center_x",
+      "half_tail_chord"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "fuselage",
+      null,
+      "Solid.makeBox",
+      [
+        "$fuselage_length",
+        "$fuselage_width",
+        "$fuselage_height",
+        [
+          "-$half_fuselage_length",
+          "-$half_fuselage_width",
+          "$zero"
+        ]
+      ],
+      {}
+    ],
+    [
+      "left_wing",
+      null,
+      "Solid.makeBox",
+      [
+        "$wing_chord",
+        "$half_wingspan",
+        "$wing_thickness",
+        [
+          "-$half_wing_chord",
+          "$zero",
+          "$wing_bottom_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "right_wing",
+      null,
+      "Solid.makeBox",
+      [
+        "$wing_chord",
+        "$half_wingspan",
+        "$wing_thickness",
+        [
+          "-$half_wing_chord",
+          "-$half_wingspan",
+          "$wing_bottom_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "left_tail",
+      null,
+      "Solid.makeBox",
+      [
+        "$tail_chord",
+        "$half_tail_span",
+        "$wing_thickness",
+        [
+          "$tail_min_x",
+          "$zero",
+          "$tail_min_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "right_tail",
+      null,
+      "Solid.makeBox",
+      [
+        "$tail_chord",
+        "$half_tail_span",
+        "$wing_thickness",
+        [
+          "$tail_min_x",
+          "-$half_tail_span",
+          "$tail_min_z"
+        ]
+      ],
+      {}
+    ],
+    [
+      "assembly",
+      null,
+      "Compound.makeCompound",
+      [
+        [
+          "@fuselage",
+          "@left_wing",
+          "@right_wing",
+          "@left_tail",
+          "@right_tail"
+        ]
+      ],
+      {}
+    ]
+  ],
+  "result": "assembly"
+}

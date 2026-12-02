@@ -159,7 +159,11 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
 
             note.set("正在生成建模序列并用 OCCT 重放…")
             future = pool.submit(
-                generate_scene, doc, ROOT / "out" / "studio", mode.get()
+                generate_scene,
+                doc,
+                ROOT / "out" / "studio",
+                mode.get(),
+                evidence=service.evidence,
             )
         else:
             from isolated_replay import run
@@ -363,7 +367,13 @@ def main(argv=None, *, scene_provider=None):
             from scene_generation import generate_scene
 
             try:
-                report = generate_scene(doc, a.out, mode, provider=scene_provider)
+                report = generate_scene(
+                    doc,
+                    a.out,
+                    mode,
+                    provider=scene_provider,
+                    evidence=service.evidence if scene_provider is None else None,
+                )
             except (ValueError, OSError) as exc:
                 report = {"stop": "failed", "error": str(exc)}
         else:

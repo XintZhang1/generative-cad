@@ -12,12 +12,19 @@ class SceneBriefTests(unittest.TestCase):
         self.assertEqual(source, {"units": "m", "context": text, "history": []})
         self.assertEqual(document["context"], text)
         self.assertEqual(
-            document["bindings"], {"length": 0.24, "width": 0.08, "height": 0.03}
+            document["bindings"],
+            {"length": 0.24, "width": 0.08, "height": 0.03, "count": 4},
         )
         self.assertEqual(
-            document["quantities"], dict.fromkeys(document["bindings"], "length")
+            document["quantities"],
+            {
+                "length": "length",
+                "width": "length",
+                "height": "length",
+                "count": "count",
+            },
         )
-        self.assertEqual(task, "底板长$length、宽$width、高$height。放置<Q0>个孔。")
+        self.assertEqual(task, "底板长$length、宽$width、高$height。放置$count个孔。")
 
         document["bindings"]["width"] = 0.090
         continued, repeated_task = prepare_brief(document)
@@ -63,7 +70,7 @@ class SceneBriefTests(unittest.TestCase):
             "context": "240，8个孔，2ms，3 m²，4 mm/s，速度4米每秒，直径5毫米。",
         }
         result, task = prepare_brief(source)
-        self.assertEqual(result["bindings"], {"diameter": 0.005})
+        self.assertEqual(result["bindings"], {"count": 8, "diameter": 0.005})
         self.assertIn("直径$diameter", task)
         self.assertNotIn("240", task)
         blank, _ = prepare_brief({"context": "生成一个宽度待定的箱子"})
@@ -75,10 +82,12 @@ class SceneBriefTests(unittest.TestCase):
             "context": "$rib2宽8cm另设11个孔；参照$rib2还有12个孔，速度20m/s，面积15mm²。",
         }
         result, task = prepare_brief(source)
-        self.assertEqual(result["bindings"], {"width": 80.0})
+        self.assertEqual(
+            result["bindings"], {"width": 80.0, "count": 11, "count_2": 12}
+        )
         self.assertEqual(
             task,
-            "$rib2宽$width另设<Q0>个孔；参照$rib2还有<Q1>个孔，速度<Q2>m/s，面积<Q3>mm²。",
+            "$rib2宽$width另设$count个孔；参照$rib2还有$count_2个孔，速度<Q0>m/s，面积<Q1>mm²。",
         )
 
     def test_a_changed_brief_keeps_prior_dimensions_used_by_a_prefix(self):
@@ -109,6 +118,78 @@ class SceneBriefTests(unittest.TestCase):
         self.assertEqual(prepared["bindings"], {"overall": 0.012})
         self.assertIsNone(source["bindings"]["overall"])
         self.assertEqual(task, "overall=$overall")
+
+    def test_count_words_keep_their_feature_context_and_bare_numbers_stay_unbound(self):
+        for text, count in (
+            ("放置四个孔", 4),
+            ("钻二十四孔", 24),
+            ("放置两枚销", 2),
+            ("Place four holes", 4),
+            ("Drill 4 threaded holes", 4),
+            ("Use twenty-four copies", 24),
+            ("孔的数量为十二", 12),
+            ("hole_count=3", 3),
+        ):
+            with self.subTest(text=text):
+                output, task = prepare_brief(
+                    {"context": text + "。编号 37，耗时 9 seconds。"}
+                )
+                self.assertEqual(list(output["quantities"].values()), ["count"])
+                self.assertEqual(list(output["bindings"].values()), [count])
+                self.assertIn("$" + next(iter(output["bindings"])), task)
+                self.assertNotIn("37", task)
+
+    def test_editing_a_text_count_changes_the_real_polar_array_without_regeneration(
+        self,
+    ):
+        import cadquery as cq
+        from cad_sequence import DIALECT, replay
+        from scene_generation import compile_proposal
+
+        inputs = {
+            "dialect": DIALECT,
+            "units": "m",
+            "history": [],
+            "context": "沿圆周布置四个圆柱",
+            "bindings": {
+                "pitch": 0.025,
+                "pin_radius": 0.002,
+                "height": 0.01,
+                "start": 0,
+                "turn": 360,
+            },
+            "quantities": {
+                "pitch": "length",
+                "pin_radius": "length",
+                "height": "length",
+                "start": "angle_deg",
+                "turn": "angle_deg",
+            },
+        }
+        source, task = prepare_brief(inputs)
+        self.assertEqual(task, "沿圆周布置$count个圆柱")
+        program = compile_proposal(
+            source,
+            {
+                "relations": {},
+                "free": [],
+                "result": "posts",
+                "steps": [
+                    ["wp", None, "Workplane", ["XY"]],
+                    [
+                        "locations",
+                        "wp",
+                        "polarArray",
+                        ["$pitch", "$start", "$turn", "$count"],
+                    ],
+                    ["profiles", "locations", "circle", ["$pin_radius"]],
+                    ["posts", "profiles", "extrude", ["$height"], {"combine": False}],
+                ],
+            },
+        )
+        for count in (4, 6):
+            program["bindings"]["count"] = count
+            self.assertEqual(len(cq.Shape.cast(replay(program).shape).Solids()), count)
 
 
 if __name__ == "__main__":

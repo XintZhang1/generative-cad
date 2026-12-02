@@ -1,0 +1,170 @@
+{
+  "relations": {
+    "half_base_length": [
+      "half",
+      "base_length"
+    ],
+    "half_base_width": [
+      "half",
+      "base_width"
+    ],
+    "half_column_width": [
+      "half",
+      "column_width"
+    ],
+    "half_head_width": [
+      "half",
+      "head_width"
+    ],
+    "half_tray_length": [
+      "half",
+      "tray_length"
+    ],
+    "half_tray_width": [
+      "half",
+      "tray_width"
+    ],
+    "half_tray_thickness": [
+      "half",
+      "tray_thickness"
+    ],
+    "base_x_min": [
+      "opposite",
+      "half_base_length"
+    ],
+    "base_y_min": [
+      "opposite",
+      "half_base_width"
+    ],
+    "column_x_min": [
+      "opposite",
+      "half_column_width"
+    ],
+    "column_y_min": [
+      "opposite",
+      "half_column_width"
+    ],
+    "head_x_min": [
+      "opposite",
+      "half_head_width"
+    ],
+    "head_y_min": [
+      "opposite",
+      "half_head_width"
+    ],
+    "head_z_min": [
+      "sum",
+      "base_height",
+      "column_height"
+    ],
+    "tray_x_min": [
+      "opposite",
+      "half_tray_length"
+    ],
+    "tray_y_min": [
+      "difference",
+      "tray_offset",
+      "half_tray_width"
+    ],
+    "tray_z_min": [
+      "difference",
+      "tray_z",
+      "half_tray_thickness"
+    ]
+  },
+  "free": [],
+  "steps": [
+    [
+      "base",
+      null,
+      "Solid.makeBox",
+      [
+        "$base_length",
+        "$base_width",
+        "$base_height",
+        [
+          "$base_x_min",
+          "$base_y_min",
+          "$zero"
+        ]
+      ],
+      {}
+    ],
+    [
+      "column",
+      null,
+      "Solid.makeBox",
+      [
+        "$column_width",
+        "$column_width",
+        "$column_height",
+        [
+          "$column_x_min",
+          "$column_y_min",
+          "$base_height"
+        ]
+      ],
+      {}
+    ],
+    [
+      "head",
+      null,
+      "Solid.makeBox",
+      [
+        "$head_width",
+        "$head_width",
+        "$head_height",
+        [
+          "$head_x_min",
+          "$head_y_min",
+          "$head_z_min"
+        ]
+      ],
+      {}
+    ],
+    [
+      "tray",
+      null,
+      "Solid.makeBox",
+      [
+        "$tray_length",
+        "$tray_width",
+        "$tray_thickness",
+        [
+          "$tray_x_min",
+          "$tray_y_min",
+          "$tray_z_min"
+        ]
+      ],
+      {}
+    ],
+    [
+      "body1",
+      "base",
+      "fuse",
+      [
+        "@column"
+      ],
+      {}
+    ],
+    [
+      "body2",
+      "body1",
+      "fuse",
+      [
+        "@head"
+      ],
+      {}
+    ],
+    [
+      "body3",
+      "body2",
+      "fuse",
+      [
+        "@tray"
+      ],
+      {}
+    ]
+  ],
+  "result": "body3"
+}

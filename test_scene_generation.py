@@ -50,6 +50,32 @@ class RecordedReplies:
 
 
 class SceneGenerationTests(unittest.TestCase):
+    def test_recorded_scene_proposals_compile_against_their_own_briefs(self):
+        from scene_benchmark import scenes
+
+        folder = Path(__file__).resolve().parent / "quality" / "scene_proposals"
+        cases = scenes()
+        self.assertEqual(
+            {p.stem for p in folder.glob("*.json")}, {c["id"] for c in cases}
+        )
+        for case in cases:
+            with self.subTest(case=case["id"]):
+                source = {
+                    "dialect": DIALECT,
+                    "units": "m",
+                    "history": [],
+                    "context": case["brief"],
+                    "bindings": case["dimensions"],
+                    "quantities": dict.fromkeys(case["dimensions"], "length"),
+                }
+                authored = json.loads((folder / (case["id"] + ".json")).read_bytes())
+                result = compile_proposal(source, authored)
+                self.assertEqual(result["result"], authored["result"])
+                self.assertEqual(
+                    [step["op"] for step in result["history"]],
+                    [step[2] for step in authored["steps"]],
+                )
+
     def test_blank_text_dimensions_reach_native_geometry_without_sending_values(self):
         empty = {
             "dialect": DIALECT,
@@ -251,6 +277,99 @@ class SceneGenerationTests(unittest.TestCase):
         self.assertAlmostEqual(bbox.zmin, 12.0)
         self.assertAlmostEqual(bbox.xlen, 97.123)
 
+    def test_new_object_uses_its_explicit_objects_for_prefix_material(self):
+        source = compile_proposal(brief(), plate())
+        replaced = proposal(
+            [
+                ["sphere", None, "Solid.makeSphere", ["$width"]],
+                ["other_stack", "body", "newObject", [["@sphere"]]],
+                ["finished", "other_stack", "val", []],
+            ]
+        )
+        with self.assertRaisesRegex(ValueError, "active prefix"):
+            compile_proposal(source, replaced)
+        retained = proposal(
+            [
+                ["original_solid", "body", "val", []],
+                ["frame", None, "Workplane", ["XY"]],
+                ["stack", "frame", "newObject", [], {"objlist": ["@original_solid"]}],
+            ]
+        )
+        self.assertAlmostEqual(
+            replay(compile_proposal(source, retained)).volume, replay(source).volume
+        )
+
+    def test_explicit_vectors_keep_coordinate_or_direction_units_across_references(
+        self,
+    ):
+        origin = ["point", None, "Vector", [["$length", "$zero", "-$height"]]]
+        axis = ["axis", None, "Vector", ["$zero", "$zero", "$unit"]]
+        copied = ["copied", None, "Vector", ["@axis"]]
+        sizes = ["$length", "$width", "$height"]
+        bad = [
+            (
+                [
+                    axis,
+                    copied,
+                    ["box", None, "Solid.makeBox", sizes, {"pnt": "@copied"}],
+                ],
+                "pnt expects length, got scalar",
+            ),
+            (
+                [origin, ["box", None, "Solid.makeBox", sizes + ["@point", "@point"]]],
+                "dir expects scalar, got length",
+            ),
+        ]
+        for steps, expected in bad:
+            with (
+                self.subTest(expected=expected),
+                self.assertRaisesRegex(ValueError, expected),
+            ):
+                compile_proposal(brief(), proposal(steps))
+        completed = compile_proposal(
+            brief(),
+            proposal(
+                [
+                    origin,
+                    axis,
+                    ["box", None, "Solid.makeBox", sizes + ["@point", "@axis"]],
+                ]
+            ),
+        )
+        self.assertEqual(
+            completed["history"][1]["args"], ["$axis_zero", "$axis_zero", "$unit"]
+        )
+        variable = brief()
+        variable["bindings"]["variable_offset"] = 0
+        variable["quantities"]["variable_offset"] = "length"
+        inconsistent_axis = [
+            "axis",
+            None,
+            "Vector",
+            ["$variable_offset", "$zero", "$unit"],
+        ]
+        with self.assertRaisesRegex(ValueError, "dir expects scalar, got length"):
+            compile_proposal(
+                variable,
+                proposal(
+                    [
+                        inconsistent_axis,
+                        ["box", None, "Solid.makeBox", sizes, {"dir": "@axis"}],
+                    ]
+                ),
+            )
+        bbox = replay(completed).result.BoundingBox()
+        self.assertAlmostEqual(bbox.xmin, 97.123)
+        self.assertAlmostEqual(bbox.zmin, -12)
+        with self.assertRaisesRegex(ValueError, "expects length, got scalar"):
+            compile_proposal(
+                completed, proposal([["bad_shift", "box", "translate", ["@axis"]]])
+            )
+        shifted = compile_proposal(
+            completed, proposal([["shift", "box", "translate", ["@point"]]])
+        )
+        self.assertAlmostEqual(replay(shifted).result.BoundingBox().xmin, 194.246)
+
     def test_native_failure_can_be_corrected_without_retaining_failed_geometry(self):
         bad = plate()
         bad["steps"] += [
@@ -261,7 +380,10 @@ class SceneGenerationTests(unittest.TestCase):
         provider = RecordedReplies(bad, plate())
         doc = brief()
         with tempfile.TemporaryDirectory() as folder:
-            result = generate_scene(doc, Path(folder), provider=provider, attempts=2)
+            # A working replacement must never create a background kernel-maintenance job.
+            result = generate_scene(
+                doc, Path(folder), provider=provider, attempts=2, evidence=object()
+            )
             self.assertEqual(result["stop"], "executed")
             output = Path(result["directory"])
             stored = json.loads((output / "document.json").read_text(encoding="utf-8"))

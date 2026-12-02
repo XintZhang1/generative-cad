@@ -16,10 +16,15 @@ class ProviderError(RuntimeError):
     pass
 
 
+class TransientProviderError(ProviderError):
+    pass
+
+
 class DeepSeek:
-    def __init__(self, root=ROOT, session=None):
+    def __init__(self, root=ROOT, session=None, *, completion_budget=None):
         self.root = root
         self.session = session or requests.Session()
+        self.completion_budget = completion_budget
 
     def headers(self):
         key = os.getenv("DEEPSEEK_API_KEY", "").strip()
@@ -40,14 +45,16 @@ class DeepSeek:
                 method,
                 API + endpoint,
                 headers=self.headers(),
-                timeout=(12, 180),
+                timeout=(12, 420 if (self.completion_budget or 0) > 16384 else 180),
                 allow_redirects=False,
                 **kwargs,
             )
         except requests.RequestException as exc:
-            raise ProviderError(
+            raise TransientProviderError(
                 f"DeepSeek transport error ({type(exc).__name__})."
             ) from None
+        if response.status_code == 429 or 500 <= response.status_code < 600:
+            raise TransientProviderError(f"DeepSeek HTTP {response.status_code}.")
         if response.status_code != 200:
             raise ProviderError(f"DeepSeek HTTP {response.status_code}.")
         return response.json()
@@ -71,7 +78,8 @@ class DeepSeek:
                 "thinking": {"type": "enabled"},
                 "reasoning_effort": effort,
                 "response_format": {"type": "json_object"},
-                "max_tokens": 16384 if task == "maintenance" else 4096,
+                "max_tokens": self.completion_budget
+                or (16384 if task == "maintenance" else 4096),
                 "messages": [
                     {"role": "system", "content": instruction},
                     {
@@ -85,7 +93,10 @@ class DeepSeek:
             raise ProviderError("DeepSeek response model mismatch.")
         choices = envelope.get("choices", [])
         if not choices or choices[0].get("finish_reason") != "stop":
-            raise ProviderError("DeepSeek did not finish the JSON response.")
+            reason = choices[0].get("finish_reason") if choices else "no_choices"
+            raise ProviderError(
+                f"DeepSeek did not finish the JSON response ({reason})."
+            )
         obj = json.loads(choices[0]["message"]["content"])
         if not isinstance(obj, dict):
             raise ProviderError("Expected a JSON object.")

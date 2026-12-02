@@ -94,7 +94,7 @@ def is_sequence(doc):
     return isinstance(doc, dict) and "dialect" in doc
 
 
-def canonical(doc):
+def canonical(doc, *, keep_edits=False):
     if not is_sequence(doc) or not isinstance(doc.get("history"), list):
         raise DesignError("Expected a dialect and an ordered history.")
     if doc["dialect"] != DIALECT:
@@ -113,6 +113,7 @@ def canonical(doc):
 
     as_document({k: result[k] for k in ("bindings", "relations")} | {"history": []})
     ops, seen = [], {}
+    authored = [] if keep_edits else None
     for i, event in enumerate(result["history"]):
         if not isinstance(event, dict) or not isinstance(event.get("op"), str):
             raise ReplayError("invalid_input", i, "?", "Missing operation name.")
@@ -160,7 +161,13 @@ def canonical(doc):
                 if not isinstance(event[field], kind):
                     raise ReplayError("invalid_input", i, op, f"Invalid {field}.")
                 step[field] = walk(event[field], symbolize)
-    result["history"] = ops
+        if authored is not None:
+            entry = dict(event)
+            for field in ("args", "kwargs"):
+                if field in event:
+                    entry[field] = step[field]
+            authored.append(entry)
+    result["history"] = authored if keep_edits else ops
     return result
 
 

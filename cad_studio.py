@@ -43,6 +43,7 @@ def new_design():
         "dialect": DIALECT,
         "units": "m",
         "bindings": {},
+        "quantities": {},
         "relations": {},
         "history": [],
     }
@@ -135,43 +136,86 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
             except (ValueError, OSError) as exc:
                 note.set(str(exc))
 
-    def submit():
+    def submit(scene=False):
+        if scene and mode.get() == "local":
+            note.set("请选择 assist 或 teacher 模式生成完整序列。")
+            return
         inputs = snapshot()
         results.delete(0, "end")
         explanation.set("")
         state.clear()
         picture.config(image="")
+        adopt_button.configure(text="采用完整序列" if scene else "采用所选指令")
         try:
             text = document_text()
             doc = load_bytes(text.encode(), ".json", service.evidence.home)
-        except ValueError as exc:
+        except (ValueError, OSError) as exc:
             note.set(str(exc))
             return
         go.state(["disabled"])
-        note.set("正在重放并评估可建模性…")
-        from isolated_replay import run
+        generate.state(["disabled"])
+        if scene:
+            from scene_generation import generate_scene
 
-        future = pool.submit(run, doc, ROOT / "out" / "studio", mode.get(), 3, text)
+            note.set("正在生成建模序列并用 OCCT 重放…")
+            future = pool.submit(
+                generate_scene, doc, ROOT / "out" / "studio", mode.get()
+            )
+        else:
+            from isolated_replay import run
+
+            note.set("正在重放并评估可建模性…")
+            future = pool.submit(run, doc, ROOT / "out" / "studio", mode.get(), 3, text)
 
         def finish():
             if not future.done():
                 window.after(100, finish)
                 return
             go.state(["!disabled"])
+            generate.state(["!disabled"])
             try:
                 report = future.result()
                 if snapshot() != inputs:
                     note.set("序列已编辑，请重新计算。")
                     return
-                state.update(report=report, inputs=inputs)
+                state.update(report=report, inputs=inputs, scene=scene)
                 root = Path(report["directory"])
-                path = root / "predicted.png"
+                if (
+                    scene
+                    and report.get("stage") == "prefix"
+                    and report["stop"] == "needs_binding"
+                ):
+                    names = "、".join(report["unbound"])
+                    note.set(
+                        f"已有序列需要尺寸 {names}。请在左侧 bindings 中赋值，再生成后续操作。"
+                    )
+                    return
+                if scene and (report.get("error") or not report.get("document")):
+                    note.set(
+                        f"生成结果 {report.get('error') or report['stop']}　输出 {root}"
+                    )
+                    return
+                path = root / (report.get("preview") or "predicted.png")
                 if not path.exists():
                     path = root / "current.png"
                 if path.exists():
-                    photo = ImageTk.PhotoImage(Image.open(path), master=window)
+                    with Image.open(path) as preview:
+                        if scene:
+                            preview.thumbnail((390, 260))
+                        photo = ImageTk.PhotoImage(preview, master=window)
                     picture.configure(image=photo)
                     picture.image = photo
+                if scene:
+                    history = report["document"]["history"]
+                    results.insert("end", f"完整序列，共 {len(history)} 步")
+                    results.selection_set(0)
+                    explanation.set(" → ".join(row["op"] for row in history))
+                    if report["stop"] == "needs_binding":
+                        names = "、".join(report.get("unbound", []))
+                        note.set(f"序列待定尺寸 {names}。采用后可在 bindings 中赋值。")
+                    else:
+                        note.set(f"成品已重放，可采用完整序列。输出 {root}")
+                    return
                 for row in report["recommendations"]:
                     detail = (
                         f"  自由度 {row['pose_dof']}"
@@ -194,7 +238,7 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
 
     def chosen():
         selection = results.curselection()
-        if not selection or state.get("inputs") != snapshot():
+        if state.get("scene") or not selection or state.get("inputs") != snapshot():
             return
         report = state["report"]
         i = selection[0]
@@ -204,6 +248,8 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
         return {"candidate": {"kind": "scope", "focus": focus}, "task_reason": focus}
 
     def describe(_event=None):
+        if state.get("scene"):
+            return
         row = chosen() or {}
         details = [
             row.get("task_reason", row.get("reason", "")),
@@ -214,6 +260,18 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
         explanation.set("\n".join(s for s in details if s))
 
     def adopt():
+        if state.get("scene"):
+            report = state["report"]
+            if state.get("inputs") != snapshot():
+                note.set("输入已编辑，请重新生成。")
+            elif (
+                results.curselection()
+                and report.get("document")
+                and not report.get("error")
+            ):
+                replace(report["document"])
+                note.set("已采用完整序列，可继续编辑或保存。")
+            return
         choice = (chosen() or {}).get("candidate")
         if choice:
             root = Path(state["report"]["directory"])
@@ -235,7 +293,12 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
     ).pack(side="left", padx=5)
     go = ttk.Button(top, text="重放并预测", command=submit)
     go.pack(side="left")
-    ttk.Button(right, text="采用所选指令", command=adopt).pack(anchor="w")
+    generate = ttk.Button(
+        top, text="在线生成完整序列", command=lambda: submit(scene=True)
+    )
+    generate.pack(side="left", padx=5)
+    adopt_button = ttk.Button(right, text="采用所选指令", command=adopt)
+    adopt_button.pack(anchor="w")
 
     def close():
         pool.shutdown(wait=False, cancel_futures=True)
@@ -250,7 +313,7 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
         context_input.set(initial_context)
 
 
-if __name__ == "__main__":
+def main(argv=None, *, scene_provider=None):
     p = argparse.ArgumentParser()
     p.add_argument("source", type=Path, nargs="?")
     p.add_argument(
@@ -258,7 +321,12 @@ if __name__ == "__main__":
         help="Design task or assembly intent, including before the first CAD command.",
     )
     p.add_argument("--catalog", action="store_true")
-    p.add_argument("--mode", choices=("local", "assist", "teacher"), default="local")
+    p.add_argument("--mode", choices=("local", "assist", "teacher"))
+    p.add_argument(
+        "--generate-scene",
+        action="store_true",
+        help="Use DeepSeek to generate an editable CAD sequence for the supplied design task.",
+    )
     p.add_argument("--gui", action="store_true")
     p.add_argument(
         "--kernel-candidate",
@@ -267,18 +335,23 @@ if __name__ == "__main__":
     )
     p.add_argument("--horizon", type=int, default=3)
     p.add_argument("--out", type=Path, default=ROOT / "out" / "sequences")
-    a = p.parse_args()
+    a = p.parse_args(argv)
+    if a.generate_scene and a.mode == "local":
+        p.error("--generate-scene requires --mode assist or --mode teacher.")
+    mode = a.mode or ("assist" if a.generate_scene else "local")
     if a.catalog:
         print(json.dumps({k: sorted(v) for k, v in CATALOG.items()}, indent=2))
     elif a.gui:
         import tkinter as tk
 
         window = tk.Tk()
-        studio(window, a.source, a.context, a.mode)
+        studio(window, a.source, a.context, mode)
         window.mainloop()
     else:
         service = SequenceService()
-        source = a.source or (EXAMPLE if a.context is None else None)
+        source = a.source or (
+            EXAMPLE if a.context is None and not a.generate_scene else None
+        )
         doc = (
             load_bytes(source.read_bytes(), source.suffix, service.evidence.home)
             if source
@@ -286,7 +359,24 @@ if __name__ == "__main__":
         )
         if a.context is not None:
             doc["context"] = a.context
-        from isolated_replay import run
+        if a.generate_scene:
+            from scene_generation import generate_scene
 
-        report = run(doc, a.out, a.mode, a.horizon, kernel_candidate=a.kernel_candidate)
+            try:
+                report = generate_scene(doc, a.out, mode, provider=scene_provider)
+            except (ValueError, OSError) as exc:
+                report = {"stop": "failed", "error": str(exc)}
+        else:
+            from isolated_replay import run
+
+            report = run(
+                doc, a.out, mode, a.horizon, kernel_candidate=a.kernel_candidate
+            )
         print(json.dumps(report, indent=2, ensure_ascii=False))
+        if a.generate_scene and (report.get("error") or not report.get("document")):
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

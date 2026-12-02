@@ -486,6 +486,7 @@ def html_page(root, rows, build, source, program, audit):
             ("program.json", "完整建模指令"),
             ("local_input.json", "本地尺寸与源几何输入"),
             ("result.json", "模型生成记录"),
+            ("ai-provenance.json", "原始模型回复与交付程序的逐阶段核对"),
             ("build.json", "构建摘要"),
             ("geometry-audit.json", "各项验收与实测值"),
             ("exchange-audit.json", "STEP / DXF 交换文件终验"),

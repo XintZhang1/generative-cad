@@ -1,12 +1,25 @@
 import json
+from dataclasses import replace
 from pathlib import Path
 
 from cad_sequence import DIALECT, context, replay, symbolic_view
 from deepseek_api import DeepSeek
 from evidence import Evidence, ROOT
 from history import DesignError
+from process_stage import stage_contract, stage_observation
 from sequence_model import SequencePolicy, STOP
 from symbolic import NeedValues
+
+
+SAFETY_STEPS = 32
+
+
+def step_budget(horizon):
+    if horizon is None:
+        return SAFETY_STEPS
+    if type(horizon) is not int or not 1 <= horizon <= SAFETY_STEPS:
+        raise ValueError(f"Choose 1 to {SAFETY_STEPS} steps or omit the limit.")
+    return horizon
 
 
 def accept(doc, branch):
@@ -64,7 +77,14 @@ class SequenceService:
             raise
 
     def recommend(
-        self, current, mode="local", limit=3, *, verified=None, rejected=None
+        self,
+        current,
+        mode="local",
+        limit=3,
+        *,
+        verified=None,
+        rejected=None,
+        stage=None,
     ):
         if self.policy is None:
             self.policy = SequencePolicy(
@@ -74,6 +94,8 @@ class SequenceService:
         factors = self.evidence.factors()
         options = []
         for name, probability, branch in self.policy.options(current):
+            if stage and name not in stage["allowed_ops"]:
+                continue
             scope = (
                 DIALECT + ":" + context([*doc["history"], branch["event"]])
                 if branch
@@ -90,8 +112,8 @@ class SequenceService:
                 }
             )
         options.sort(key=lambda x: -x["score"])
-        if mode != "local":
-            self.assist(doc, options, mode, current.kernel_tokens)
+        if mode != "local" and options:
+            self.assist(doc, options, mode, current.kernel_tokens, stage)
         answer = []
         resolver = None
         for rank, option in enumerate(options):
@@ -153,9 +175,11 @@ class SequenceService:
                 break
         return answer
 
-    def assist(self, doc, options, mode, kernel_tokens=()):
+    def assist(self, doc, options, mode, kernel_tokens=(), stage=None):
         view, aliases = symbolic_view(doc, with_aliases=True)
         view["kernel_state"] = list(kernel_tokens)
+        if stage:
+            view["process_stage"] = stage
         if doc.get("context"):
             from design_context import model_context, text_context
 
@@ -257,17 +281,39 @@ def preview(shape, path, model_dir=None, size=240):
     return True
 
 
-def checked_rollout(service, initial, mode, horizon):
+def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None):
+    budget = step_budget(horizon)
+    stage = stage_contract(
+        stage if stage is not None else initial.document.get("process_stage")
+    )
     current = initial
     selected, alternatives, log = [], [], []
     first = None
-    for expansion in range(2 * horizon):
+    for expansion in range(2 * budget + 1):
+        if stage:
+            observation = stage_observation(stage, current)
+            log.append({"depth": len(selected), "stage": observation})
+            if observation["unbound"]:
+                return current, selected, first or [], log, "needs_binding"
+            if observation["complete"]:
+                return current, selected, first or [], log, "stage_complete"
+        if len(selected) == budget:
+            return (
+                current,
+                selected,
+                first or [],
+                log,
+                "safety_limit" if horizon is None else "horizon",
+            )
+        if expansion == 2 * budget:
+            break
         verified, rejected = {}, []
         options = service.recommend(
             current,
             mode if expansion == 0 else "local",
             verified=verified,
             rejected=rejected,
+            **({"stage": stage} if stage else {}),
         )
         if first is None:
             first = options
@@ -284,6 +330,13 @@ def checked_rollout(service, initial, mode, horizon):
                 )
             )
         ):
+            log.append(
+                {
+                    "depth": len(selected),
+                    "decision": STOP,
+                    "source": preferred.get("adviser", "local"),
+                }
+            )
             return current, selected, first, log, "finish"
         choices = [o for o in options if o["op"] != STOP]
         if not choices:
@@ -299,19 +352,60 @@ def checked_rollout(service, initial, mode, horizon):
         if best["status"] == "needs_binding":
             return current, selected, first, log, "needs_binding"
         current = verified[best["candidate"]["event"]["id"]]
-        if len(selected) == horizon:
-            return current, selected, first, log, "horizon"
     return current, selected, first, log, "search_budget"
 
 
 def predict(
-    doc, out, mode="local", horizon=3, service=None, raw=None, kernel_candidate=False
+    doc,
+    out,
+    mode="local",
+    horizon=None,
+    service=None,
+    raw=None,
+    kernel_candidate=False,
+    *,
+    stage=None,
 ):
     from kernel import write_step
 
-    if not 1 <= horizon <= 32:
-        raise ValueError("Choose 1 to 32 steps.")
+    budget = step_budget(horizon)
+    explicit_stage = stage
+    stage = stage_contract(stage if stage is not None else doc.get("process_stage"))
     service = service or SequenceService(kernel_candidate=kernel_candidate)
+    import tempfile
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(prefix="run-", dir=out))
+    (directory / "source.json").write_text(
+        raw if raw is not None else json.dumps(doc, ensure_ascii=False), encoding="utf8"
+    )
+    budget_info = {
+        "user_limit": horizon,
+        "safety_max": SAFETY_STEPS,
+        "effective": budget,
+    }
+
+    def missing_input(names, *, prefix_replayed=False):
+        result = {
+            "directory": str(directory),
+            "version": service.evidence.version,
+            "stop": "needs_binding",
+            "stop_reason": "needs_binding",
+            "prefix_replayed": prefix_replayed,
+            "unbound": sorted(names),
+            "executed_actions": 0,
+            "recommendations": [],
+            "rollout": [],
+            "process_stage": stage,
+            "step_budget": budget_info,
+        }
+        (directory / "result.json").write_text(
+            json.dumps(result, indent=2), encoding="utf8"
+        )
+        return result
+
+    pending_symbols = []
     try:
         working = service.execute(doc, raw)
     except NeedValues as exc:
@@ -319,14 +413,100 @@ def predict(
 
         draft = pending_request(doc, exc.names)
         if draft is None:
-            raise
+            return missing_input(exc.names)
+        pending_symbols = exc.names
         working = service.execute(draft, raw)
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    import tempfile
 
-    # A run gets its own directory, so a pending branch cannot inherit an older STEP or PNG.
-    directory = Path(tempfile.mkdtemp(prefix="run-", dir=out))
+    plan = None
+    plan_source = None
+    repaired_prefix_ops = []
+    if doc.get("process_planning") == "auto":
+        previous = doc.get("stage_plan")
+        previous_stage = None
+        if previous is not None:
+            if not isinstance(previous, dict) or not previous.get("process_stage"):
+                raise DesignError("stage_plan must contain a process_stage contract.")
+            previous_stage = stage_contract(previous["process_stage"])
+        if mode == "local" and not previous_stage:
+            raise DesignError("Local process planning requires a saved stage_plan.")
+        if previous_stage and (
+            mode == "local"
+            or not stage_observation(previous_stage, working)["complete"]
+        ):
+            plan = previous
+            plan_source = "saved"
+        else:
+            from stage_planning import create_plan
+
+            plan = create_plan(working, service.provider, mode=mode, previous=previous)
+            plan_source = "provider"
+        planned_stage = stage_contract(plan.get("process_stage"))
+        if not planned_stage or (explicit_stage and stage != planned_stage):
+            raise DesignError(
+                "The saved or generated plan must match the active process stage."
+            )
+        stage = planned_stage
+        (directory / "stage-plan.json").write_text(
+            json.dumps(plan, indent=2, ensure_ascii=False), encoding="utf8"
+        )
+        working = replace(
+            working,
+            document={**working.document, "stage_plan": plan, "process_stage": stage},
+        )
+    elif stage:
+        working = replace(
+            working, document={**working.document, "process_stage": stage}
+        )
+
+    if stage and working.document.get("relation_request"):
+        from relation_runtime import RelationResolver, request_slots
+
+        draft = working.document
+        _, target, width = request_slots(draft)
+        scoped = all(
+            e.get("op") in stage["allowed_ops"]
+            for e in draft["relation_request"]["events"]
+        )
+        required = set(stage.get("required_bindings", []))
+        relevant = not required or bool(required.intersection((target, width)))
+        if scoped and relevant:
+            resolver = RelationResolver(
+                working, service.evidence.model_dir, mode, service.provider
+            )
+            branch, audit = resolver.resolve(draft)
+            (directory / "stage-relations.json").write_text(
+                json.dumps(
+                    {"branch": branch, "audit": audit}, ensure_ascii=False, indent=2
+                ),
+                encoding="utf8",
+            )
+            if branch["relations"]:
+                linked = {
+                    **doc,
+                    "process_stage": stage,
+                    "relations": {**doc["relations"], **branch["relations"]},
+                    "bindings": {
+                        k: v
+                        for k, v in doc["bindings"].items()
+                        if k not in branch["relations"]
+                    },
+                }
+                if plan:
+                    linked["stage_plan"] = plan
+                linked.pop("relation_request", None)
+                try:
+                    working = service.execute(linked)
+                except NeedValues as exc:
+                    return missing_input(exc.names)
+                if pending_symbols:
+                    repaired_prefix_ops = [
+                        e["op"] for e in draft["relation_request"]["events"]
+                    ]
+                pending_symbols = []
+            elif not pending_symbols:
+                return missing_input(branch["bindings"], prefix_replayed=True)
+        if pending_symbols:
+            return missing_input(pending_symbols)
     if working.shape is not None:
         write_step(working.shape, directory / "current.step")
         from local_topology import save
@@ -334,17 +514,14 @@ def predict(
         save(working.shape, directory / "current.gcad", working.document)
     simplified = working.document
     initial_kernel_state = working.kernel_tokens
-    (directory / "source.json").write_text(
-        raw if raw is not None else json.dumps(doc, ensure_ascii=False), encoding="utf8"
-    )
     (directory / "simplified.json").write_text(
         json.dumps(simplified, indent=2), encoding="utf8"
     )
-    if simplified.get("relation_request"):
+    if not stage and simplified.get("relation_request"):
         from relation_runtime import predict_relation
 
         return predict_relation(working, service, directory, mode)
-    if not simplified["history"] and simplified.get("context"):
+    if not stage and not simplified["history"] and simplified.get("context"):
         from design_context import (
             bicycle_mount_focus,
             empty_for_mount_example,
@@ -401,14 +578,17 @@ def predict(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf8"
         )
         return result
-    if simplified.get("mount"):
+    if not stage and simplified.get("mount"):
         from assembly_recommend import predict_mount
 
         return predict_mount(working, service, mode, directory)
     working, selected, first, trace, stop = checked_rollout(
-        service, working, mode, horizon
+        service, working, mode, horizon, stage=stage
     )
-    if stop in ("finish", "horizon") and working.shape is not None:
+    if (
+        stop in ("finish", "horizon", "safety_limit", "stage_complete")
+        and working.shape is not None
+    ):
         write_step(working.shape, directory / "predicted.step")
         from local_topology import save
 
@@ -422,6 +602,21 @@ def predict(
         "conditioning": getattr(service.policy, "state_status", "external_policy"),
         "directory": str(directory),
         "stop": stop,
+        "stop_reason": {
+            "finish": "assisted_finish"
+            if trace and trace[-1].get("source", "local") != "local"
+            else "model_finish",
+            "horizon": "user_limit",
+            "safety_limit": "safety_limit",
+            "search_budget": "search_budget",
+            "needs_binding": "needs_binding",
+            "no_verified_continuation": "no_valid_continuation",
+            "stage_complete": "stage_complete",
+        }[stop],
+        "step_budget": budget_info,
+        "prefix_replayed": True,
+        "executed_actions": sum(row["status"] == "executed" for row in selected),
+        "process_stage": stage,
         "recommendations": first,
         "rollout": selected,
         "recovery_trace": trace,
@@ -429,11 +624,24 @@ def predict(
         "volume_m3": working.volume / 1000**3,
         "steps": len(simplified["history"]),
     }
+    if plan:
+        result.update(stage_plan_file="stage-plan.json", stage_plan_source=plan_source)
+    if repaired_prefix_ops:
+        result["replayed_authored_operations_after_relation_binding"] = (
+            repaired_prefix_ops
+        )
+    if stop == "needs_binding":
+        pending = (
+            selected[-1]
+            if selected and selected[-1]["status"] == "needs_binding"
+            else trace[-1]["stage"]
+        )
+        result["unbound"] = pending["unbound"]
     if simplified.get("context"):
         result["context"] = simplified["context"]
         if simplified.get("design_focus"):
             result["design_focus"] = simplified["design_focus"]
-        elif mode == "local":
+        elif mode == "local" and not stage:
             from design_context import initial_advice
 
             result["design_decisions"] = initial_advice(simplified["context"])

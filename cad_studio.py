@@ -56,7 +56,7 @@ def interactive_scene(doc, out, mode, evidence, **generation_options):
     return generate_scene(doc, out, mode, evidence=evidence, **generation_options)
 
 
-def studio(window, path=None, initial_context=None, initial_mode="local"):
+def studio(window, path=None, initial_context=None, initial_mode="local", horizon=None, plan_stage=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from tkinter.scrolledtext import ScrolledText
@@ -174,7 +174,7 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
             from isolated_replay import run
 
             note.set("正在重放并评估可建模性…")
-            future = pool.submit(run, doc, ROOT / "out" / "studio", mode.get(), 3, text)
+            future = pool.submit(run, doc, ROOT / "out" / "studio", mode.get(), horizon, raw=text)
 
         def finish():
             if not future.done():
@@ -320,6 +320,8 @@ def studio(window, path=None, initial_context=None, initial_mode="local"):
         open_path(path)
     if initial_context is not None:
         context_input.set(initial_context)
+    if plan_stage:
+        replace({**json.loads(document_text()), "process_planning": "auto"})
 
 
 def main(argv=None, *, scene_provider=None):
@@ -342,7 +344,8 @@ def main(argv=None, *, scene_provider=None):
         action="store_true",
         help="Evaluate the experimental supervised kernel-state weights in a CLI replay.",
     )
-    p.add_argument("--horizon", type=int, default=3)
+    p.add_argument("--horizon", type=int, help="Optional maximum number of CAD edits (1–32).")
+    p.add_argument("--plan-stage", action="store_true", help="Plan one process stage online, or replay a saved stage_plan in local mode.")
     p.add_argument("--out", type=Path, default=ROOT / "out" / "sequences")
     a = p.parse_args(argv)
     if a.generate_scene and a.mode == "local":
@@ -354,7 +357,7 @@ def main(argv=None, *, scene_provider=None):
         import tkinter as tk
 
         window = tk.Tk()
-        studio(window, a.source, a.context, mode)
+        studio(window, a.source, a.context, mode, a.horizon, a.plan_stage)
         window.mainloop()
     else:
         archive_home = (
@@ -372,6 +375,8 @@ def main(argv=None, *, scene_provider=None):
         )
         if a.context is not None:
             doc["context"] = a.context
+        if a.plan_stage:
+            doc["process_planning"] = "auto"
         if a.generate_scene:
             from scene_generation import generate_scene
 

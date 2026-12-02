@@ -159,14 +159,16 @@ class Engine:
             {"simplify_and_verify_ms": geometry_ms, "rank_and_validate_ms": elapsed(start)},
         )
 
-    def forecast(self, analysis, index=0, limit=5):
-        if not 1 <= limit <= 32 or not 0 <= index < len(analysis.candidates):
-            raise DesignError("Choose a listed candidate and a rollout limit from 1 to 32.")
+    def forecast(self, analysis, index=0, limit=None):
+        from sequence_runtime import step_budget
+        budget = step_budget(limit)
+        if not 0 <= index < len(analysis.candidates):
+            raise DesignError("Choose a listed candidate.")
         start = perf_counter()
         picked, next_state = analysis.candidates[index]
         after = next_state
         ops, actions, state, doc = list(analysis.ops), [], analysis.state, analysis.doc
-        while picked["operation"] is not None and len(actions) < limit:
+        while picked["operation"] is not None and len(actions) < budget:
             actions.append(picked)
             doc = accepted(doc, picked)
             if picked["unbound"]:
@@ -187,7 +189,9 @@ class Engine:
                 # The candidate has already passed SolveSpace and OCC. Reuse its exact solid.
                 ops, state = [*ops, op], after
             picked, after = self.recommend(doc, ops, state, 1)[0]
-        reason = "model_finish" if picked["operation"] is None else "step_limit"
+        reason = "model_finish" if picked["operation"] is None else (
+            "safety_limit" if limit is None else "step_limit"
+        )
         return Forecast(index, actions, ops, next_state, state, reason, elapsed(start), [])
 
     def frames(self, analysis, forecast, size=288, azimuth=-55, steps=8, seed=103):
@@ -352,7 +356,8 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--models", type=Path, default=MODELS)
     parser.add_argument("--candidate", type=int, default=1, help="one-based validated candidate")
-    parser.add_argument("--horizon", type=int, default=5)
+    parser.add_argument("--horizon", type=int, help="Optional maximum number of CAD edits (1–32).")
+    parser.add_argument("--plan-stage", action="store_true", help="Replay the generic document's saved stage_plan.")
     parser.add_argument("--size", type=int, default=288)
     parser.add_argument("--steps", type=int, default=8)
     parser.add_argument("--seed", type=int, default=103)
@@ -368,12 +373,16 @@ def main():
         from sequence_runtime import SequenceService, predict
         service=SequenceService()
         source=load_bytes(args.history.read_bytes(),".json",service.evidence.home)
+        if args.plan_stage:
+            source["process_planning"] = "auto"
         for assignment in args.bind:
             name,val=assignment.split("=",1)
             source.setdefault("bindings",{})[name]=float(val)
         from isolated_replay import run
         print(json.dumps(run(source,out,horizon=args.horizon),ensure_ascii=False))
         return
+    if args.plan_stage or isinstance(source, dict) and source.get("process_planning") == "auto":
+        parser.error("Process stages require a general CAD sequence with its dialect.")
     events = as_document(source)
     for assignment in args.bind:
         name, val = assignment.split("=", 1)

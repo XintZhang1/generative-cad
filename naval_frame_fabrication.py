@@ -65,15 +65,20 @@ def write_csv(path, records):
         table.writerows(records)
 
 
+def fabrication_inputs(root):
+    program = json.loads((root / "program.json").read_bytes())
+    drawing = json.loads((root / "local_input.json").read_bytes())
+    b = drawing["bindings"]
+    return b, resolve_ops(program, b, quantities=drawing.get("quantities"))
+
+
 def fabricate(root, source):
     import ezdxf
 
     root, source = Path(root), Path(source)
-    program = json.loads((root / "program.json").read_bytes())
-    b = json.loads((root / "local_input.json").read_bytes())["bindings"]
+    b, ir = fabrication_inputs(root)
     with (root / "penetrations.csv").open(encoding="utf-8-sig") as f:
         holes = list(csv.DictReader(f))
-    ir = resolve_ops(program, b)
     operands = {name: args for _, name, _, args in ir}
     hull = Hull.from_file(source)
     products = root / "production" / "frames"

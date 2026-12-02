@@ -11,6 +11,11 @@ import cadquery as cq
 import ezdxf
 from ezdxf import bbox as dxf_bbox
 import numpy as np
+import shapely
+from scipy.spatial import cKDTree
+from OCP.BRepClass import BRepClass_FaceClassifier
+from OCP.gp import gp_Pnt2d
+from OCP.TopAbs import TopAbs_IN
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TColStd import TColStd_SequenceOfAsciiString
@@ -60,13 +65,129 @@ def signatures(shape):
     }
 
 
-def congruent(a, b):
+def same_counts_and_bounds(a, b):
     return (
         a["faces"] == b["faces"]
         and a["solids"] == b["solids"]
         and isclose(a["volume_mm3"], b["volume_mm3"], rel_tol=2e-5, abs_tol=0.1)
         and max(abs(np.asarray(a["bounds_mm"]) - b["bounds_mm"])) < 0.1
     )
+
+
+def surface_witnesses(shape):
+    """World-space probes on each trimmed face and its edges, retaining their type."""
+    edges, faces = shape.Edges(), shape.Faces()
+    boundary = [p.toTuple() for edge in edges for p in edge.sample(9)[0]]
+    interior = []
+    for face in faces:
+        u0, u1, v0, v1 = face.uvBounds()
+        for fu in (0.21, 0.5, 0.79):
+            for fv in (0.21, 0.5, 0.79):
+                u, v = u0 + fu * (u1 - u0), v0 + fv * (v1 - v0)
+                if (
+                    BRepClass_FaceClassifier(face.wrapped, gp_Pnt2d(u, v), 1e-7).State()
+                    == TopAbs_IN
+                ):
+                    interior.append(face.positionAt(u, v).toTuple())
+    return [
+        (boundary, cq.Compound.makeCompound(edges)),
+        (interior, cq.Compound.makeCompound(faces)),
+    ]
+
+
+def world_deviation(reference, actual, tolerance=0.10):
+    """Compare both directions. Differing STEP parameterizations use trimmed B-rep distance."""
+    maximum = 0.0
+    count = 0
+    for left, right in zip(reference, actual):
+        for (points, _), (other_points, target) in ((left, right), (right, left)):
+            if not points:
+                continue
+            count += len(points)
+            distances = (
+                cKDTree(other_points).query(points)[0]
+                if other_points
+                else np.full(len(points), np.inf)
+            )
+            for i in np.flatnonzero(distances > tolerance):
+                distances[i] = target.distance(cq.Vertex.makeVertex(*points[i]))
+                if distances[i] > tolerance:
+                    return {
+                        "passed": False,
+                        "probes": count,
+                        "witness_error_mm": float(distances[i]),
+                    }
+            maximum = max(maximum, float(np.max(distances)))
+    return {"passed": bool(count), "probes": count, "max_error_bound_mm": maximum}
+
+
+CHORD_MM = 0.025
+DRAWING_TOLERANCE_MM = 0.25
+
+
+def dxf_paths(entities):
+    paths = []
+    for e in entities:
+        kind = e.dxftype()
+        if kind == "LINE":
+            points = [e.dxf.start, e.dxf.end]
+        elif kind in {"ARC", "CIRCLE", "SPLINE", "ELLIPSE"}:
+            points = list(e.flattening(CHORD_MM))
+        elif kind in {"LWPOLYLINE", "POLYLINE"}:
+            paths.extend(dxf_paths(e.virtual_entities()))
+            continue
+        else:
+            raise ValueError("Unsupported cut geometry " + kind)
+        if len(points) < 2 or max(abs(p.z) for p in points) > DRAWING_TOLERANCE_MM:
+            raise ValueError("Non-planar or empty DXF edge")
+        paths.append(np.asarray([(p.x, p.y) for p in points]))
+    return paths
+
+
+def cut_paths(wires, transverse):
+    paths = []
+    for wire in wires:
+        for edge in wire.Edges():
+            pts = edge.sample(CHORD_MM)[0]
+            if edge.IsClosed():
+                pts = [*pts, pts[0]]
+            paths.append(
+                np.asarray([(p.y, p.z) if transverse else (p.x, p.y) for p in pts])
+            )
+    return paths
+
+
+def closed_profile(paths):
+    if not paths:
+        raise ValueError("Empty cutting profile")
+    ends = np.vstack([(p[0], p[-1]) for p in paths])
+    tree = cKDTree(ends)
+    if any(len(group) != 2 for group in tree.query_ball_point(ends, 0.10)):
+        raise ValueError("Cut paths contain an open or branched endpoint")
+    segments = np.vstack([np.stack((p[:-1], p[1:]), axis=1) for p in paths])
+    edges = shapely.linestrings(segments)
+    length = float(np.sum(shapely.length(edges)))
+    # Sample long straight spans as well as all curved-span chord endpoints.
+    points = shapely.get_coordinates(shapely.segmentize(edges, 20.0))
+    return shapely.STRtree(edges), shapely.points(points), length
+
+
+def profile_match(wires, entities, transverse):
+    native = closed_profile(cut_paths(wires, transverse))
+    drawing = closed_profile(dxf_paths(entities))
+    errors = []
+    for src, dst in ((native, drawing), (drawing, native)):
+        _, gaps = dst[0].query_nearest(src[1], return_distance=True, all_matches=False)
+        errors.append(float(max(gaps)))
+    length_error = abs(native[2] - drawing[2])
+    return {
+        "passed": max(errors) <= DRAWING_TOLERANCE_MM
+        and length_error <= max(0.5, native[2] * 5e-5),
+        "step_to_drawing_mm": errors[0],
+        "drawing_to_step_mm": errors[1],
+        "cut_length_delta_mm": length_error,
+        "tolerance_mm": DRAWING_TOLERANCE_MM,
+    }
 
 
 def covers_circle(entities, center, radius):
@@ -213,7 +334,18 @@ def audit_exchange(directory):
                     step_box[i] for i in ((1, 2, 4, 5) if transverse else (0, 1, 3, 4))
                 ]
                 bbox_delta = float(np.max(np.abs(np.array(xy) - projected)))
-                ok = bbox_delta < 0.5
+                if transverse:
+                    station = float(row["station_m"])
+                    plane = cq.Plane((station * 1000, 0, 0), (0, 1, 0), (1, 0, 0))
+                else:
+                    elevation = (step_box[2] + step_box[5]) / 2
+                    plane = cq.Plane((0, 0, elevation), (1, 0, 0), (0, 0, 1))
+                section = (
+                    cq.Workplane(plane).newObject([part_shapes[tag]]).section().val()
+                )
+                wires = section.Wires()
+                contour = profile_match(wires, entities, transverse)
+                ok = bbox_delta < 0.5 and contour["passed"]
                 found = []
                 if transverse:
                     station = (step_box[0] + step_box[3]) / 2000
@@ -247,7 +379,8 @@ def audit_exchange(directory):
                     {
                         "units": "mm",
                         "entities": len(entities),
-                        "step_outline_error_mm": bbox_delta,
+                        "bounds_delta_mm": bbox_delta,
+                        "cut_profile": contour,
                         "holes": found,
                     },
                 )
@@ -256,10 +389,16 @@ def audit_exchange(directory):
                     ext = dxf_bbox.extents(mold.modelspace(), fast=False)
                     mold_ext = [ext.extmin.x, ext.extmin.y, ext.extmax.x, ext.extmax.y]
                     gap = float(np.max(np.abs(np.asarray(mold_ext) - xy)))
+                    outer = max(wires, key=lambda w: cq.Face.makeFromWires(w).Area())
+                    profile = profile_match([outer], mold.modelspace(), True)
                     check(
                         "frame_template." + tag,
-                        mold.units == 4 and gap < 0.5,
-                        {"outline_delta_mm": gap, "entities": len(mold.modelspace())},
+                        mold.units == 4 and gap < 0.5 and profile["passed"],
+                        {
+                            "bounds_delta_mm": gap,
+                            "shell_outline": profile,
+                            "entities": len(mold.modelspace()),
+                        },
                     )
 
             guard("dxf." + tag, inspect_drawing)
@@ -298,6 +437,7 @@ def audit_exchange(directory):
                 r["id"] for r in manifest if r["group"] in ("piping", "outfit")
             },
         }
+        reference_probes = {}
         for filename, wanted in assys.items():
 
             def inspect_assembly():
@@ -306,21 +446,29 @@ def audit_exchange(directory):
                 tree = cq.Assembly.load(str(path))
                 actual = {node.name: node for node in tree.children}
                 valves = {}
+                mismatched = []
+                placements = {}
                 for tag in sorted(wanted & actual.keys()):
+                    component = actual[tag].toCompound()
+                    equal = tag in part_signatures and same_counts_and_bounds(
+                        signatures(component), part_signatures[tag]
+                    )
+                    if equal:
+                        if tag not in reference_probes:
+                            reference_probes[tag] = surface_witnesses(part_shapes[tag])
+                        placements[tag] = world_deviation(
+                            reference_probes[tag], surface_witnesses(component)
+                        )
+                    if not equal or not placements[tag]["passed"]:
+                        mismatched.append(tag)
                     if ref.get(tag, {}).get("kind") == "valve":
-                        component = actual[tag].toCompound()
                         valves[tag] = {
                             "valid_world_brep": component.isValid(),
                             "center_mm": list(component.Center().toTuple()),
+                            "world_surface_and_edge_fit": placements.get(
+                                tag, {"passed": False}
+                            ),
                         }
-                mismatched = [
-                    n
-                    for n in sorted(wanted & actual.keys())
-                    if n not in part_signatures
-                    or not congruent(
-                        signatures(actual[n].toCompound()), part_signatures[n]
-                    )
-                ]
                 check(
                     "step_assembly." + filename,
                     set(actual) == wanted
@@ -334,6 +482,7 @@ def audit_exchange(directory):
                         "missing": sorted(wanted - set(actual)),
                         "unexpected": sorted(set(actual) - wanted),
                         "shape_or_placement_changes": mismatched,
+                        "world_space_comparisons": placements,
                         "loaded_valves": valves,
                     },
                 )

@@ -499,12 +499,35 @@ def fits_fixed_slots(doc, sources, choice, target, width):
 def infer(doc, kernel, sources, model, semantic=None):
     measure, target, width = request_slots(doc)
     brief = conditioned_brief(text_context(doc), semantic)
-    seq, bank = inputs(prefix_tokens(doc), brief, measure, sources, kernel)
+    plan = doc.get("stage_plan") or {}
+    focus = plan.get("relation_focus", {})
+    active = target in focus.get("target_symbols", [])
+    roles = set(focus.get("source_roles", [])) if active else set()
+    operators = set(focus.get("operators", [])) if active else set()
+    if roles - {s["role"] for s in sources} or operators - set(OPS):
+        raise DesignError(
+            "The process stage references an unavailable relation role or operator."
+        )
+    cue = " ".join([*sorted(roles), *sorted(operators)]) if active else ""
+    seq, bank = inputs(
+        prefix_tokens(doc),
+        " ".join(filter(None, (cue, brief))),
+        measure,
+        sources,
+        kernel,
+    )
     choices = expressions(sources, measure)
     with torch.inference_mode():
         logits = model(*collate([(seq, bank, choices)], model.lookup, "cpu"))[0]
         probabilities = logits.softmax(0).tolist()
-    best = max(range(len(choices)), key=probabilities.__getitem__)
+    eligible = [
+        i
+        for i, (op, first, second) in enumerate(choices)
+        if not op
+        or not roles
+        or all(sources[j]["role"] in roles for j in (first, second) if j >= 0)
+    ]
+    best = max(eligible, key=probabilities.__getitem__)
     choice = choices[best]
     supported = can_apply(
         sources, measure, brief, choice, probabilities[best], semantic
@@ -519,6 +542,9 @@ def infer(doc, kernel, sources, model, semantic=None):
             "operands": [sources[i]["name"] for i in (first, second) if i >= 0],
         },
         "raw_probability": probabilities[best],
+        "stage_focus_used": active,
+        "candidate_count": len(choices),
+        "stage_candidate_count": len(eligible),
         "used_raw_choice": supported,
     }
 

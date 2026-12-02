@@ -318,6 +318,7 @@ class Workbench:
                     {
                         "model_finish": "结束建模",
                         "step_limit": "达到推演上限",
+                        "safety_limit": "达到安全预算",
                         "needs_binding": "待赋值 " + ", ".join(self.forecast.unbound),
                     }[self.forecast.stop_reason]
                 )

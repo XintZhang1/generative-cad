@@ -33,14 +33,16 @@ def unqualified_slide_tail(text, datum_names):
     tail = text
     if boundary:
         tail = text[: boundary.start()]
-        following = text[boundary.end() :].strip()
+        following = re.sub(
+            r"^[\s,，;；]*(?:(?:but|however|但(?:是)?)\s*[,，]?\s*)?",
+            "",
+            text[boundary.end() :],
+            flags=re.I,
+        )
         if boundary.group() in (".", "。", "!", "！", "?", "？"):
             exception = r"(?:unless\b|except\b|除非)"
         else:
-            exception = (
-                r"^[\s,，;；]*(?:(?:but|however|但(?:是)?)\s*[,，]?\s*)?"
-                r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)"
-            )
+            exception = r"(?:\b(?:unless|except|if|when|until|provided|only|once|after|without)\b|as long as|除非|仅在|如果|只有)"
         if re.match(exception, following, re.I):
             return False
     suffix = re.fullmatch(
@@ -59,7 +61,7 @@ def unqualified_slide_tail(text, datum_names):
     if not datum or datum in datum_names or re.fullmatch(r"[$@][\w-]+", datum):
         return True
     if re.fullmatch(
-        r"(?:for|back|rear|in|out|up|down|left|right)wards?|sideways|"
+        r"(?:for|back|rear|in|out|up|down|left|right)wards?|(?:in|out)board|sideways|"
         r"(?:un)?locked|(?:dis)?engaged|released|loose|(?:un)?loaded|open|closed",
         datum.split()[-1],
     ):

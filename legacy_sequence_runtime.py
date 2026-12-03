@@ -270,17 +270,30 @@ class SequenceService:
             )
 
 
+def rollout_evidence_options(service, record):
+    """Use declared call signatures, including a delegating adapter's exposed service."""
+    visited = set()
+    while service is not None and id(service) not in visited:
+        visited.add(id(service))
+        try:
+            method = getattr(service, "recommend", service)
+            parameters = signature(method).parameters
+        except (AttributeError, ValueError, TypeError):
+            break
+        option = parameters.get("record_failures")
+        if option is not None and option.kind in (Parameter.KEYWORD_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
+            return {"record_failures": record}
+        if not any(p.kind == Parameter.VAR_KEYWORD for p in parameters.values()):
+            break
+        wrapped = getattr(service, "__wrapped__", None)
+        service = wrapped if wrapped is not None else getattr(service, "service", None)
+    return {}
+
+
 def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None):
     budget = step_budget(horizon)
     record = mode != "local"
-    evidence_options = {}
-    try:
-        parameters = signature(service.recommend).parameters
-    except (ValueError, TypeError):
-        parameters = {}
-    policy_arg = parameters.get("record_failures")
-    if policy_arg is not None and policy_arg.kind in (Parameter.KEYWORD_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
-        evidence_options["record_failures"] = record
+    evidence_options = rollout_evidence_options(service, record)
     stage = stage_contract(
         stage if stage is not None else initial.document.get("process_stage")
     )

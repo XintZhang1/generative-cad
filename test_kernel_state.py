@@ -185,6 +185,9 @@ class KernelStateTests(unittest.TestCase):
             explicit = RequiresPolicy()
             self.assertEqual(checked_rollout(explicit, initial, mode, 2)[-1], "finish")
             self.assertEqual(explicit.policy, mode != "local")
+            wrapped = RequiresPolicy()
+            self.assertEqual(checked_rollout(Forward(wrapped), initial, mode, 2)[-1], "finish")
+            self.assertEqual(wrapped.policy, mode != "local")
         with tempfile.TemporaryDirectory() as tmp:
             svc = SequenceService(
                 evidence=Evidence(state_dir=tmp), policy=FixturePolicy()

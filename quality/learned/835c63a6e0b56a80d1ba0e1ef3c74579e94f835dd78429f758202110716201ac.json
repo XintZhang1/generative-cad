@@ -1,0 +1,10 @@
+{
+  "id": "CAD-835c63a6e0b5",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "835c63a6e0b56a80d1ba0e1ef3c74579e94f835dd78429f758202110716201ac",
+  "rejected_commit": "37ae78712b8845ce3aa008fb561aeafa929ebed0",
+  "reason": "legacy_sequence_runtime.py:281 A delegating adapter can expose a custom service with a required evidence argument. Honor its published inner signature without retrying the recommendation."
+}

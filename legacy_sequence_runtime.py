@@ -64,17 +64,19 @@ class SequenceService:
         self.policy = policy
         self.provider = provider or DeepSeek()
         self.kernel_candidate = kernel_candidate
-        self.evidence.wake()
 
-    def execute(self, doc, raw=None):
+    def execute(self, doc, raw=None, *, mode="assist"):
+        if mode != "local":
+            self.evidence.wake()
         try:
             return replay(doc)
         except NeedValues:
             raise
         except (DesignError, RuntimeError) as exc:
-            key = self.evidence.record(doc, exc, raw)
-            self.evidence.wake()
-            exc.add_note("CAD incident " + key[:16])
+            if mode != "local":
+                key = self.evidence.record(doc, exc, raw)
+                self.evidence.wake()
+                exc.add_note("CAD incident " + key[:16])
             raise
 
     def recommend(
@@ -152,8 +154,10 @@ class SequenceService:
                     except NeedValues as exc:
                         option.update(status="needs_binding", unbound=exc.names)
                     except (DesignError, RuntimeError) as exc:
-                        case = self.evidence.record(proposed, exc)
-                        self.evidence.wake()
+                        case = None
+                        if mode != "local":
+                            case = self.evidence.record(proposed, exc)
+                            self.evidence.wake()
                         if rejected is not None:
                             rejected.append(
                                 {
@@ -384,7 +388,7 @@ def predict(
 
     pending_symbols = []
     try:
-        working = service.execute(doc, raw)
+        working = service.execute(doc, raw, mode=mode)
     except NeedValues as exc:
         from relation_runtime import pending_request
 
@@ -392,7 +396,7 @@ def predict(
         if draft is None:
             return missing_input(exc.names)
         pending_symbols = exc.names
-        working = service.execute(draft, raw)
+        working = service.execute(draft, raw, mode=mode)
 
     plan = None
     plan_source = None
@@ -479,7 +483,7 @@ def predict(
                     linked["stage_plan"] = plan
                 linked.pop("relation_request", None)
                 try:
-                    working = service.execute(linked)
+                    working = service.execute(linked, mode=mode)
                 except NeedValues as exc:
                     return missing_input(exc.names)
                 if pending_symbols:

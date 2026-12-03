@@ -1,0 +1,10 @@
+{
+  "id": "CAD-62adeffccd8c",
+  "check": "rejected_statement",
+  "files": [
+    "environment_study.py"
+  ],
+  "digest": "62adeffccd8c4615552066a404e107c369dcb7e9f4ead452d4eee44f6f6bf007",
+  "rejected_commit": "20f187b1e4e1ebcd94a421d6546b10df44aed767",
+  "reason": "environment_study.py:123 Keep legacy successful and stale response receipts with missing IDs; use explicit provider provenance on current rows."
+}

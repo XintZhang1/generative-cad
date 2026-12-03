@@ -120,7 +120,13 @@ def score(job, folder, live, expected_digest=None):
             previous = recorded_request(previous, attempt)
     receipts = [r["receipt"] for r in attempts if "receipt" in r]
     provider_receipts = sum(
-        r.get("provider_response_received", bool(r.get("id"))) for r in receipts
+        row["receipt"].get(
+            "provider_response_received",
+            row["event"] in {"decision", "stale_response"}
+            or bool(row["receipt"].get("id")),
+        )
+        for row in attempts
+        if "receipt" in row
     )
     if any(
         r["receipt"].get("model") != FAMILY

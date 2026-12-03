@@ -128,6 +128,8 @@ class KernelStateTests(unittest.TestCase):
             verified, chosen, _, trace, stop = checked_rollout(
                 service, current, "local", 2
             )
+            with service.evidence.connection() as conn:
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0)
         self.assertEqual((stop, chosen), ("finish", []))
         self.assertIs(verified, current)
         self.assertTrue(trace[0]["rejected"])

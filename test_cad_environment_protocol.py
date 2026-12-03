@@ -80,6 +80,23 @@ class ProtocolTests(unittest.TestCase):
             journal=rows.append,
         )
         self.assertEqual(loop.suggest()["status"], "provider_error")
+        for event in ("decision", "stale_response"):
+            rows.append(
+                {
+                    "event": event,
+                    "receipt": {
+                        "id": None,
+                        "model": FAMILY,
+                        "thinking": "disabled",
+                        "elapsed_s": 0.1,
+                    },
+                    "decision": {"kind": "ask", "question": "Confirm?"},
+                    "request": [
+                        {"role": "system", "content": "CAD"},
+                        {"role": "user", "content": "snapshot"},
+                    ],
+                }
+            )
         with TemporaryDirectory() as tmp:
             folder = Path(tmp)
             raw = "\n".join(json.dumps(row) for row in rows).encode()
@@ -92,6 +109,7 @@ class ProtocolTests(unittest.TestCase):
             )
         self.assertEqual(result["attempts_without_receipts"], 1)
         self.assertEqual(result["unknown_call_count"], 1)
+        self.assertEqual(result["calls"], 2)
         self.assertGreater(loop.usage[0]["elapsed_s"], 0)
 
     def test_study_replay_requires_pinned_receipts_and_a_reconstructible_request(self):

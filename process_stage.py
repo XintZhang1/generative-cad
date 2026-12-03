@@ -59,6 +59,18 @@ def stage_contract(spec):
     return spec
 
 
+def stage_identity(stage):
+    exit_when = stage["exit"]
+    return (
+        stage["id"],
+        stage["objective"],
+        frozenset(stage["allowed_ops"]),
+        frozenset(stage.get("required_bindings", [])),
+        exit_when.get("active_op"),
+        frozenset(exit_when.get("kernel_all", [])),
+    )
+
+
 def stage_observation(stage, current):
     doc = current.document
     missing = set()

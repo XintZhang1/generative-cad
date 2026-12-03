@@ -52,15 +52,17 @@ class SequenceService:
         )
         self.provider = provider if provider is not None else DeepSeek()
 
-    def environment(self, doc, mode):
+    def environment(self, doc, mode, *, stage=None):
         from plate_import import import_plate, is_plate
 
         if is_plate(doc):
             doc = import_plate(doc)
-        env = CadEnvironment(doc, self.evidence, wake_maintenance=mode != "local")
+        if stage is not None:
+            doc = {**doc, "process_stage": stage}
+        env = CadEnvironment(doc, self.evidence, maintain_authored=mode != "local")
         if doc.get("process_planning") != "auto":
             return env
-        from process_stage import stage_contract, stage_observation
+        from process_stage import stage_contract, stage_identity, stage_observation
         from stage_planning import create_plan
 
         current = env.initial.execution
@@ -76,14 +78,21 @@ class SequenceService:
             return env
         else:
             plan = create_plan(current, self.provider, mode=mode, previous=previous)
+        planned = stage_contract(plan["process_stage"])
+        if planned is None or (
+            stage is not None and stage_identity(stage) != stage_identity(planned)
+        ):
+            raise DesignError(
+                "The process plan must match the explicitly requested stage."
+            )
         return CadEnvironment(
             {
                 **env.initial.document,
                 "stage_plan": plan,
-                "process_stage": plan["process_stage"],
+                "process_stage": stage if stage is not None else planned,
             },
             self.evidence,
-            wake_maintenance=mode != "local",
+            maintain_authored=mode != "local",
         )
 
 
@@ -98,8 +107,6 @@ def predict(
     (folder / "source.json").write_text(
         raw if raw is not None else json.dumps(doc, ensure_ascii=False), encoding="utf8"
     )
-    if stage:
-        doc = {**doc, "process_stage": stage}
     result = {
         "directory": str(folder),
         "version": service.evidence.version,
@@ -117,7 +124,7 @@ def predict(
             stream.flush()
 
         try:
-            env = service.environment(doc, mode)
+            env = service.environment(doc, mode, stage=stage)
         except ProviderError as exc:
             result.update(stop="provider_error", error=str(exc))
         else:

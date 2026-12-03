@@ -286,5 +286,207 @@
       ]
     }
   },
-  "scope": "Five public or repository-owned civil tasks. Online responses are sampled; geometry and work-order judges are separate."
+  "scope": "Five public or repository-owned civil tasks. Online responses are sampled; geometry and work-order judges are separate.",
+  "repeat_same_orders": {
+    "model": "DeepSeek-V4.1-Flash",
+    "thinking": "disabled",
+    "transport": "MCP stdio",
+    "passed": 4,
+    "cases": [
+      {
+        "case": "kcs-window-1",
+        "journal_sha256": "185306d142a93a42dc1bc62853f92bb7d43e6deac7afd4fc712efd6d4bca2b9f",
+        "verified_finish": true,
+        "calls": 5,
+        "api_seconds": 3.414,
+        "cache_measured_calls": 5,
+        "prompt_cache_hit_tokens": 7168,
+        "prompt_cache_miss_tokens": 1288,
+        "feedback_codes": [
+          "invalid_decision"
+        ],
+        "operations": [
+          [
+            "OP.locate_crossing",
+            "S1",
+            "S3"
+          ],
+          [
+            "OP.derive_bore",
+            "REL.sum",
+            "S4",
+            "S5"
+          ],
+          [
+            "OP.cut_passage",
+            "S3",
+            "S1"
+          ],
+          [
+            "OP.FINISH"
+          ]
+        ],
+        "selected_service": "ballast",
+        "expected_service": "ballast",
+        "correct_work_order": true,
+        "independent_native": "pass",
+        "passed": true
+      },
+      {
+        "case": "kcs-window-2",
+        "journal_sha256": "31127cc09ea1af69dffe0ee311d5f08842c1eb2f99f4d15acbe3c9eafa54a97c",
+        "verified_finish": false,
+        "calls": 1,
+        "api_seconds": 1.032,
+        "cache_measured_calls": 1,
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 158,
+        "feedback_codes": [],
+        "operations": [],
+        "selected_service": null,
+        "expected_service": "service_water",
+        "correct_work_order": false,
+        "independent_native": null,
+        "passed": false
+      },
+      {
+        "case": "napa-window-1",
+        "journal_sha256": "83c1c2da2bb2e336eea007c56a3fc8959773fa8370d435688f557b68e295affc",
+        "verified_finish": true,
+        "calls": 6,
+        "api_seconds": 4.156,
+        "cache_measured_calls": 6,
+        "prompt_cache_hit_tokens": 8832,
+        "prompt_cache_miss_tokens": 1580,
+        "feedback_codes": [
+          "invalid_decision",
+          "invalid_decision"
+        ],
+        "operations": [
+          [
+            "OP.locate_crossing",
+            "S8",
+            "S5"
+          ],
+          [
+            "OP.derive_bore",
+            "REL.sum",
+            "S0",
+            "S1"
+          ],
+          [
+            "OP.cut_passage",
+            "S5",
+            "S8"
+          ],
+          [
+            "OP.FINISH"
+          ]
+        ],
+        "selected_service": "service_water",
+        "expected_service": "service_water",
+        "correct_work_order": true,
+        "independent_native": "pass",
+        "passed": true
+      },
+      {
+        "case": "napa-window-2",
+        "journal_sha256": "3e1d9b1e1817479de27b2ebc2c51a1eef9cc05cfeb58e1a681bd247f2ac9a6a4",
+        "verified_finish": true,
+        "calls": 6,
+        "api_seconds": 5.479,
+        "cache_measured_calls": 6,
+        "prompt_cache_hit_tokens": 9216,
+        "prompt_cache_miss_tokens": 1722,
+        "feedback_codes": [
+          "INVALID_EQUATION",
+          "invalid_decision"
+        ],
+        "operations": [
+          [
+            "OP.locate_crossing",
+            "S2",
+            "S5"
+          ],
+          [
+            "OP.derive_bore",
+            "REL.sum",
+            "S6",
+            "S1"
+          ],
+          [
+            "OP.cut_passage",
+            "S5",
+            "S2"
+          ],
+          [
+            "OP.FINISH"
+          ]
+        ],
+        "selected_service": "ballast",
+        "expected_service": "ballast",
+        "correct_work_order": true,
+        "independent_native": "pass",
+        "passed": true
+      },
+      {
+        "case": "sleeve",
+        "journal_sha256": "5d79710e68b1a7c4c88a033f283c8f25c0e67d420aa612d016a4be44144f3c9a",
+        "verified_finish": true,
+        "calls": 2,
+        "api_seconds": 1.384,
+        "cache_measured_calls": 2,
+        "prompt_cache_hit_tokens": 3328,
+        "prompt_cache_miss_tokens": 1585,
+        "feedback_codes": [],
+        "operations": [
+          {
+            "kind": "cad",
+            "step": [
+              "bore_hole",
+              "plane",
+              "hole",
+              [],
+              {
+                "diameter": "$bore"
+              }
+            ],
+            "relations": {}
+          },
+          {
+            "kind": "finish"
+          }
+        ],
+        "through_bore": {
+          "source": "OCCT connected cylindrical wall",
+          "diameter": "$bore",
+          "entry_face": ">Z",
+          "center_on_z_axis": true,
+          "status": "verified",
+          "openings": [
+            {
+              "diameter_vs_symbol": "equal",
+              "connected_through": true
+            }
+          ]
+        },
+        "cae": {
+          "source": "OCCT face area / nominal normal traction",
+          "required": true,
+          "load_face": ">Z",
+          "support_face": "<Z",
+          "status": "within_limit",
+          "measurements_si": {
+            "load_area_m2": 0.0011780972450961724,
+            "nominal_traction_pa": 848826.3631567751
+          }
+        },
+        "passed": true
+      }
+    ],
+    "cache_hit_tokens": 29568,
+    "cache_miss_tokens": 6333,
+    "cache_hit_fraction": 0.8235982284616027,
+    "uncompleted_reason": "KCS window-2: the model identified the expected service-water route and requested designer confirmation before acting."
+  }
 }

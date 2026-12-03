@@ -1,0 +1,10 @@
+{
+  "id": "CAD-a770b01fe1ad",
+  "check": "rejected_statement",
+  "files": [
+    "sequence_runtime.py"
+  ],
+  "digest": "a770b01fe1adab133f60a8674cbe9fa6489f7d47c32381ba0db83ed9b7dcf13d",
+  "rejected_commit": "f484d683b4049519f732bb8f570a37ae4123ab02",
+  "reason": "sequence_runtime.py:101 \u2014 When a caller supplies an explicit stage and the document enables automatic process planning, the saved or newly generated plan can overwrite the explicit stage at line 82. The rollout then validates operations and finish against a different contract from the one the caller supplied. Restore the explicit-stage compatibility check before applying a plan."
+}

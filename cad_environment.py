@@ -6,6 +6,8 @@ from functools import cached_property
 from inspect import signature
 import json
 import math
+import os
+from pathlib import Path
 
 import cadquery as cq
 
@@ -113,10 +115,10 @@ def matching_mates(proposed, verified):
 
 
 class CadEnvironment:
-    def __init__(self, document, evidence=None, *, wake_maintenance=True):
-        self.wake_maintenance = wake_maintenance
+    def __init__(self, document, evidence=None, *, maintain_authored=True):
+        self.maintain_authored = maintain_authored
         self.evidence = evidence
-        self.initial = self.load(document)
+        self.initial = self.load(document, designer_input=True)
         history = canonical(self.initial.document)["history"]
         self.anchor = self.initial.document.get("result") or (
             history[-1]["id"] if history else None
@@ -126,19 +128,26 @@ class CadEnvironment:
             self.initial.execution is not None and self.initial.execution.volume > 0
         )
 
-    def load(self, document):
+    def load(self, document, *, designer_input=False):
         authored, task = prepare_brief(canonical(document, keep_edits=True))
         stage_contract(authored.get("process_stage"))
+        admit = designer_input and self.maintain_authored and self.evidence is not None
+        job = os.getenv("CAD_REPLAY_JOURNAL")
+        marker = Path(job) / "authored-replay.json" if admit and job else None
+        if marker:
+            marker.write_text(json.dumps(authored), encoding="utf8")
         try:
             execution = replay(authored)
         except NeedValues as exc:
             return CadState(authored, task, None, tuple(exc.names))
         except ReplayError as exc:
-            if self.evidence:
+            if admit:
                 self.evidence.record(authored, exc)
-                if self.wake_maintenance:
-                    self.evidence.wake()
+                self.evidence.wake()
             raise
+        finally:
+            if marker:
+                marker.unlink(missing_ok=True)
         return CadState(authored, task, execution, ())
 
     def observe(self, state):
@@ -372,7 +381,7 @@ class CadEnvironment:
         else:
             raise DesignError("Use cad, relate, mate, inspect, ask or finish.")
         child = self.load(candidate)
-        if kind == "cad" and child.missing:
+        if kind in {"cad", "revise"} and child.missing:
             raise NeedValues(list(child.missing))
         if kind == "relate" and child.symbols[name]["state"] == "invalid":
             raise DesignError(child.symbols[name]["error"])
@@ -471,6 +480,6 @@ class CadEnvironment:
                     "A designer feature edit must identify an existing target."
                 )
             doc["history"].append(edit)
-        child = self.load(doc)
+        child = self.load(doc, designer_input=True)
         child.cae
         return child

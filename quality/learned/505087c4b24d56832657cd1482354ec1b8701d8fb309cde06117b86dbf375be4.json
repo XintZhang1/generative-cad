@@ -1,0 +1,10 @@
+{
+  "id": "CAD-505087c4b24d",
+  "check": "rejected_statement",
+  "files": [
+    "cad_environment.py"
+  ],
+  "digest": "505087c4b24d56832657cd1482354ec1b8701d8fb309cde06117b86dbf375be4",
+  "rejected_commit": "f484d683b4049519f732bb8f570a37ae4123ab02",
+  "reason": "cad_environment.py:137 \u2014 When a speculative model action fails native replay, apply reaches load before adoption, and load records the proposed document in the shared evidence store and can wake maintenance. Standalone MCP trials use this path too. Rejected model trials can therefore enter the maintenance queue, and local mode still records them. Give trials a separate diagnostic path and reserve maintenance admission for eligible failures."
+}

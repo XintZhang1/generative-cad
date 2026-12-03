@@ -16,6 +16,8 @@ jobs:
           python-version: '3.12'
       - run: python quality_lint.py
       - run: pip install -r requirements.txt
+      - name: Check the CAD decision loop, MCP transport and local preference decoder
+        run: python -m unittest -v test_deepseek_environment test_cad_environment_protocol test_local_trace_decoder
       - name: Check symbolic prediction, feedback and evaluation evidence
         run: python -m unittest -v test_workflow_decoder test_workflow_queue test_workflow_feedback test_workflow_public_comparison test_workflow_native_gate
       - name: Check candidate generation and semantic selection

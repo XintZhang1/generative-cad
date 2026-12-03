@@ -27,6 +27,7 @@ from symbolic import ARITY, value
 SCHEMA = "ship-ir/1"
 STAGES = ("GA", "DETAIL", "PRODUCTION", "OUTFIT")
 COMPLETION_BUDGET = {"assist": 12288, "teacher": 32768}
+ARCHIVED_THINKING_EFFORT = {"assist": "low", "teacher": "max"}
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
 KINDS = {"length", "area", "volume", "angle_deg", "count", "scalar"}
 # Each operation consumes typed earlier geometry and produces one addressable feature.
@@ -442,13 +443,28 @@ def _stage_prompt(base, stage, committed, hints):
     return prompt
 
 
-def _original_prompt(raw, mode):
+def archived_effort(request, mode, budget):
+    """Identify an exact historical transport contract from the recorded request."""
+    expected = settings(budget)
+    if request == expected:
+        return "none"
+    legacy = ARCHIVED_THINKING_EFFORT[mode]
+    previous = dict(request)
+    effort = previous.pop("reasoning_effort", None)
+    thinking = previous.pop("thinking", None)
+    expected.pop("thinking")
+    if previous == expected and thinking == {"type": "enabled"} and effort == legacy:
+        return legacy
+    return None
+
+
+def _original_prompt(raw, mode, effort):
     request = json.loads(raw)
     if not isinstance(request, dict):
         raise DesignError("Expected an archived provider request object.")
     messages = request.pop("messages", None)
     if (
-        request != settings(COMPLETION_BUDGET[mode])
+        archived_effort(request, mode, COMPLETION_BUDGET[mode]) != effort
         or not isinstance(messages, list)
         or len(messages) != 2
         or messages[0] != {"role": "system", "content": INSTRUCTION}
@@ -484,7 +500,9 @@ def _archived_responses(directory, inputs, identity, base):
             and prior_inputs["diagnostic"] != inputs.get("diagnostic")
         )
         or report.get("input_sha256") != _digest(prior_inputs)
-        or any(report.get(k) != v for k, v in identity.items())
+        or any(report.get(k) != v for k, v in identity.items() if k != "effort")
+        or report.get("effort")
+        not in ("none", ARCHIVED_THINKING_EFFORT[identity["mode"]])
         or not isinstance(report.get("attempts"), list)
     ):
         raise DesignError(
@@ -547,7 +565,10 @@ def _archived_responses(directory, inputs, identity, base):
                     "Validated attempt has an incomplete or mismatched provider receipt."
                 )
             continue
-        prompt = _original_prompt(files["request.json"], identity["mode"])
+        effort = attempt.get("effort", report["effort"])
+        if effort not in ("none", ARCHIVED_THINKING_EFFORT[identity["mode"]]):
+            raise DesignError("Unknown archived provider effort for this role.")
+        prompt = _original_prompt(files["request.json"], identity["mode"], effort)
         expected = _stage_prompt(base, stage, prompt["committed"], prior_hints)
         if _bytes(prompt) != _bytes(expected):
             raise DesignError(
@@ -563,7 +584,7 @@ def _archived_responses(directory, inputs, identity, base):
         )
         if key not in seen:
             seen.add(key)
-            responses.append((stage, prompt["committed"], folder, files))
+            responses.append((stage, prompt["committed"], folder, files, effort))
     return responses
 
 
@@ -661,8 +682,8 @@ def generate_program(
     for stage in STAGES:
         payload = _stage_prompt(base, stage, program, inputs["stage_hints"])
         recovered = [
-            (folder, files)
-            for reported, prefix, folder, files in archive
+            (folder, files, effort)
+            for reported, prefix, folder, files, effort in archive
             if reported == stage and prefix == program
         ]
         for index, saved in enumerate([*recovered, *([None] * attempts)]):
@@ -675,6 +696,7 @@ def generate_program(
             row = {"stage": stage, "directory": work.name}
             if saved:
                 row["original_provider_attempt"] = str(saved[0])
+                row["effort"] = saved[2]
             else:
                 row["attempt"] = i + 1
             evidence["attempts"].append(row)

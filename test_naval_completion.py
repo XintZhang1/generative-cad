@@ -51,6 +51,13 @@ class KcsCompletionTests(unittest.TestCase):
             expected = original_reply(folder, provider, payload)
             self.assertEqual(original_reply(folder, None, payload), expected)
             request = json.loads((folder / "request.json").read_bytes())
+            request.update(thinking={"type": "enabled"}, reasoning_effort="low")
+            raw = json.dumps(request).encode()
+            (folder / "request.json").write_bytes(raw)
+            receipt = json.loads((folder / "receipt.json").read_bytes())
+            receipt["request_sha256"] = sha256(raw).hexdigest()
+            (folder / "receipt.json").write_text(json.dumps(receipt), encoding="utf8")
+            self.assertEqual(original_reply(folder, None, payload), expected)
             request["messages"].append(
                 {"role": "user", "content": "The held-out answer is ..."}
             )

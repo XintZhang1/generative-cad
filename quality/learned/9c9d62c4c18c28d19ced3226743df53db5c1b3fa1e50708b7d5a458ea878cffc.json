@@ -1,0 +1,10 @@
+{
+  "id": "CAD-9c9d62c4c18c",
+  "check": "rejected_statement",
+  "files": [
+    "cad_environment.py"
+  ],
+  "digest": "9c9d62c4c18c28d19ced3226743df53db5c1b3fa1e50708b7d5a458ea878cffc",
+  "rejected_commit": "f484d683b4049519f732bb8f570a37ae4123ab02",
+  "reason": "cad_environment.py:375 \u2014 When a generated feature is revised to use a declared but unbound dimension, load returns a child with no execution and a nonempty missing list. The missing-binding check applies only to cad actions, so the decision loop can issue a verified ticket and replace working geometry with an unreplayable revision. Reject unresolved revise actions before publishing a ticket."
+}

@@ -11,7 +11,7 @@ from time import perf_counter
 
 import cadquery as cq
 
-from deepseek_api import DeepSeek, FAMILY, MODEL, settings
+from deepseek_api import DeepSeek, FAMILY, MODEL
 from design_context import model_context
 from history import DesignError
 from naval_acceptance import plate_thickness
@@ -28,6 +28,7 @@ from naval_program import (
     _save,
     _topology_view,
     _validate,
+    archived_effort,
 )
 from naval_project import check_drawing, drawing_source, resolve_ops
 from scene_brief import prepare_brief
@@ -324,8 +325,7 @@ def original_reply(folder, provider, payload):
         receipt = json.loads((folder / "receipt.json").read_bytes())
         messages = request.pop("messages", None)
         if (
-            request
-            != settings(COMPLETION_BUDGET)
+            archived_effort(request, "assist", COMPLETION_BUDGET) is None
             or receipt["provider_model"] != MODEL
             or receipt["finish_reason"] != "stop"
             or not receipt.get("response_id")

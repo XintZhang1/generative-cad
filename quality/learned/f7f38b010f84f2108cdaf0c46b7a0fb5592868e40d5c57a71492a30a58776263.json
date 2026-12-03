@@ -1,0 +1,10 @@
+{
+  "id": "CAD-f7f38b010f84",
+  "check": "rejected_statement",
+  "files": [
+    "cad_decision_loop.py"
+  ],
+  "digest": "f7f38b010f84f2108cdaf0c46b7a0fb5592868e40d5c57a71492a30a58776263",
+  "rejected_commit": "f484d683b4049519f732bb8f570a37ae4123ab02",
+  "reason": "cad_decision_loop.py:168 \u2014 When journaling is enabled, every decision writes the entire accumulated provider request, including all previously logged actions and events. Journal size and synchronous serialization work grow quadratically with the number of turns between checkpoints, even for small CAD edits. Store the initial request and subsequent message additions, with a fresh snapshot when the prefix is reset."
+}

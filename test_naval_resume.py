@@ -76,6 +76,34 @@ class NavalResumeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Drawing inputs differ"):
             verify(run)
 
+    def test_historical_effort_survives_two_verified_offline_replays(self):
+        report = self.generate()
+        run = Path(report["directory"])
+        saved = json.loads((run / "result.json").read_bytes())
+        saved["effort"] = "low"
+        for row in saved["attempts"]:
+            folder = run / row["directory"]
+            request = json.loads((folder / "request.json").read_bytes())
+            request.update(thinking={"type":"enabled"}, reasoning_effort="low")
+            raw = json.dumps(request).encode()
+            (folder / "request.json").write_bytes(raw)
+            digest = sha256(raw).hexdigest()
+            row["sha256"]["request.json"] = digest
+            receipt = json.loads((folder / "receipt.json").read_bytes())
+            receipt["request_sha256"] = digest
+            raw = json.dumps(receipt).encode()
+            (folder / "receipt.json").write_bytes(raw)
+            row["sha256"]["receipt.json"] = sha256(raw).hexdigest()
+        (run / "result.json").write_text(json.dumps(saved), encoding="utf8")
+        self.calls.clear()
+        for _ in range(2):
+            resumed = self.generate(resume=run)
+            self.assertEqual(resumed["effort"], "none")
+            self.assertEqual({row["effort"] for row in resumed["attempts"]}, {"low"})
+            self.assertEqual(resumed["program"], report["program"])
+            run = Path(resumed["directory"])
+        self.assertFalse(self.calls)
+
     def test_publication_lock_name_is_reserved_across_filesystems(self):
         staged = self.out / "candidate"
         staged.mkdir()

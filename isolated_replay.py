@@ -71,11 +71,12 @@ def run(doc, out, mode="assist", horizon=None, raw=None, *, stage=None):
             except (OSError, ValueError):
                 return default
 
-        current = read("active.json", doc)
+        authored = read("authored-replay.json", None)
         index, op = read("step.json", [0, "initialization"])
         error = ReplayError(failure, index, op, "Isolated CAD worker stopped.")
-        db.record(current, error)
-        db.wake()
+        if mode != "local" and authored is not None:
+            db.record(authored, error)
+            db.wake()
         raise error
 
 

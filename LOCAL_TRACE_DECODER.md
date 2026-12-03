@@ -16,15 +16,30 @@
 | 第一组纯 DPO | 1 | 704 |
 | 第二组编译反馈监督热身 | 4 | 689 |
 | 第二组带监督损失的 DPO | 2 | 704 |
-| DeepSeek V4.1 Flash 无思考，标准 MCP 工具 | 5 | 单独评测工程任务 |
+| DeepSeek V4.1 Flash 无思考，标准 MCP 工具 | 首次 5，复测 4 | 单独评测工程任务 |
 
 五个任务包含两个船体上的四份相反工单和一个轴套。管路既要选对工单，也要通过原生几何及参数干预；轴套必须通过连通圆柱壁、实际孔径及名义面力检查。每步限一次尝试、允许重试但隐藏错误、允许重试并提供错误，三种条件下各本地模型的完成数相同。各条件都能看到采用后的几何变化。现有数据没有显示额外纠错轮提高了最终完成率。留出偏好分数较高的模型仍会选错服务或过早输出指令结束标记。上述第二组是在观察第一组失效后做的开发对照，独立项目验证仍有必要。[逐例报告和权重标识](quality/local_trace_study.json)
 
+## 已采用的错误能否修正
+
+在同一件轴套上，试验分别采用了三个可执行的错误前序特征。OCCT 分别测得孔径偏小、孔径偏大、孔径相符但未贯通。每组先尝试结束，让环境留下真实拒绝事件。两个对照条件看到相同的当前几何、符号和工单，使用相同的重试预算。开启反馈才向本地模型编码这条拒绝事件。
+
+| 第二组权重 | 隐藏错误事件后完整通过 | 提供错误事件后修对几何 | 提供错误事件后完整通过 |
+| --- | ---: | ---: | ---: |
+| 监督训练 | 0/3 | 3/3 | 3/3 |
+| 带监督损失的 DPO | 0/3 | 3/3 | 0/3 |
+
+监督模型连续两步完成了三个案例，先把原特征改用 `$bore`，再结束。DPO 模型也把三个孔全部修好，随后都选择询问设计师。三个变体共享零件和修复算子。编码器在这里保留失败事件和通用拒绝码，几何快照已有通孔状态，因此结果只支持这个受控修复场景，尚未测出理解任意错误说明的能力。[逐件几何与动作](quality/trace_repair_probe.json)
+
 ## 复现
 
+仓库附带完成 4/5 的监督模型。安装工程依赖后，可直接离线运行第一条命令。其余命令用于重新训练、比较偏好优化和复现实验。[监督模型权重](models/local_trace_sft.pt)
+
 ```powershell
+.\.venv\Scripts\python.exe cad_next_step.py --mcp --local-checkpoint models/local_trace_sft.pt --document examples/bicycle_pivot_sleeve.json --rollout 8
 .\.venv\Scripts\python.exe train_trace_preferences.py --out out/local-trace-decoder/reproduce --compiler-feedback --sft-anchor 1
 .\.venv\Scripts\python.exe evaluate_trace_decoder.py --training out/local-trace-decoder/reproduce --out out/local-trace-decoder/reproduce-eval
+.\.venv\Scripts\python.exe evaluate_trace_decoder.py --training out/local-trace-decoder/reproduce --repair-probe --out out/local-trace-decoder/reproduce-repair
 .\.venv\Scripts\python.exe cad_next_step.py --mcp --local-checkpoint out/local-trace-decoder/reproduce/sft.pt --document examples/bicycle_pivot_sleeve.json --rollout 8
 ```
 

@@ -1,0 +1,649 @@
+{
+  "protocol": "Same bicycle sleeve, three deliberately adopted incorrect hole features followed by a premature finish. Identical environment snapshots and retry bounds, paired repair feedback on or off.",
+  "checkpoint_sha256": {
+    "sft": "9653399e3b36d169df7cbb72f93af4fc72b70d48ef19ec1a1cff47335543bb27",
+    "dpo": "397133de52ed5bd4be48eb2676de69d9cb5f3def1dbea56373a72e182b27a521"
+  },
+  "results": [
+    {
+      "checkpoint": "sft.pt",
+      "show_errors": false,
+      "passed": 0,
+      "cases": [
+        {
+          "case": "undersized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            }
+          ],
+          "stop": "round_limit",
+          "model_calls": 6,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "oversized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            }
+          ],
+          "stop": "round_limit",
+          "model_calls": 6,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "blind",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            }
+          ],
+          "stop": "round_limit",
+          "model_calls": 6,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "checkpoint": "sft.pt",
+      "show_errors": true,
+      "passed": 3,
+      "cases": [
+        {
+          "case": "undersized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "finish"
+            }
+          ],
+          "stop": "finished",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": true
+        },
+        {
+          "case": "oversized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "finish"
+            }
+          ],
+          "stop": "finished",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": true
+        },
+        {
+          "case": "blind",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "finish"
+            }
+          ],
+          "stop": "finished",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "checkpoint": "dpo.pt",
+      "show_errors": false,
+      "passed": 0,
+      "cases": [
+        {
+          "case": "undersized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "step_limit",
+          "model_calls": 4,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "oversized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "step_limit",
+          "model_calls": 4,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "blind",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "cad",
+              "step": [
+                "generated_bore",
+                "prior_cut",
+                "hole",
+                [
+                  "$bore"
+                ]
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            },
+            {
+              "kind": "revise",
+              "feature": "generated_bore",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "step_limit",
+          "model_calls": 4,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        }
+      ]
+    },
+    {
+      "checkpoint": "dpo.pt",
+      "show_errors": true,
+      "passed": 0,
+      "cases": [
+        {
+          "case": "undersized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "smaller",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "needs_designer",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "oversized",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "larger",
+                "connected_through": true
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "needs_designer",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        },
+        {
+          "case": "blind",
+          "start_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "unmet",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": false
+              }
+            ]
+          },
+          "finish_rejection_code": "invalid_decision",
+          "actions": [
+            {
+              "kind": "revise",
+              "feature": "prior_cut",
+              "args": [
+                "$bore"
+              ]
+            }
+          ],
+          "stop": "needs_designer",
+          "model_calls": 2,
+          "end_bore": {
+            "source": "OCCT connected cylindrical wall",
+            "diameter": "$bore",
+            "entry_face": ">Z",
+            "center_on_z_axis": true,
+            "status": "verified",
+            "openings": [
+              {
+                "diameter_vs_symbol": "equal",
+                "connected_through": true
+              }
+            ]
+          },
+          "traction": "within_limit",
+          "passed": false
+        }
+      ]
+    }
+  ]
+}

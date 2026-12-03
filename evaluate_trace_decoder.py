@@ -2,16 +2,99 @@
 
 from argparse import ArgumentParser, Namespace
 from contextlib import nullcontext
+import json
 from pathlib import Path
 from time import perf_counter
 
 from cad_decision_loop import DecisionLoop
+from cad_environment import CadEnvironment
 from cad_next_step import open_environment
+from deepseek_api import ProviderTurn
 from environment_study import jobs
 from environment_trace import encode
+from evidence import ROOT
 from local_trace_decoder import LocalTraceDecoder
 from scene_generation import dump
 from workflow_design_fixture import load_fixture
+
+
+class PrefixThenDecoder:
+    def __init__(self, actions, decoder):
+        self.prefix = iter(actions)
+        self.decoder = decoder
+
+    def generate_turn(self, mode, messages):
+        action = next(self.prefix, None)
+        if action is not None:
+            return ProviderTurn(action, encode(action), {"model": "test_prefix"})
+        return self.decoder.generate_turn(mode, messages)
+
+
+def repair_probe(checkpoint, use_feedback):
+    decoder = LocalTraceDecoder(checkpoint, use_feedback=use_feedback)
+    doc = json.loads((ROOT / "examples/bicycle_pivot_sleeve.json").read_bytes())
+    cases = []
+    for name, args in {
+        "undersized": ["$edge_radius"],
+        "oversized": ["$outside"],
+        "blind": ["$bore", "$edge_radius"],
+    }.items():
+        seed = [
+            {"kind": "cad", "step": ["prior_cut", "plane", "hole", args]},
+            {"kind": "finish"},
+        ]
+        records = []
+        loop = DecisionLoop(
+            CadEnvironment(doc),
+            PrefixThenDecoder(seed, decoder),
+            journal=records.append,
+        )
+        first = loop.suggest()
+        loop.accept(first["ticket"], actor="test_prefix")
+        initial_bore = loop.current.bore
+        if initial_bore["status"] != "unmet":
+            raise ValueError(
+                "The intervention did not produce the intended native defect."
+            )
+        adopted = []
+        for _ in range(4):
+            result = loop.suggest()
+            if result["status"] != "verified":
+                break
+            adopted.append(result["decision"])
+            loop.accept(result["ticket"], actor="speculative_rollout")
+            if loop.closed:
+                break
+        else:
+            result = {"status": "step_limit"}
+        rejection = next((r["detail"] for r in records if r["event"] == "feedback"), {})
+        if "through-bore" not in rejection.get("detail", ""):
+            raise ValueError("The environment did not reject the premature finish.")
+        cases.append(
+            {
+                "case": name,
+                "start_bore": initial_bore,
+                "finish_rejection_code": rejection["code"],
+                "actions": adopted,
+                "stop": "finished" if loop.closed else result["status"],
+                "model_calls": sum(
+                    r["event"] == "decision"
+                    and r["receipt"].get("model") == decoder.family
+                    for r in records
+                ),
+                "end_bore": loop.current.bore,
+                "traction": loop.current.cae["status"],
+                "passed": loop.closed
+                and loop.current.bore["status"] == "verified"
+                and loop.current.cae["status"] == "within_limit",
+            }
+        )
+    return {
+        "checkpoint": checkpoint.name,
+        "show_errors": use_feedback,
+        "passed": sum(c["passed"] for c in cases),
+        "cases": cases,
+    }
 
 
 def evaluate(checkpoint, condition, folder, mcp=False):
@@ -55,6 +138,8 @@ def evaluate(checkpoint, condition, folder, mcp=False):
                 loop.accept(response["ticket"], actor="speculative_rollout")
                 if loop.closed:
                     break
+            else:
+                response = {"status": "step_limit"}
             obs = loop.observe()
             receipts = [r["receipt"] for r in records if r["event"] == "decision"]
             result = {
@@ -116,8 +201,26 @@ if __name__ == "__main__":
     p = ArgumentParser(description=__doc__)
     p.add_argument("--training", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument(
+        "--repair-probe",
+        action="store_true",
+        help="Replay three known bad cuts on one real workpiece.",
+    )
     a = p.parse_args()
     a.out.mkdir(parents=True, exist_ok=True)
+    if a.repair_probe:
+        report = a.out / "repair-probe.json"
+        if report.exists():
+            p.error("Choose a new output directory for the repair probe.")
+        results = [
+            repair_probe(a.training / (phase + ".pt"), show)
+            for phase in ("sft", "dpo")
+            for show in (False, True)
+        ]
+        dump(report, results)
+        for row in results:
+            print(row["checkpoint"], row["show_errors"], row["passed"], flush=True)
+        raise SystemExit(0)
     results = []
     for phase in ("sft", "dpo"):
         for condition in ("one_attempt", "blind_retries", "environment_feedback"):

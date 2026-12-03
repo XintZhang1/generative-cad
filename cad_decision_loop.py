@@ -97,6 +97,7 @@ class DecisionLoop:
         self.closed = False
         observation = self.observe()
         self.messages = initial(INSTRUCTION, observation)
+        self.last_logged_request = []
         self.usage = []
         self.log("opened", environment=observation)
 
@@ -161,14 +162,25 @@ class DecisionLoop:
                         receipt=turn.receipt,
                     )
                     return {"status": "stale"}
-                self.log(
-                    "decision",
-                    model=self.family,
-                    thinking=turn.receipt.get("thinking"),
-                    request=messages,
-                    receipt=turn.receipt,
-                    decision=action,
-                )
+                if self.journal:
+                    keep = 0
+                    for previous, current in zip(self.last_logged_request, messages):
+                        if previous != current:
+                            break
+                        keep += 1
+                    if keep < 2:
+                        keep = (
+                            0  # A new snapshot starts a self-contained journal segment.
+                        )
+                    self.log(
+                        "decision",
+                        model=self.family,
+                        thinking=turn.receipt.get("thinking"),
+                        request_delta={"keep": keep, "append": messages[keep:]},
+                        receipt=turn.receipt,
+                        decision=action,
+                    )
+                    self.last_logged_request = messages
                 messages = [*messages, {"role": "assistant", "content": turn.content}]
                 try:
                     if not isinstance(action, dict) or not isinstance(

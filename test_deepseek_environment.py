@@ -94,6 +94,98 @@ class EnvironmentTests(unittest.TestCase):
         loop.accept(done["ticket"])
         self.assertTrue(loop.closed)
         self.assertEqual([r["event"] for r in journal].count("feedback"), 3)
+        requests = [r["request_delta"] for r in journal if r["event"] == "decision"]
+        previous = []
+        for index, patch in enumerate(requests):
+            self.assertEqual(patch["keep"], len(previous))
+            previous = previous[: patch["keep"]] + patch["append"]
+            self.assertEqual(previous, provider.inputs[index])
+        self.assertEqual(sum(len(p["append"]) for p in requests), len(previous))
+
+    def test_revision_using_unbound_dimension_cannot_replace_working_geometry(self):
+        doc = sleeve()
+        doc["bindings"]["spare"] = None
+        doc["quantities"]["spare"] = "length"
+        loop = DecisionLoop(
+            CadEnvironment(doc),
+            Scripted(
+                bore(), {"kind": "revise", "feature": "bored", "args": ["$spare"]}
+            ),
+            repair_rounds=1,
+        )
+        loop.accept(loop.suggest()["ticket"])
+        before = loop.current
+        failed = loop.suggest()
+        self.assertEqual(failed["status"], "round_limit")
+        self.assertEqual(failed["dialogue"][0]["response"]["symbols"], ["spare"])
+        self.assertFalse(loop.tickets)
+        self.assertIs(loop.current, before)
+
+    def test_only_online_designer_authored_failures_enter_maintenance(self):
+        from cad_sequence import ReplayError
+
+        action = {"kind": "cad", "step": ["bad", "plane", "hole", []]}
+        bad = sleeve()
+        bad["history"].append({"id": "bad", "on": "plane", "op": "hole", "args": []})
+        bad["result"] = "bad"
+        with TemporaryDirectory() as temp:
+            db = Evidence(
+                state_dir=Path(temp), device="cad-environment", version="unversioned"
+            )
+            service = SequenceService(db, Scripted())
+            env = service.environment(sleeve(), "assist")
+            with self.assertRaises(ReplayError):
+                env.apply(env.initial, action)
+            with self.assertRaises(ReplayError):
+                service.environment(bad, "local")
+            with db.connection() as conn:
+                self.assertEqual(
+                    conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 0
+                )
+            with self.assertRaises(ReplayError):
+                service.environment(bad, "assist")
+            with db.connection() as conn:
+                self.assertEqual(
+                    conn.execute("SELECT COUNT(*) FROM jobs").fetchone()[0], 1
+                )
+
+    def test_explicit_stage_applies_to_saved_and_generated_plans(self):
+        stage = {
+            "id": "drill",
+            "objective": "Drill",
+            "allowed_ops": ["hole"],
+            "exit": {"active_op": "hole"},
+        }
+        other = {**stage, "id": "inspect"}
+        base = {**sleeve(), "process_planning": "auto"}
+
+        class Planner:
+            def generate(self, *args):
+                return {
+                    "process_stage": stage,
+                    "relation_focus": {
+                        "target_symbols": [],
+                        "source_roles": [],
+                        "operators": [],
+                    },
+                }
+
+        with TemporaryDirectory() as temp:
+            db = Evidence(
+                state_dir=Path(temp) / "state",
+                device="cad-environment",
+                version="unversioned",
+            )
+            service = SequenceService(db, Planner())
+            for doc in (base, {**base, "stage_plan": {"process_stage": stage}}):
+                with self.assertRaisesRegex(DesignError, "explicitly requested stage"):
+                    predict(doc, temp, service=service, stage=other)
+                self.assertEqual(
+                    service.environment(doc, "assist", stage=stage).initial.document[
+                        "process_stage"
+                    ],
+                    stage,
+                )
 
     def test_rejected_and_changed_geometry_invalidate_all_tickets(self):
         doc = sleeve()

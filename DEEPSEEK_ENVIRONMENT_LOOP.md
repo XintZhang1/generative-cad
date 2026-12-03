@@ -24,7 +24,7 @@
 
 下一轮可以提出 `bore = half(outside)`、查询符号来源或让设计师绑定。已采用的修订会追加状态差量，包含更新、追加和消失的字段。模型可提出 `revise` 来重放本轮生成的某个先前动作及其下游。尝试不成功时，原提交历史可继续编辑。超出上下文保留预算时，以当前实测快照和最近一条诊断开始新的缓存前缀。[事件编码](environment_trace.py) · [决策循环](cad_decision_loop.py)
 
-日志保存模型的动作、工具诊断及 API 收据。缓存比例使用服务端返回的 `prompt_cache_hit_tokens / (prompt_cache_hit_tokens + prompt_cache_miss_tokens)` 聚合计算。API 前缀缓存加快输入处理；程序内的提案票据另按当前设计修订校验。两种机制各自记录。接口说明见 [DeepSeek 思考模式](https://api-docs.deepseek.com/guides/thinking_mode/) 和 [DeepSeek 上下文缓存](https://api-docs.deepseek.com/guides/kv_cache/)。
+日志保存模型的动作、工具诊断及 API 收据。按记录顺序，将前一次请求的前 `request_delta.keep` 条消息与本次 `request_delta.append` 拼接，即可逐字还原模型输入。首次请求和新快照将 `keep` 置零。历史格式的 `request` 字段已经包含该轮完整输入。缓存比例按服务端回传的命中和未命中输入 token 加权计算。模型试执行失败会反馈给下一轮，在线重放设计师提交的文档或修改时发生的原生失败才进入维护队列。离线复核旧版实验时，逐次核对原始请求、收据校验和与当时的模型设置。[DeepSeek 思考模式](https://api-docs.deepseek.com/guides/thinking_mode/) · [DeepSeek 上下文缓存](https://api-docs.deepseek.com/guides/kv_cache/)
 
 ## 本地 MCP
 
@@ -54,3 +54,5 @@
 ```
 
 在线试验使用 KCS、NAPA 两个船舶几何各配两份优先级相反的民用工单，另有自行车轴套的符号通孔和面力验收。回放模式读取本地收据、独立重建实体，统计工单和几何成功数。相同的五个任务在改进指令签名前完成 3 个，修正后经 MCP 实测完成 5 个。27 次无思考调用累计命中 37,632 个输入 token，未命中 11,563 个，按 token 加权为 76.5%。五个任务用于查错和复现，泛化结论需要留出项目、更多工艺与盲评设计师。[实测记录](quality/environment_loop.json)
+
+修复版本审查问题后，用相同五份工单再次在线采样，完成 4/5。KCS 的第二份工单已给出生活水管线优先级，模型识别出正确管线，仍请求设计师确认。无人值守完成率把这次提问计为未完成。第二次的 20 次调用命中 29,568 个输入 token，未命中 6,333 个，命中率为 82.4%。两个批次使用相同工程任务，不能视作十个独立项目。[复测结果](quality/environment_loop.json)

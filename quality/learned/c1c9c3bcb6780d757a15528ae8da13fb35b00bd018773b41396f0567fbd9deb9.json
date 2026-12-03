@@ -1,0 +1,10 @@
+{
+  "id": "CAD-c1c9c3bcb678",
+  "check": "rejected_statement",
+  "files": [
+    "naval_program.py"
+  ],
+  "digest": "c1c9c3bcb6780d757a15528ae8da13fb35b00bd018773b41396f0567fbd9deb9",
+  "rejected_commit": "f484d683b4049519f732bb8f570a37ae4123ab02",
+  "reason": "naval_program.py:451 \u2014 Replaying an existing archived request with thinking enabled and its original reasoning effort now fails validation against the current disabled-thinking settings. The same regression affects naval_completion.py:328. Validate historical receipts against the request contract that produced them and keep the new settings for live calls."
+}

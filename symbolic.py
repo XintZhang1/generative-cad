@@ -1,28 +1,18 @@
-"""Editable CAD symbols, named relations, and the compact local command language."""
+"""Editable dimensions and symbolic relations."""
+
 
 from copy import deepcopy
-from itertools import product
 from math import isfinite
 import re
-
-from history import DesignError, FIELDS, members
+from history import DesignError, members
 from kernel import simplify
 
 
 NAME = re.compile(r"[A-Za-z_][A-Za-z_0-9]*\Z")
-ARITY = {"equal": 1, "opposite": 1, "half": 1, "double": 1, "midpoint": 2}
-BASE = ("BASE", "RECT", "HORIZONTAL", "VERTICAL", "L_FREE", "W_FREE", "T_FREE", "END_OP")
-LABEL = {
-    "BOSS": "圆形凸台",
-    "BORE": "同轴通孔",
-    "POCKET": "矩形盲槽",
-    "HOLE": "独立通孔",
-    "PAIR": "双孔",
-    "FOUR": "四孔",
-    "STOP": "结束建模",
-    "BASE": "底板",
-    "GROUP": "多孔切除",
-}
+
+
+ARITY = {"equal": 1, "opposite": 1, "half": 1, "double": 1, "midpoint": 2,
+         "sum": 2, "difference": 2, "product": 2, "ratio": 2}
 
 
 class NeedValues(DesignError):
@@ -49,7 +39,7 @@ def as_document(source):
         raise DesignError("bindings, relations and roles must be JSON objects.")
     for name, val in doc["bindings"].items():
         if not NAME.fullmatch(name) or (
-            val is not None and (type(val) not in (float, int) or abs(val) > 10000 or not isfinite(val))
+            val is not None and (type(val) not in (float, int) or not isfinite(val))
         ):
             raise DesignError(f"Invalid symbol or binding {name!r}.")
     # Old numeric literals get independent symbols even when two values coincide.
@@ -115,7 +105,17 @@ def value(doc, expr, path=()):
         if missing:
             raise NeedValues(missing)
         k = rel["kind"]
-        if k == "midpoint":
+        if k == "sum":
+            result = args[0] + args[1]
+        elif k == "difference":
+            result = args[0] - args[1]
+        elif k == "product":
+            result = args[0] * args[1]
+        elif k == "ratio":
+            if args[1] == 0:
+                raise DesignError("Undefined ratio with a zero denominator.")
+            result = args[0] / args[1]
+        elif k == "midpoint":
             result = (args[0] + args[1]) / 2
         else:
             result = {"equal": 1.0, "opposite": -1.0, "half": 0.5, "double": 2.0}[k] * args[0]
@@ -155,187 +155,3 @@ def simplified(doc):
         for op in ops
     ]
     return symbolic, state, proof
-
-
-def related(doc, a, b, kind):
-    if kind == "equal" and a == b:
-        return True
-    sa, na = terms(a)
-    sb, nb = terms(b)
-    return sa == sb == 1 and doc["relations"].get(na) == {"kind": kind, "args": [nb]}
-
-
-def mirror_layout(items):
-    xs = [terms(h["x"]) for h in items]
-    ys = [terms(h["y"]) for h in items]
-    mirror_x = len({x[1] for x in xs}) == 1 and {x[0] for x in xs} == {-1, 1}
-    mirror_y = len({y[1] for y in ys}) == 1 and {y[0] for y in ys} == {-1, 1}
-    pairs = set(zip(xs, ys))
-    if len(items) == 4 and mirror_x and mirror_y and len(pairs) == 4:
-        return "MIRROR_XY"
-    if len(items) == 2 and mirror_x and all(h["y"] == "@origin" for h in items):
-        return "MIRROR_X"
-    return "FREE_LAYOUT"
-
-
-def clause(doc, op, prior):
-    kind = op["op"]
-    if kind == "plate":
-        return BASE
-    if kind == "holes":
-        items = op["items"]
-        tag = {2: "PAIR", 4: "FOUR"}.get(len(items), "GROUP")
-        radius = (
-            "R_SHARED"
-            if all(related(doc, h["radius"], items[0]["radius"], "equal") for h in items)
-            else "R_INDEPENDENT"
-        )
-        return tag, "CIRCLE", mirror_layout(items), radius, "END_OP"
-    if kind == "bore":
-        bosses = [f for f in prior if f["op"] == "boss"]
-        parent = next(f for f in bosses if f["id"] == op["on"])
-        ref = "COAXIAL_LAST" if parent is bosses[-1] else "COAXIAL_EARLIER"
-        r = "HALF_PARENT_RADIUS" if related(doc, op["radius"], parent["radius"], "half") else "R_FREE"
-        return "BORE", "CIRCLE", ref, r, "END_OP"
-    pos = "CENTER" if op["x"] == op["y"] == "@origin" else "FREE_XY"
-    if kind == "boss":
-        h = "HEIGHT_EQ_PLATE" if related(doc, op["height"], prior[0]["thickness"], "equal") else "H_FREE"
-        return "BOSS", "CIRCLE", pos, "R_FREE", h, "END_OP"
-    if kind == "pocket":
-        d = "DEPTH_HALF_PLATE" if related(doc, op["depth"], prior[0]["thickness"], "half") else "DEPTH_FREE"
-        return "POCKET", "RECT", pos, "LW_FREE", d, "END_OP"
-    return "HOLE", "CIRCLE", pos, "R_FREE", "END_OP"
-
-
-def language(doc, ops):
-    """Canonical identifiers are independent of user spelling and all bound values."""
-    tokens, names, seen = ["BOS_LOCAL"], {}, set()
-    graph = []
-
-    def symbol(name):
-        if name not in names:
-            names[name] = f"S{len(names)}"
-        return names[name]
-
-    def emit(name, path=()):
-        if name in path:
-            raise DesignError("Cyclic symbolic declaration.")
-        if name in seen:
-            return
-        seen.add(name)
-        r = doc["relations"].get(name)
-        if r:
-            tokens.extend(["REL", symbol(name), r["kind"].upper(), *[symbol(a) for a in r["args"]]])
-            graph.append({"from": name, "relation": r["kind"], "to": list(r["args"])})
-            for arg in r["args"]:
-                emit(arg, (*path, name))
-
-    for i, op in enumerate(ops):
-        tokens.extend(clause(doc, op, ops[:i]))
-        for f in members(op):
-            for field in FIELDS[f["op"]]:
-                expr = f[field]
-                if field == "on":
-                    graph.append({"from": f["id"], "relation": "coaxial_with", "to": [expr]})
-                    continue
-                sign, name = terms(expr)
-                tokens.extend([field.upper(), "ORIGIN" if name is None else "NEG" if sign < 0 else "REF"])
-                if name is not None:
-                    tokens.append(symbol(name))
-                    emit(name)
-                graph.append(
-                    {
-                        "from": f["id"] + "." + field,
-                        "relation": "origin" if name is None else "opposite" if sign < 0 else "equal",
-                        "to": [name] if name else [],
-                    }
-                )
-        tokens.append("END_BIND")
-    return tokens, graph
-
-
-def commands(ops):
-    has_boss = any(f["op"] == "boss" for f in ops)
-    result = [("STOP",)]
-    for pos in ("CENTER", "FREE_XY"):
-        result.append(("HOLE", "CIRCLE", pos, "R_FREE", "END_OP"))
-        for h in ("HEIGHT_EQ_PLATE", "H_FREE"):
-            result.append(("BOSS", "CIRCLE", pos, "R_FREE", h, "END_OP"))
-        for d in ("DEPTH_HALF_PLATE", "DEPTH_FREE"):
-            result.append(("POCKET", "RECT", pos, "LW_FREE", d, "END_OP"))
-    if has_boss:
-        for r in ("HALF_PARENT_RADIUS", "R_FREE"):
-            result.append(("BORE", "CIRCLE", "COAXIAL_LAST", r, "END_OP"))
-    result.extend(
-        [
-            ("PAIR", "CIRCLE", "MIRROR_X", "R_SHARED", "END_OP"),
-            ("FOUR", "CIRCLE", "MIRROR_XY", "R_SHARED", "END_OP"),
-        ]
-    )
-    return result
-
-
-def instantiate(doc, ops, cmd):
-    """Bind a symbolic command to existing IDs. New independent lengths remain free."""
-    doc = {**doc, "relations": doc["relations"].copy(), "bindings": doc["bindings"].copy()}
-    used = {f["id"] for op in ops for f in members(op)}
-    kind = cmd[0].lower()
-    if kind == "stop":
-        return None, doc
-
-    def identifier(stem):
-        n = 1
-        while f"{stem}_{n}" in used:
-            n += 1
-        name = f"{stem}_{n}"
-        used.add(name)
-        return name
-
-    fid = identifier(kind)
-
-    def ref(role, field):
-        name = doc["roles"].get(role, fid + "_" + field)
-        if not NAME.fullmatch(name):
-            raise DesignError("Invalid parameter role binding.")
-        if name not in doc["relations"]:
-            doc["bindings"].setdefault(name, None)
-        return "$" + name
-
-    def half(field, source):
-        sign, source_name = terms(source)
-        if sign != 1:
-            raise DesignError("The parent dimension must be a positive symbol.")
-        stem = fid + "_" + field
-        name = stem
-        while name in doc["bindings"] or name in doc["relations"]:
-            name += "_"
-        doc["relations"][name] = {"kind": "half", "args": [source_name]}
-        return "$" + name
-
-    t = ops[0]["thickness"]
-    if kind in ("pair", "four"):
-        dx, r = ref("mount_dx", "dx"), ref("mount_radius", "radius")
-        dy = ref("mount_dy", "dy") if kind == "four" else None
-        positions = product(["-" + dy, dy] if dy else ["@origin"], ["-" + dx, dx])
-        holes = [{"op": "hole", "id": identifier("mount"), "x": x, "y": y, "radius": r} for y, x in positions]
-        return {"op": "holes", "items": holes}, doc
-    if kind == "bore":
-        parent = next(f for f in reversed(ops) if f["op"] == "boss")
-        radius = (
-            half("radius", parent["radius"]) if "HALF_PARENT_RADIUS" in cmd else ref("bore_radius", "radius")
-        )
-        return {"op": "bore", "id": fid, "on": parent["id"], "radius": radius}, doc
-    x = "@origin" if "CENTER" in cmd else ref(kind + "_x", "x")
-    y = "@origin" if "CENTER" in cmd else ref(kind + "_y", "y")
-    f = {"op": kind, "id": fid, "x": x, "y": y}
-    if kind == "pocket":
-        f.update(
-            length=ref("pocket_length", "length"),
-            width=ref("pocket_width", "width"),
-            depth=half("depth", t) if "DEPTH_HALF_PLATE" in cmd else ref("pocket_depth", "depth"),
-        )
-    else:
-        f["radius"] = ref(kind + "_radius", "radius")
-        if kind == "boss":
-            f["height"] = t if "HEIGHT_EQ_PLATE" in cmd else ref("boss_height", "height")
-    return f, doc

@@ -1,13 +1,11 @@
 .venv/
 __pycache__/
 *.pyc
-data/*
-models/*
-!models/public_ranking.json
-out/
+data/
 .cad/
 .env*
 *.sqlite*
 *.key
 *.pem
 .pytest_cache/
+out/

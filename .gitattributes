@@ -1,0 +1,3 @@
+*.py text eol=lf
+.githooks/* text eol=lf
+examples/kcs_shoulder_run/*.json -text whitespace=cr-at-eol

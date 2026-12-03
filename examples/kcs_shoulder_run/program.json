@@ -1,0 +1,359 @@
+{
+  "schema": "ship-ir/1",
+  "relations": {
+    "ballast_passage_diameter": [
+      "sum",
+      "ballast_od",
+      "diametral_clearance"
+    ],
+    "water_passage_diameter": [
+      "sum",
+      "water_od",
+      "diametral_clearance"
+    ]
+  },
+  "stages": [
+    {
+      "id": "GA",
+      "ops": [
+        {
+          "id": "ga_section_station_alpha",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_alpha"
+          }
+        },
+        {
+          "id": "ga_section_station_bravo",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_bravo"
+          }
+        },
+        {
+          "id": "ga_section_station_charlie",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_charlie"
+          }
+        },
+        {
+          "id": "ga_section_station_delta",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_delta"
+          }
+        },
+        {
+          "id": "ga_section_station_echo",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_echo"
+          }
+        },
+        {
+          "id": "ga_section_station_foxtrot",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$station_foxtrot"
+          }
+        },
+        {
+          "id": "ga_section_divider_station",
+          "op": "INTERSECT_STATION",
+          "args": {
+            "shell": "@hull",
+            "x": "$divider_station"
+          }
+        },
+        {
+          "id": "ga_waterline_platform_top",
+          "op": "INTERSECT_WATERLINE",
+          "args": {
+            "shell": "@hull",
+            "z": "$platform_top"
+          }
+        },
+        {
+          "id": "ga_waterline_upper_deck_top",
+          "op": "INTERSECT_WATERLINE",
+          "args": {
+            "shell": "@hull",
+            "z": "$upper_deck_top"
+          }
+        },
+        {
+          "id": "ga_route_ballast",
+          "op": "ROUTE_PIPE",
+          "args": {
+            "shell": "@hull",
+            "system": "ballast",
+            "points": [
+              [
+                "$line_aft",
+                "$lane_inner",
+                "$ballast_z"
+              ],
+              [
+                "$jog_a",
+                "$lane_inner",
+                "$ballast_z"
+              ],
+              [
+                "$jog_a",
+                "$lane_outer",
+                "$ballast_z"
+              ],
+              [
+                "$line_fore",
+                "$lane_outer",
+                "$ballast_z"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "ga_route_service_water",
+          "op": "ROUTE_PIPE",
+          "args": {
+            "shell": "@hull",
+            "system": "service_water",
+            "points": [
+              [
+                "$line_aft",
+                "-$lane_inner",
+                "$water_z"
+              ],
+              [
+                "$jog_b",
+                "-$lane_inner",
+                "$water_z"
+              ],
+              [
+                "$jog_b",
+                "-$lane_outer",
+                "$water_z"
+              ],
+              [
+                "$line_fore",
+                "-$lane_outer",
+                "$water_z"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "DETAIL",
+      "ops": [
+        {
+          "id": "det_frame_station_alpha",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_alpha",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_frame_station_bravo",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_bravo",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_frame_station_charlie",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_charlie",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_frame_station_delta",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_delta",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_frame_station_echo",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_echo",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_frame_station_foxtrot",
+          "op": "FRAME_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_station_foxtrot",
+            "width": "$frame_depth",
+            "thickness": "$frame_gauge"
+          }
+        },
+        {
+          "id": "det_bulkhead_divider_station",
+          "op": "BULKHEAD_FROM_SECTION",
+          "args": {
+            "section": "@ga_section_divider_station",
+            "thickness": "$divider_gauge"
+          }
+        },
+        {
+          "id": "det_deck_platform_top",
+          "op": "DECK_FROM_WATERLINE",
+          "args": {
+            "waterline": "@ga_waterline_platform_top",
+            "thickness": "$platform_gauge"
+          }
+        },
+        {
+          "id": "det_deck_upper_deck_top",
+          "op": "DECK_FROM_WATERLINE",
+          "args": {
+            "waterline": "@ga_waterline_upper_deck_top",
+            "thickness": "$upper_deck_gauge"
+          }
+        },
+        {
+          "id": "det_longitudinal_port_lower",
+          "op": "LONGITUDINAL_ON_SHELL",
+          "args": {
+            "shell": "@hull",
+            "side": "port",
+            "z": "$lower_stringer_z",
+            "start_x": "$block_aft",
+            "end_x": "$block_fore",
+            "width": "$stringer_width",
+            "thickness": "$stringer_gauge"
+          }
+        },
+        {
+          "id": "det_longitudinal_port_upper",
+          "op": "LONGITUDINAL_ON_SHELL",
+          "args": {
+            "shell": "@hull",
+            "side": "port",
+            "z": "$upper_stringer_z",
+            "start_x": "$block_aft",
+            "end_x": "$block_fore",
+            "width": "$stringer_width",
+            "thickness": "$stringer_gauge"
+          }
+        },
+        {
+          "id": "det_longitudinal_starboard_lower",
+          "op": "LONGITUDINAL_ON_SHELL",
+          "args": {
+            "shell": "@hull",
+            "side": "starboard",
+            "z": "$lower_stringer_z",
+            "start_x": "$block_aft",
+            "end_x": "$block_fore",
+            "width": "$stringer_width",
+            "thickness": "$stringer_gauge"
+          }
+        },
+        {
+          "id": "det_longitudinal_starboard_upper",
+          "op": "LONGITUDINAL_ON_SHELL",
+          "args": {
+            "shell": "@hull",
+            "side": "starboard",
+            "z": "$upper_stringer_z",
+            "start_x": "$block_aft",
+            "end_x": "$block_fore",
+            "width": "$stringer_width",
+            "thickness": "$stringer_gauge"
+          }
+        }
+      ]
+    },
+    {
+      "id": "PRODUCTION",
+      "ops": [
+        {
+          "id": "prod_spool_ballast",
+          "op": "SPOOL",
+          "args": {
+            "route": "@ga_route_ballast",
+            "outer_diameter": "$ballast_od",
+            "wall": "$ballast_wall",
+            "bend_radius": "$ballast_bend"
+          }
+        },
+        {
+          "id": "prod_spool_service_water",
+          "op": "SPOOL",
+          "args": {
+            "route": "@ga_route_service_water",
+            "outer_diameter": "$water_od",
+            "wall": "$water_wall",
+            "bend_radius": "$water_bend"
+          }
+        },
+        {
+          "id": "prod_passage_ballast_divider",
+          "op": "PASSAGE",
+          "args": {
+            "host": "@det_bulkhead_divider_station",
+            "route": "@ga_route_ballast",
+            "diameter": "$ballast_passage_diameter"
+          }
+        },
+        {
+          "id": "prod_passage_service_water_divider",
+          "op": "PASSAGE",
+          "args": {
+            "host": "@prod_passage_ballast_divider",
+            "route": "@ga_route_service_water",
+            "diameter": "$water_passage_diameter"
+          }
+        }
+      ]
+    },
+    {
+      "id": "OUTFIT",
+      "ops": [
+        {
+          "id": "outfit_ballast_inlet_flange",
+          "op": "OUTFIT_FITTING",
+          "args": {
+            "spool": "@prod_spool_ballast",
+            "end": "start",
+            "kind": "flange",
+            "outer_diameter": "$ballast_flange_od",
+            "thickness": "$ballast_flange_thickness"
+          }
+        },
+        {
+          "id": "outfit_service_water_inlet_flange",
+          "op": "OUTFIT_FITTING",
+          "args": {
+            "spool": "@prod_spool_service_water",
+            "end": "start",
+            "kind": "flange",
+            "outer_diameter": "$water_flange_od",
+            "thickness": "$water_flange_thickness"
+          }
+        }
+      ]
+    }
+  ]
+}

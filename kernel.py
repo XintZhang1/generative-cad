@@ -1,7 +1,5 @@
-"""SolveSpace sketch constraints, OCCT feature replay, equivalence and STEP I/O."""
-
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import lru_cache, cached_property
 from math import isfinite
 from threading import Lock
 
@@ -13,6 +11,7 @@ from OCP.BRepCheck import BRepCheck_Analyzer
 from OCP.BRepGProp import BRepGProp
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeCylinder, BRepPrimAPI_MakePrism
 from OCP.GProp import GProp_GProps
+from OCP.Precision import Precision
 from OCP.IFSelect import IFSelect_RetDone
 from OCP.STEPControl import STEPControl_AsIs, STEPControl_Reader, STEPControl_Writer
 from OCP.TopAbs import TopAbs_SOLID
@@ -20,10 +19,11 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS_Compound, TopoDS_Shape
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
 
+from native_faults import component
 from history import DesignError, group_holes, members, resolve
 
 
-_sketch_lock = Lock()  # libslvs exposes a process-wide sketch workspace.
+_sketch_lock = Lock()
 
 
 def solved():
@@ -34,7 +34,7 @@ def solved():
 
 @lru_cache(maxsize=512)
 def rectangle(x, y, length, width):
-    with _sketch_lock:
+    with component("constraints"), _sketch_lock:
         slvs.clear_sketch()
         plane = slvs.add_base_2d(1)
         x0, y0 = x - length / 2, y - width / 2
@@ -57,7 +57,7 @@ def rectangle(x, y, length, width):
 
 @lru_cache(maxsize=1024)
 def circle(x, y, radius):
-    with _sketch_lock:
+    with component("constraints"), _sketch_lock:
         slvs.clear_sketch()
         plane = slvs.add_base_2d(1)
         normal = slvs.add_normal_3d(1, 1, 0, 0, 0)
@@ -102,6 +102,8 @@ def volume(shape):
 
 
 def solid_volume(shape):
+    from local_topology import check_domain
+    check_domain(shape)
     solids = TopExp_Explorer(shape, TopAbs_SOLID)
     if not solids.More() or not BRepCheck_Analyzer(shape).IsValid():
         raise DesignError("A valid solid is required.")
@@ -116,11 +118,16 @@ def solid_volume(shape):
 
 @dataclass
 class State:
-    shape: TopoDS_Shape
+    geometry: TopoDS_Shape
     plate: dict
     bosses: dict
     top: float
     volume: float
+
+    @cached_property
+    def shape(self):
+        from local_topology import topology_shape
+        return topology_shape(self.geometry)
 
 
 def make_plate(feature):
@@ -142,7 +149,7 @@ def advance(state, feature, *, require_effect=True):
     if kind == "boss":
         x, y, r, h = (feature[k] for k in ("x", "y", "radius", "height"))
         on_plate(plate, x, y, r, r)
-        shape = boolean(state.shape, cylinder(x, y, r, t, h), join=True)
+        shape = boolean(state.geometry, cylinder(x, y, r, t, h), join=True)
         bosses = {**bosses, feature["id"]: feature}
         top = max(top, t + h)
     elif kind == "pocket":
@@ -151,7 +158,7 @@ def advance(state, feature, *, require_effect=True):
         if depth >= t:
             raise DesignError("A blind pocket must leave a floor.")
         tool = rectangular_prism(x, y, length, width, t, -depth)
-        shape = boolean(state.shape, tool)
+        shape = boolean(state.geometry, tool)
     elif kind in ("hole", "holes", "bore"):
         tools = TopoDS_Compound()
         builder = BRep_Builder()
@@ -167,7 +174,7 @@ def advance(state, feature, *, require_effect=True):
             r = item["radius"]
             on_plate(plate, x, y, r, r)
             builder.Add(tools, cylinder(x, y, r, -1, top + 2))
-        shape = boolean(state.shape, tools)
+        shape = boolean(state.geometry, tools)
     else:
         raise DesignError(f"Cannot apply {kind!r} to an existing body.")
     value = solid_volume(shape)
@@ -184,7 +191,6 @@ def replay(operations, *, require_effect=False):
 
 
 def replay_events(events, *, require_effect=False):
-    """Reference interpreter for an already validated event tape. Edits trigger regeneration."""
     feature_tree, by_id = [], {}
     state = None
     for event in events:
@@ -205,12 +211,15 @@ def replay_events(events, *, require_effect=False):
 
 
 def difference(a, b):
-    # Check both oriented differences. Equal volume alone misses displaced holes.
     pieces = (boolean(a, b), boolean(b, a))
     if not all(BRepCheck_Analyzer(shape).IsValid() for shape in pieces):
         raise DesignError("OCCT could not certify the Boolean difference.")
     left, right = (abs(volume(shape)) for shape in pieces)
-    tolerance = max(1e-5, 1e-9 * max(volume(a), volume(b)))
+    surface = GProp_GProps()
+    BRepGProp.SurfaceProperties_s(a, surface)
+    area_a = surface.Mass()
+    BRepGProp.SurfaceProperties_s(b, surface)
+    tolerance = (area_a + surface.Mass()) * Precision.Confusion_s()
     return {
         "raw_only_mm3": left,
         "simplified_only_mm3": right,
@@ -224,7 +233,7 @@ def simplify(events, *, require_effect=False):
     proposed = group_holes(flat)
     original = replay_events(events, require_effect=require_effect)
     rebuilt = replay(proposed, require_effect=require_effect)
-    proof = difference(original.shape, rebuilt.shape)
+    proof = difference(original.geometry, rebuilt.geometry)
     if not proof["equivalent"]:
         raise DesignError(f"History rewrite failed the OCCT comparison: {proof}")
     return proposed, rebuilt, proof

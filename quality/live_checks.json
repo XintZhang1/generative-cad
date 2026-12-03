@@ -1,0 +1,242 @@
+{
+  "provider": "DeepSeek-V4.1-Flash",
+  "thinking": "disabled",
+  "review": "Codex checked each displayed action against the stated civil work order and native witnesses.",
+  "runs": [
+    {
+      "work_order": "bicycle_pivot_sleeve",
+      "case_id": "23ec6190c4162bf33e0e9525373c792002cee33b9e6531c14b76c7d6e841f12b",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "45023923ba3b4dee59adbff6b2e174cf8cb08c5c509885fecfadff986e75ad58"
+      },
+      "source_geometry": null,
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "ef260f1911a7a9f0b7c4fd3677178e7f6398f8eafaa958557d43e34700028946",
+          "api_id": "f6475e61-7998-4965-9966-e0b80ea99d6e",
+          "elapsed_s": 1.384,
+          "cache_hit_tokens": 2432,
+          "link": "70e70602126f804a295a00ff4c07dbae149367048cb3f61c470a4636d3d92e47",
+          "native_events": [
+            "snapshot"
+          ],
+          "encoding_bytes": 285
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "a1a4fa8f8b70a8aea05fbe3d7a161189614968672745deea0ccae1a40aa0bbaf",
+          "api_id": "dbd1541f-5961-43e2-82af-801557734b58",
+          "elapsed_s": 0.711,
+          "cache_hit_tokens": 2304,
+          "input_encoding_link": "70e70602126f804a295a00ff4c07dbae149367048cb3f61c470a4636d3d92e47"
+        },
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "e831c651b5c96e524e849f854dd2b83b5ed65d84788c4fa7a73b845144977a64",
+          "api_id": "fa38c3c0-9629-4deb-ba37-786cc2631cc8",
+          "elapsed_s": 0.833,
+          "cache_hit_tokens": 2304,
+          "link": "5b37fb0d0586bf89c2975405f8f6f125f9cdb292d3e31f4dfb5f5edfc63a1d97",
+          "native_events": [
+            "path_advanced"
+          ],
+          "encoding_bytes": 186
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "5c5d0945834c28722f0048e2592a6575f202d9d1d31f31761a707a217e37736c",
+          "api_id": "0800f2a3-af14-45b3-b7f6-4b9fffb33dd0",
+          "elapsed_s": 0.505,
+          "cache_hit_tokens": 2816,
+          "input_encoding_link": "5b37fb0d0586bf89c2975405f8f6f125f9cdb292d3e31f4dfb5f5edfc63a1d97"
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "load_face": ">Z",
+          "measurements_si": {
+            "load_area_m2": 0.0011780972450961724,
+            "nominal_traction_pa": 848826.3631567751
+          },
+          "required": true,
+          "source": "OCCT face area / nominal normal traction",
+          "status": "within_limit",
+          "support_face": "<Z"
+        },
+        "geometry": {
+          "active": "bore_hole",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "center_on_z_axis": true,
+          "diameter": "$bore",
+          "entry_face": ">Z",
+          "openings": [
+            {
+              "connected_through": true,
+              "diameter_vs_symbol": "equal"
+            }
+          ],
+          "source": "OCCT connected cylindrical wall",
+          "status": "verified"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        true
+      ],
+      "reviewer": "Codex, sleeve work-order acceptance",
+      "stop": {}
+    },
+    {
+      "work_order": "napa_wash_water",
+      "case_id": "e2dbe6ce0d0c1becb7230d9c8c3c5ec42a24b67fbabfbd3896d70563ab9e9bdc",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "45023923ba3b4dee59adbff6b2e174cf8cb08c5c509885fecfadff986e75ad58"
+      },
+      "source_geometry": {
+        "NAPA-OHCM_MID-SHIP-V286.zip": "7f64eff2ef7bf5a20ec27d3d49437daa1daf5b2930508e325599bdca161b5416",
+        "NAPA-OHCM.source.json": "71626a0da1a96a51bbe79d57f4125b437311f0d582a88a69fffa8ee825e86824"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "1ae1c6109d462a066e3935a92514a3d30202963eefef3921af07866a7e00e2ec",
+          "api_id": "76cf9c2f-7b4a-4d3a-9e35-a6e6b44941ad",
+          "elapsed_s": 1.038,
+          "cache_hit_tokens": 1024,
+          "link": "222b2fa71f6483a51e21395e6e99b6ec79be7ba705ae508b823f42c071bfbe85",
+          "native_events": [
+            "snapshot"
+          ],
+          "encoding_bytes": 141
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "1a1599fbccb0833f1fd4287e2fdabb75aab81feb5501151b6cc0e25805ff2700",
+          "api_id": "6382bca4-a00e-4398-936f-1f62052f3321",
+          "elapsed_s": 0.635,
+          "cache_hit_tokens": 1024,
+          "input_encoding_link": "222b2fa71f6483a51e21395e6e99b6ec79be7ba705ae508b823f42c071bfbe85"
+        },
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "96e3eef934c3305ff94e0377246abcd184808181aef6fd6efa15fe7ad40fe62d",
+          "api_id": "15716642-c623-4c00-be80-00ffe16b6689",
+          "elapsed_s": 0.463,
+          "cache_hit_tokens": 1664,
+          "link": "fc136550d31b9648caabd67129c97c5d7054a273709d633950375ccf58f03840",
+          "native_events": [
+            "check_failed"
+          ],
+          "encoding_bytes": 93
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "ecbf642a8dde98a2e01e883d09522f9c439b6c99af2e367208733f32e3713993",
+          "api_id": "e6268ad7-65e7-4230-994c-d2547ee96bb1",
+          "elapsed_s": 0.571,
+          "cache_hit_tokens": 1920,
+          "input_encoding_link": "fc136550d31b9648caabd67129c97c5d7054a273709d633950375ccf58f03840"
+        },
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "a89712eb715cee67df5cd3ddd2a6f4eef5676cae1f7b986484d5c168c1624016",
+          "api_id": "7382d3bf-90e3-4cf4-839a-9843f5ceeec8",
+          "elapsed_s": 1.087,
+          "cache_hit_tokens": 1792,
+          "link": "e9c7fc6cc90bdbc710d61e9db5208c0f32475d81a0856e4c2969ce3d69276168",
+          "native_events": [
+            "path_advanced"
+          ],
+          "encoding_bytes": 425
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "2489bcafc601c95b40aa0c3c3be7be5c5d1662b9fa1e23d2f0e6f69b1bb523a5",
+          "api_id": "46536c14-0a25-4f77-aa51-eb2841bfe07d",
+          "elapsed_s": 0.566,
+          "cache_hit_tokens": 2176,
+          "input_encoding_link": "e9c7fc6cc90bdbc710d61e9db5208c0f32475d81a0856e4c2969ce3d69276168"
+        },
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "b5b3efb72c4d4de568b0f820610a28de68e11272eedd49d215dd0ed3df4dc663",
+          "api_id": "ad4f18da-ca39-4100-86e1-f0ef240159d3",
+          "elapsed_s": 0.632,
+          "cache_hit_tokens": 2304,
+          "link": "75a7719d85ae7f6d363827b6d8dbd01e4719a09d4d461ba0d2048aeb1946eba6",
+          "native_events": [
+            "path_advanced"
+          ],
+          "encoding_bytes": 128
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "f4d90a2d7d672b8f63cb4fbce8945d50c743db3fd43f57ac54e4b48d6de495cc",
+          "api_id": "cf1779d7-aa95-4705-ac65-9e88a02d6753",
+          "elapsed_s": 0.52,
+          "cache_hit_tokens": 2816,
+          "input_encoding_link": "75a7719d85ae7f6d363827b6d8dbd01e4719a09d4d461ba0d2048aeb1946eba6"
+        },
+        {
+          "purpose": "environment_encoding",
+          "request_sha256": "1d0c028891ef1abd5a0dc815fbb38e8885b151854d858b454e5dba31c5f05a0f",
+          "api_id": "95f83710-03d0-4eaa-b94c-d7e4863187cb",
+          "elapsed_s": 0.77,
+          "cache_hit_tokens": 2944,
+          "link": "d8b3ccb5635266625f2ddaede405251e18c4374e4263345cf0b9c0b03d04eb02",
+          "native_events": [
+            "path_advanced"
+          ],
+          "encoding_bytes": 183
+        },
+        {
+          "purpose": "decision",
+          "request_sha256": "5bc061686235cdba8ebd3b7e6740b037bc03666f748b8b81af8126fbe378ca11",
+          "api_id": "af1d8d9d-e5ef-4cd7-9319-86a1c542f53b",
+          "elapsed_s": 0.814,
+          "cache_hit_tokens": 3328,
+          "input_encoding_link": "d8b3ccb5635266625f2ddaede405251e18c4374e4263345cf0b9c0b03d04eb02"
+        }
+      ],
+      "finish": {
+        "material_at_route": {
+          "S2": true,
+          "S8": false
+        },
+        "passed_interventions": [
+          "current",
+          "selected_od",
+          "other_od",
+          "shift_host"
+        ],
+        "volume_m3": 0.06730735091754116
+      },
+      "ready_when_requested": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "reviewer": "Codex, NAPA work-order acceptance",
+      "stop": {}
+    }
+  ]
+}

@@ -35,8 +35,8 @@ def validate_feature(feature):
         value = feature[key]
         if key == "on":
             identifier(value)
-        elif type(value) not in (int, float) or abs(value) > 10000 or not isfinite(value):
-            raise DesignError(f"{kind}.{key} must be a finite dimension within 10000 mm.")
+        elif type(value) not in (int, float) or not isfinite(value):
+            raise DesignError(f"{kind}.{key} must be finite.")
         elif key not in ("x", "y") and value < 0.01:
             raise DesignError(f"{kind}.{key} must be at least 0.01 mm.")
 

@@ -1,0 +1,12 @@
+{
+  "dialect": "cadquery-2.8",
+  "units": "m",
+  "bindings": {"length": 0.12, "width": 0.08, "height": 0.04, "edge_budget": 0.00004},
+  "quantities": {"length": "length", "width": "length", "height": "length", "edge_budget": "length"},
+  "history": [
+    {"id": "xy", "op": "Workplane", "args": ["XY"]},
+    {"id": "block", "op": "box", "on": "xy", "args": ["$length", "$width", "$height"]},
+    {"id": "upper_back", "op": "edges", "on": "block", "args": [">Y and >Z"]},
+    {"id": "part", "op": "localTolerance", "on": "upper_back", "args": ["$edge_budget"]}
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "CAD-ee3a739ac9bc",
+  "check": "rejected_statement",
+  "files": [
+    "deepseek_api.py"
+  ],
+  "digest": "ee3a739ac9bc73e2aa9dea0578dbb6a77bd329d8b35611a971d615a8ef4eb5a6",
+  "rejected_commit": "71c4b4be6f7848ea320503adf128bf20d8170be3",
+  "reason": "A JSON array or null has no CAD decision object. Allow repair rounds and retain the original provider response receipt."
+}

@@ -109,6 +109,7 @@ class DeepSeek:
             "model": FAMILY,
             "thinking": "disabled",
             "completion_requested": False,
+            "provider_response_received": False,
         }
         try:
             self.verify()
@@ -134,7 +135,11 @@ class DeepSeek:
     def decode(envelope, receipt):
         if not isinstance(envelope, dict):
             raise ProviderError("Invalid DeepSeek response envelope.")
-        receipt.update(id=envelope.get("id"), provider_model=envelope.get("model"))
+        receipt.update(
+            id=envelope.get("id"),
+            provider_model=envelope.get("model"),
+            provider_response_received=True,
+        )
         usage = envelope.get("usage") or {}
         for key in (
             "prompt_tokens",
@@ -158,5 +163,7 @@ class DeepSeek:
         content = message["content"]
         obj = json.loads(content)
         if not isinstance(obj, dict):
-            raise ProviderError("Expected a JSON object.")
+            raise IncompleteResponse(
+                "DeepSeek did not finish the requested JSON object."
+            )
         return obj, content

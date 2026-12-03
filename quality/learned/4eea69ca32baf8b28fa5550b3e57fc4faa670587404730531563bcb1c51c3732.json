@@ -1,0 +1,10 @@
+{
+  "id": "CAD-4eea69ca32ba",
+  "check": "rejected_statement",
+  "files": [
+    "environment_study.py"
+  ],
+  "digest": "4eea69ca32baf8b28fa5550b3e57fc4faa670587404730531563bcb1c51c3732",
+  "rejected_commit": "71c4b4be6f7848ea320503adf128bf20d8170be3",
+  "reason": "environment_study.py:155 When a provider raises an error without a receipt, `DecisionLoop` records a locally generated model-and-timing fallback under `receipt`. The study counts that fallback as a provider receipt, so a journal can report zero `attempts_without_receipts` even when the provider supplied none. Track receipt provenance separately while retaining the fallback elapsed time."
+}

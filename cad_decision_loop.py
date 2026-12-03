@@ -157,6 +157,7 @@ class DecisionLoop:
                     receipt = getattr(exc, "receipt", None) or {
                         "model": self.family,
                         "elapsed_s": perf_counter() - started,
+                        "provider_response_received": False,
                     }
                     self.record_call(
                         "provider_error",

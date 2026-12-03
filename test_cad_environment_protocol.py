@@ -10,7 +10,7 @@ from cad_environment import CadEnvironment
 from cad_mcp import connect
 from deepseek_api import DeepSeek, FAMILY, MODEL, ProviderError
 from environment_trace import checkpoint, initial
-from environment_study import jobs, pinned_digests, recorded_request
+from environment_study import jobs, pinned_digests, recorded_request, score
 from history import DesignError
 from plate_import import import_plate
 from test_deepseek_environment import Scripted, bore, sleeve
@@ -50,8 +50,8 @@ class ProtocolTests(unittest.TestCase):
                 envelope = super().request(method, endpoint, **kwargs)
                 if method == "POST":
                     envelope["choices"][0]["message"]["content"] = (
-                        "{"
-                        if len(self.requests) == 1
+                        ["{", "[]", "null"][len(self.requests) - 1]
+                        if len(self.requests) <= 3
                         else '{"kind":"ask","question":"Confirm?"}'
                     )
                 return envelope
@@ -60,14 +60,39 @@ class ProtocolTests(unittest.TestCase):
         loop = DecisionLoop(CadEnvironment(sleeve()), api, journal=rows.append)
         self.assertEqual(loop.suggest()["status"], "needs_designer")
         attempts = [r for r in rows if r["event"] in ("provider_error", "decision")]
-        self.assertEqual([r["event"] for r in attempts], ["provider_error", "decision"])
-        self.assertEqual(sum(r["prompt_cache_hit_tokens"] for r in loop.usage), 256)
+        self.assertEqual(
+            [r["event"] for r in attempts], ["provider_error"] * 3 + ["decision"]
+        )
+        self.assertEqual(sum(r["prompt_cache_hit_tokens"] for r in loop.usage), 512)
         previous = []
         for i, row in enumerate(attempts):
             previous = recorded_request(previous, row)
             self.assertEqual(previous, api.requests[i]["messages"])
             self.assertTrue(row["receipt"]["completion_requested"])
+            self.assertTrue(row["receipt"]["provider_response_received"])
             self.assertGreater(row["receipt"]["elapsed_s"], 0)
+
+    def test_local_error_timing_is_not_a_provider_receipt(self):
+        rows = []
+        loop = DecisionLoop(
+            CadEnvironment(sleeve()),
+            Scripted(ProviderError("offline")),
+            journal=rows.append,
+        )
+        self.assertEqual(loop.suggest()["status"], "provider_error")
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            raw = "\n".join(json.dumps(row) for row in rows).encode()
+            (folder / "sleeve.jsonl").write_bytes(raw)
+            result = score(
+                next(job for job in jobs() if job[0] == "sleeve"),
+                folder,
+                False,
+                sha256(raw).hexdigest(),
+            )
+        self.assertEqual(result["attempts_without_receipts"], 1)
+        self.assertEqual(result["unknown_call_count"], 1)
+        self.assertGreater(loop.usage[0]["elapsed_s"], 0)
 
     def test_study_replay_requires_pinned_receipts_and_a_reconstructible_request(self):
         with TemporaryDirectory() as temp:

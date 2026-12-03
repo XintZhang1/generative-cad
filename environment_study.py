@@ -119,6 +119,9 @@ def score(job, folder, live, expected_digest=None):
         if "request" in attempt or "request_delta" in attempt:
             previous = recorded_request(previous, attempt)
     receipts = [r["receipt"] for r in attempts if "receipt" in r]
+    provider_receipts = sum(
+        r.get("provider_response_received", bool(r.get("id"))) for r in receipts
+    )
     if any(
         r["receipt"].get("model") != FAMILY
         or r["receipt"].get("thinking") != "disabled"
@@ -152,7 +155,7 @@ def score(job, folder, live, expected_digest=None):
         "calls": sum(flag is True for flag in requested),
         "provider_attempts": len(attempts),
         "unknown_call_count": requested.count(None),
-        "attempts_without_receipts": len(attempts) - len(receipts),
+        "attempts_without_receipts": len(attempts) - provider_receipts,
         "api_seconds": round(sum(r.get("elapsed_s", 0) for r in receipts), 3),
         "cache_measured_calls": len(measured),
         "prompt_cache_hit_tokens": sum(r["prompt_cache_hit_tokens"] for r in measured),

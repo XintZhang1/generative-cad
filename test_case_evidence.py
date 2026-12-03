@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 from pathlib import Path
 import unittest
@@ -49,6 +50,15 @@ class PublishedEvidenceTests(unittest.TestCase):
             self.assertEqual(
                 calls, [(r["api_id"], r["request_sha256"]) for r in published["calls"]]
             )
+
+    def test_native_source_manifest_is_the_exact_recorded_artifact(self):
+        model = json.loads((ROOT / "quality/live_checks.json").read_bytes())
+        napa = next(r for r in model["runs"] if r["work_order"] == "napa_wash_water")
+        manifest = ROOT / "naval_data/NAPA-OHCM.source.json"
+        self.assertEqual(
+            sha256(manifest.read_bytes()).hexdigest(),
+            napa["source_geometry"][manifest.name],
+        )
 
     def test_public_sleeve_replays_without_api_or_hull_download(self):
         for line in (

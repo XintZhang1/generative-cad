@@ -1,6 +1,7 @@
 import json
+from contextvars import ContextVar
 from dataclasses import replace
-from inspect import signature
+from inspect import Parameter, signature
 from pathlib import Path
 
 from cad_sequence import DIALECT, context, replay, symbolic_view
@@ -14,6 +15,7 @@ from symbolic import NeedValues
 
 
 SAFETY_STEPS = 32
+_rollout_records_failures = ContextVar("rollout_records_failures", default=None)
 
 
 def step_budget(horizon):
@@ -92,7 +94,9 @@ class SequenceService:
         record_failures=None,
     ):
         if record_failures is None:
-            record_failures = mode != "local"
+            record_failures = _rollout_records_failures.get()
+            if record_failures is None:
+                record_failures = mode != "local"
         if self.policy is None:
             self.policy = SequencePolicy(
                 self.evidence.model_dir, kernel_candidate=self.kernel_candidate
@@ -268,11 +272,15 @@ class SequenceService:
 
 def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None):
     budget = step_budget(horizon)
-    evidence_options = {"record_failures": mode != "local"}
+    record = mode != "local"
+    evidence_options = {}
     try:
-        signature(service.recommend).bind_partial(**evidence_options)
+        parameters = signature(service.recommend).parameters
     except (ValueError, TypeError):
-        evidence_options = {}
+        parameters = {}
+    policy_arg = parameters.get("record_failures")
+    if policy_arg is not None and policy_arg.kind in (Parameter.KEYWORD_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
+        evidence_options["record_failures"] = record
     stage = stage_contract(
         stage if stage is not None else initial.document.get("process_stage")
     )
@@ -298,14 +306,18 @@ def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None)
         if expansion == 2 * budget:
             break
         verified, rejected = {}, []
-        options = service.recommend(
-            current,
-            mode if expansion == 0 else "local",
-            verified=verified,
-            rejected=rejected,
-            **evidence_options,
-            **({"stage": stage} if stage else {}),
-        )
+        token = _rollout_records_failures.set(record)
+        try:
+            options = service.recommend(
+                current,
+                mode if expansion == 0 else "local",
+                verified=verified,
+                rejected=rejected,
+                **evidence_options,
+                **({"stage": stage} if stage else {}),
+            )
+        finally:
+            _rollout_records_failures.reset(token)
         if first is None:
             first = options
         if rejected:

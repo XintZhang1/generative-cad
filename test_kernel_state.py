@@ -149,6 +149,13 @@ class KernelStateTests(unittest.TestCase):
                 self.policy = record_failures
                 return super().recommend(current, mode, verified=verified, rejected=rejected)
 
+        class Forward:
+            def __init__(self, service):
+                self.service = service
+
+            def recommend(self, *args, **kwargs):
+                return self.service.recommend(*args, **kwargs)
+
         class FixturePolicy:
             def options(self, current):
                 last = current.document["history"][-1]
@@ -174,6 +181,7 @@ class KernelStateTests(unittest.TestCase):
         )
         for mode in ("local", "assist"):
             self.assertEqual(checked_rollout(OriginalService(), initial, mode, 2)[-1], "finish")
+            self.assertEqual(checked_rollout(Forward(OriginalService()), initial, mode, 2)[-1], "finish")
             explicit = RequiresPolicy()
             self.assertEqual(checked_rollout(explicit, initial, mode, 2)[-1], "finish")
             self.assertEqual(explicit.policy, mode != "local")
@@ -194,10 +202,7 @@ class KernelStateTests(unittest.TestCase):
             teacher = FirstChoice()
             svc = SequenceService(evidence=Evidence(state_dir=tmp, version="unversioned"),
                                   policy=FixturePolicy(), provider=teacher)
-            class Forward:
-                def recommend(self, *args, **kwargs):
-                    return svc.recommend(*args, **kwargs)
-            _, _, _, assisted_trace, _ = checked_rollout(Forward(), initial, "assist", 2)
+            _, _, _, assisted_trace, _ = checked_rollout(Forward(svc), initial, "assist", 2)
             suffix_failures = [failure for row in assisted_trace if row.get("depth", 0) > 0
                                for failure in row.get("rejected", [])]
             self.assertTrue(suffix_failures)

@@ -1,0 +1,10 @@
+{
+  "id": "CAD-d8018ed262bc",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "d8018ed262bc764260361982a545aa0681c77d2486896ce40598bf70ed2fae94",
+  "rejected_commit": "54a05b067ae16df6268e1b46558968a26f51f967",
+  "reason": "legacy_sequence_runtime.py:273 A forwarding wrapper can accept arbitrary keywords while its underlying method rejects them. Preserve the original call shape and carry the standard service's runtime policy through task-local context."
+}

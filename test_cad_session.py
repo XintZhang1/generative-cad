@@ -110,6 +110,7 @@ class SessionTests(unittest.TestCase):
             host_factory=host,
             ahead=ahead,
         )
+        self.addCleanup(session.transport.thread.join, 12)
         self.addCleanup(session.stop)
         return session
 
@@ -141,8 +142,10 @@ class SessionTests(unittest.TestCase):
             self.assertEqual(
                 memory["evidence"], json.loads(enc[-1]["content"])["evidence"]
             )
-            self.assertTrue(memory["code"].startswith("λ∶"))
-            self.assertEqual(req[:-1], enc[:-1])
+            self.assertNotIn("code", memory)
+            self.assertEqual(req[-2]["role"], "assistant")
+            self.assertTrue(req[-2]["content"].startswith("λ∶"))
+            self.assertEqual(req[:-2], enc)
         verified = json.loads(script.encodings[1][-2]["content"])
         self.assertEqual(verified["event"], "path_advanced")
         self.assertEqual(verified["delta"]["set"]["through_bore"]["status"], "verified")
@@ -163,7 +166,7 @@ class SessionTests(unittest.TestCase):
         again = self.session(search, ahead=0)
         self.assertEqual(again.next(15)["decision"], BORE)
         self.assertIn(case_id, search.requests[0][1]["content"])
-        feedback = json.loads(search.requests[1][-2]["content"])
+        feedback = json.loads(search.encodings[1][-2]["content"])
         self.assertEqual(feedback["check"]["matches"][0]["case_id"], case_id)
         self.assertEqual(
             search.requests[0], search.requests[1][: len(search.requests[0])]
@@ -253,7 +256,11 @@ class SessionTests(unittest.TestCase):
         session.stop()
         self.assertFalse(session.worker.is_alive())
         release.set()
-        session.worker.join(5)
+        session.transport.thread.join(5)
+        physical = self.store.provider_calls(session.id)
+        self.assertEqual([c["purpose"] for c in physical], ["environment_encoding", "decision"])
+        self.assertTrue(physical[-1]["discarded"])
+        self.assertIsNotNone(physical[-1]["receipt"])
         self.assertFalse(session.worker.is_alive())
         self.assertFalse(session.path)
         self.assertEqual(self.store.triage(), [])
@@ -476,7 +483,7 @@ class SessionTests(unittest.TestCase):
         compact = checkpoint(actions.requests[-1], "CAD", session.observe(), budget=1)
         batch = feedback_request(compact, 0)
         self.assertEqual(batch[1], memory["link"])
-        self.assertIn(memory["code"], compact[1]["content"])
+        self.assertEqual(actions.requests[-1][-2]["content"], json.loads(compact[1]["content"])["code"])
         self.assertIn("snapshot", [e["event"] for e in batch[3]])
         self.assertEqual(batch[3][-1]["prior"], diag)
 

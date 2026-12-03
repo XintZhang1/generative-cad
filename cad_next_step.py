@@ -68,6 +68,8 @@ def main():
     fetch.add_argument("fixture", choices=["kcs", "napa"])
     cmd.add_parser("cases")
     cmd.add_parser("triage")
+    usage = cmd.add_parser("usage", help="Provider receipt and token-weighted prefix cache measurements.")
+    usage.add_argument("--session")
     verify = cmd.add_parser("verify")
     verify.add_argument("--cases", type=Path, help="Read an exported case JSONL file.")
     kb = cmd.add_parser("search")
@@ -106,6 +108,10 @@ def main():
             {**source, "reviewer": args.reviewer}, store, ahead=args.ahead
         )
         serve(session, sys.stdin, sys.stdout)
+    elif args.cmd == "usage":
+        from cache_usage import usage_report
+
+        emit(usage_report(store.provider_calls(args.session)), sys.stdout)
     elif args.cmd == "verify":
         from case_replay import verify_case
 

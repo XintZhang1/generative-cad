@@ -93,12 +93,19 @@ def checkpoint(messages, instruction, observation, budget=CHECKPOINT_BYTES):
         None,
     )
     base = initial(instruction, observation)
-    for message in reversed(messages):
+    for index in range(len(messages) - 1, -1, -1):
+        message = messages[index]
         if message["role"] != "user":
             continue
         record = json.loads(message["content"])
         if record.get("event") in {"encoded_feedback", "encoding_checkpoint"}:
-            base.insert(1, frame("encoding_checkpoint", record["revision"], link=record["link"], code=record["code"]))
+            code = record.get("code")
+            if code is None:
+                previous = messages[index - 1]
+                if index == 0 or previous["role"] != "assistant":
+                    raise ValueError("Environment encoding lost its author message.")
+                code = previous["content"]
+            base.insert(1, frame("encoding_checkpoint", record["revision"], link=record["link"], code=code))
             break
     if recent:
         base.append(

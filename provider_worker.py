@@ -5,8 +5,9 @@ from threading import Condition, Thread
 
 
 class ProviderWorker:
-    def __init__(self, provider):
+    def __init__(self, provider, *, store, session):
         self.provider = provider
+        self.store, self.session = store, session
         self.condition = Condition()
         self.job = None
         self.closed = False
@@ -19,26 +20,35 @@ class ProviderWorker:
                 self.condition.wait_for(lambda: self.closed or self.job is not None)
                 if self.closed:
                     return
-                epoch, call, args, future = self.job
+                epoch, purpose, call, args, future = self.job
                 self.job = None
             if epoch.is_set():
                 future.cancel()
                 continue
             try:
-                value = call(*args)
+                call_id = self.store.start_call(self.session, purpose)
+                try:
+                    value = call(*args)
+                except Exception as exc:
+                    self.store.finish_call(
+                        call_id, getattr(exc, "receipt", None) or {}, epoch.is_set(),
+                        type(exc).__name__,
+                    )
+                    raise
+                self.store.finish_call(call_id, value.receipt, epoch.is_set(), None)
             except Exception as exc:
                 future.set_exception(exc)
             else:
                 future.set_result(value)
 
-    def call(self, epoch, method, *args):
+    def call(self, epoch, purpose, method, *args):
         future = Future()
         with self.condition:
             if self.closed or epoch.is_set():
                 raise CancelledError()
             if self.job is not None:
                 self.job[-1].cancel()
-            self.job = epoch, method, args, future
+            self.job = epoch, purpose, method, args, future
             self.condition.notify()
         while not epoch.is_set():
             try:
@@ -63,10 +73,10 @@ class EpochProvider:
 
     def encode_feedback(self, messages):
         return self.worker.call(
-            self.epoch, self.worker.provider.encode_feedback, messages
+            self.epoch, "environment_encoding", self.worker.provider.encode_feedback, messages
         )
 
     def generate_turn(self, task, messages):
         return self.worker.call(
-            self.epoch, self.worker.provider.generate_turn, task, messages
+            self.epoch, "decision", self.worker.provider.generate_turn, task, messages
         )

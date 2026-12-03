@@ -61,7 +61,7 @@ class DesignSession:
             if self.host:
                 self.host.close()
             raise
-        self.transport = ProviderWorker(self.loop.provider)
+        self.transport = ProviderWorker(self.loop.provider, store=store, session=self.id)
         self.worker = Thread(target=self._produce, name="cad-lookahead", daemon=True)
         self.worker.start()
 

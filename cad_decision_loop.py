@@ -14,7 +14,7 @@ from deepseek_api import (
     TransientProviderError,
 )
 from design_context import model_context
-from environment_codec import authored_frame, feedback_request, digest
+from environment_codec import authored_frame, decision_input, feedback_request, digest
 from environment_trace import check_frame, checkpoint, delta, frame, initial, references
 from history import DesignError
 from native_faults import BackendFault
@@ -27,7 +27,7 @@ The preceding native events since the previous encoded_feedback are your input, 
 Invent your own compact representation of the relevant observed changes, symbols, references, process intent and actual checks.
 Use whatever notation, alphabet, ordering, structure or text best serves your next decision. There is no human-readable format or required vocabulary.
 Return only that code as ordinary UTF-8 text. Encode evidence, without planning future actions or narrating reasoning.
-When the last frame is encoded_feedback, use its code together with the authoritative native observations and committed prefix to choose the next action.
+When the last frame is encoded_feedback, your immediately preceding assistant message is the verbatim environment code. Use it with the authoritative native observations and committed prefix to choose the next action.
 An encoding_checkpoint carries your own previous code after context compaction. Only native observations establish facts.
 In decision mode you are the only sequence decision maker in an interactive CAD editor. Study the
 current task, observations, history and designer feedback. Choose ONE next decision in JSON with
@@ -205,7 +205,7 @@ class DecisionLoop:
                         native_events=events,
                         representation=memory,
                     )
-                    messages = [*messages, memory]
+                    messages = decision_input(request_messages, memory)
                 if cancelled():
                     return {"status": "stale"}
                 phase = "decision"

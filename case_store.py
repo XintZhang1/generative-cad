@@ -54,6 +54,10 @@ CREATE TABLE IF NOT EXISTS faults (
  code TEXT NOT NULL, occurrences INTEGER NOT NULL, witness TEXT NOT NULL, state TEXT NOT NULL,
  PRIMARY KEY(session,signature));
 CREATE TABLE IF NOT EXISTS cases (id TEXT PRIMARY KEY, session TEXT NOT NULL, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS provider_calls (
+ id INTEGER PRIMARY KEY, session TEXT NOT NULL REFERENCES sessions, purpose TEXT NOT NULL,
+ receipt TEXT, discarded INTEGER, error TEXT);
+CREATE INDEX IF NOT EXISTS provider_calls_session ON provider_calls(session);
 CREATE TABLE IF NOT EXISTS knowledge (
  id INTEGER PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases, dialect TEXT NOT NULL,
  summary TEXT NOT NULL, evidence TEXT NOT NULL, UNIQUE(case_id,summary));
@@ -95,6 +99,32 @@ class CaseStore:
                 "INSERT INTO events(session,revision,kind,body) VALUES(?,?,?,?)",
                 (session, revision, kind, encode(body)),
             )
+
+    def start_call(self, session, purpose):
+        with self.connection() as db:
+            return db.execute(
+                "INSERT INTO provider_calls(session,purpose) VALUES(?,?)",
+                (session, purpose),
+            ).lastrowid
+
+    def finish_call(self, call_id, receipt, discarded, error):
+        with self.connection() as db:
+            db.execute(
+                "UPDATE provider_calls SET receipt=?,discarded=?,error=? WHERE id=?",
+                (encode(receipt), int(discarded), error, call_id),
+            )
+
+    def provider_calls(self, session=None):
+        sql = "SELECT session,purpose,receipt,discarded,error FROM provider_calls"
+        with self.connection() as db:
+            rows = db.execute(
+                sql + (" WHERE session=?" if session else "") + " ORDER BY id",
+                (session,) if session else (),
+            )
+            return [
+                {**dict(row), "receipt": json.loads(row["receipt"]) if row["receipt"] is not None else None}
+                for row in rows
+            ]
 
     def fault(self, session, component, code, witness):
         action = witness.get("action", {})

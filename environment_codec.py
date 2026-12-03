@@ -52,3 +52,14 @@ def authored_frame(revision, parent, evidence, content):
         link=link,
         code=content,
     )
+
+
+def decision_input(encoding_request, memory):
+    """Preserve the actual input and verbatim assistant output at provider cache boundaries."""
+    record = json.loads(memory["content"])
+    code = record.pop("code")
+    return [
+        *encoding_request,
+        {"role": "assistant", "content": code},
+        {"role": "user", "content": encode(record)},
+    ]

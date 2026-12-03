@@ -140,6 +140,10 @@ class KernelStateTests(unittest.TestCase):
         from legacy_sequence_runtime import SequenceService, checked_rollout
         from quality_oracle import equivalent
 
+        class OriginalService:
+            def recommend(self, current, mode, *, verified, rejected):
+                return [{"op":STOP, "status":"finish"}]
+
         class FixturePolicy:
             def options(self, current):
                 last = current.document["history"][-1]
@@ -163,6 +167,8 @@ class KernelStateTests(unittest.TestCase):
         initial = replay(
             parse_program("import cadquery as cq\nresult=cq.Workplane().box(12,10,8)")
         )
+        for mode in ("local", "assist"):
+            self.assertEqual(checked_rollout(OriginalService(), initial, mode, 2)[-1], "finish")
         with tempfile.TemporaryDirectory() as tmp:
             svc = SequenceService(
                 evidence=Evidence(state_dir=tmp), policy=FixturePolicy()

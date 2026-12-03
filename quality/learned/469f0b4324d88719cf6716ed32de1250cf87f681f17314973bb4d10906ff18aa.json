@@ -1,0 +1,10 @@
+{
+  "id": "CAD-469f0b4324d8",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "469f0b4324d88719cf6716ed32de1250cf87f681f17314973bb4d10906ff18aa",
+  "rejected_commit": "28a656b544ee7477bd6e5555427f048a3d41c900",
+  "reason": "legacy_sequence_runtime.py:300 Existing injected recommendation services lack the optional evidence keyword. Pass it only when the service explicitly accepts it."
+}

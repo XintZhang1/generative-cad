@@ -1,7 +1,7 @@
 """Record and score paired public work orders and a symbolic CAD prefix via real stdio MCP."""
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -31,7 +31,53 @@ def jobs():
     )
 
 
-def score(job, folder, live):
+def pinned_digests(folder, manifest):
+    reference = json.loads(manifest.read_bytes())
+    actual = {
+        name: sha256((folder / (name + ".jsonl")).read_bytes()).hexdigest()
+        for name, *_ in jobs()
+    }
+    for run in (reference, reference.get("repeat_same_orders", {})):
+        expected = {row["case"]: row["journal_sha256"] for row in run.get("cases", [])}
+        if expected == actual:
+            return expected
+    raise ValueError(
+        "Journal hashes do not match a complete batch in the trusted manifest."
+    )
+
+
+def recorded_request(previous, row):
+    if "request" in row:
+        messages = row["request"]
+        added = messages
+    else:
+        patch = row["request_delta"]
+        keep, added = patch["keep"], patch["append"]
+        if (
+            type(keep) is not int
+            or not 0 <= keep <= len(previous)
+            or not isinstance(added, list)
+        ):
+            raise ValueError("Invalid recorded request prefix.")
+        messages = previous[:keep] + added
+    if (
+        not isinstance(messages, list)
+        or len(messages) < 2
+        or any(
+            not isinstance(m, dict)
+            or m.get("role") not in {"system", "user", "assistant"}
+            or not isinstance(m.get("content"), str)
+            for m in added
+        )
+        or messages[0]["role"] != "system"
+        or messages[1]["role"] != "user"
+        or messages[-1]["role"] != "user"
+    ):
+        raise ValueError("Incomplete recorded CAD request.")
+    return messages
+
+
+def score(job, folder, live, expected_digest=None):
     key, args, fixture, expected = job
     path = folder / (key + ".jsonl")
     if live:
@@ -57,8 +103,16 @@ def score(job, folder, live):
                 f"CAD MCP worker failed before opening {key} ({proc.returncode})."
             )
     raw = path.read_bytes()
+    digest = sha256(raw).hexdigest()
+    if not live and digest != expected_digest:
+        raise ValueError(
+            "Archived request or receipt differs from the trusted journal."
+        )
     rows = [json.loads(line) for line in raw.decode("utf8").splitlines()]
     decisions = [r for r in rows if r["event"] == "decision"]
+    previous = []
+    for decision in decisions:
+        previous = recorded_request(previous, decision)
     receipts = [r["receipt"] for r in decisions]
     if any(r["model"] != FAMILY or r["thinking"] != "disabled" for r in receipts):
         raise ValueError("Different provider contract in the evidence.")
@@ -76,7 +130,7 @@ def score(job, folder, live):
     ]
     result = {
         "case": key,
-        "journal_sha256": sha256(raw).hexdigest(),
+        "journal_sha256": digest,
         "verified_finish": complete,
         "calls": len(receipts),
         "api_seconds": round(sum(r["elapsed_s"] for r in receipts), 3),
@@ -116,7 +170,9 @@ def score(job, folder, live):
         )
         state = env.initial
         for action in accepted:
-            if action["kind"] != "finish":
+            if action["kind"] == "finish":
+                env.finish(state)
+            else:
                 state = env.apply(state, action)
         result.update(
             operations=accepted,
@@ -133,13 +189,24 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=ROOT / "quality/environment_loop.json",
+        help="Trusted live-run report containing the expected journal hashes for replay.",
+    )
     args = parser.parse_args()
     folder = args.out.resolve()
     folder.mkdir(parents=True, exist_ok=True)
     if not args.replay and any(folder.glob("*.jsonl")):
         parser.error("Use a fresh output directory to preserve recorded calls.")
-    with ThreadPoolExecutor(2) as pool:
-        rows = list(pool.map(lambda j: score(j, folder, not args.replay), jobs()))
+    expected = pinned_digests(folder, args.manifest) if args.replay else {}
+    with ProcessPoolExecutor(2) as pool:
+        runs = [
+            pool.submit(score, job, folder, not args.replay, expected.get(job[0]))
+            for job in jobs()
+        ]
+        rows = [run.result() for run in runs]
     hit = sum(r["prompt_cache_hit_tokens"] for r in rows)
     miss = sum(r["prompt_cache_miss_tokens"] for r in rows)
     report = {

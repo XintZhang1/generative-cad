@@ -1,0 +1,10 @@
+{
+  "id": "CAD-7e4942c2c6f4",
+  "check": "rejected_statement",
+  "files": [
+    "environment_study.py"
+  ],
+  "digest": "7e4942c2c6f4c1452cd2a74b9d77b9ddf3313310128dc834bca85ac748291204",
+  "rejected_commit": "f2eaf6cabdebe2d48c92d85ed13e9604a0d8af08",
+  "reason": "environment_study.py:142 \u2014 Replay scoring takes accepted actions from the journal and trusts the recorded finish event. It never reconstructs request_delta or compares the computed journal hash with a trusted expected digest. A changed request or receipt that retains the expected model and thinking labels can therefore still produce a passing replay score. Verify the archived request and receipt evidence before reporting a verified run, or report the result as geometry-only replay."
+}

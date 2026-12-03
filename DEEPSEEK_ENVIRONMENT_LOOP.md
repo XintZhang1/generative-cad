@@ -49,7 +49,8 @@
 
 ```powershell
 .\.venv\Scripts\python.exe environment_study.py --out out/mcp-study-new
-.\.venv\Scripts\python.exe environment_study.py --replay --out out/mcp-study-new
+Copy-Item out/mcp-study-new/report.json out/mcp-study-new-live-manifest.json
+.\.venv\Scripts\python.exe environment_study.py --replay --out out/mcp-study-new --manifest out/mcp-study-new-live-manifest.json
 .\.venv\Scripts\python.exe -m unittest test_deepseek_environment test_cad_environment_protocol
 ```
 

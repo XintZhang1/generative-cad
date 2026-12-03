@@ -45,6 +45,14 @@ def accept(doc, branch):
     return env.apply(env.initial, branch["decision"]).document
 
 
+def accept_from_editor(live_document, prepared_document, branch):
+    if "source_parent" not in branch:
+        return accept(live_document, branch)
+    if document_digest(live_document) != branch["source_parent"]:
+        raise DesignError("The editor has changed since this proposal was prepared.")
+    return accept(prepared_document, branch)
+
+
 class SequenceService:
     def __init__(self, evidence=None, provider=None):
         self.evidence = (
@@ -54,27 +62,29 @@ class SequenceService:
 
     def environment(self, doc, mode, *, stage=None):
         from plate_import import import_plate, is_plate
+        from process_stage import stage_contract, stage_identity, stage_observation
 
         if is_plate(doc):
             doc = import_plate(doc)
-        if stage is not None:
-            doc = {**doc, "process_stage": stage}
+        automatic = doc.get("process_planning") == "auto"
+        previous = doc.get("stage_plan") if automatic else None
+        saved = stage_contract(previous["process_stage"]) if previous else None
+        active = stage if stage is not None else saved
+        if active is not None:
+            doc = {**doc, "process_stage": active}
         env = CadEnvironment(doc, self.evidence, maintain_authored=mode != "local")
-        if doc.get("process_planning") != "auto":
+        if not automatic:
             return env
-        from process_stage import stage_contract, stage_identity, stage_observation
         from stage_planning import create_plan
 
         current = env.initial.execution
-        if current is None:
-            return env
-        previous = doc.get("stage_plan")
-        saved = stage_contract(previous["process_stage"]) if previous else None
         if saved and (
-            mode == "local" or not stage_observation(saved, current)["complete"]
+            current is None
+            or mode == "local"
+            or not stage_observation(saved, current)["complete"]
         ):
             plan = previous
-        elif mode == "local":
+        elif current is None or mode == "local":
             return env
         else:
             plan = create_plan(current, self.provider, mode=mode, previous=previous)
@@ -85,6 +95,8 @@ class SequenceService:
             raise DesignError(
                 "The process plan must match the explicitly requested stage."
             )
+        if plan is previous:
+            return env
         return CadEnvironment(
             {
                 **env.initial.document,
@@ -159,6 +171,7 @@ def predict(
                             ),
                             "candidate": {
                                 "parent": document_digest(first),
+                                "source_parent": document_digest(doc),
                                 "decision": action,
                             },
                         }

@@ -1,6 +1,8 @@
 from argparse import Namespace
 import json
 from pathlib import Path
+from hashlib import sha256
+from tempfile import TemporaryDirectory
 import unittest
 
 from cad_decision_loop import DecisionLoop
@@ -8,6 +10,7 @@ from cad_environment import CadEnvironment
 from cad_mcp import connect
 from deepseek_api import DeepSeek, FAMILY, MODEL, ProviderError
 from environment_trace import checkpoint, initial
+from environment_study import jobs, pinned_digests, recorded_request
 from history import DesignError
 from plate_import import import_plate
 from test_deepseek_environment import Scripted, bore, sleeve
@@ -39,6 +42,41 @@ class Transport(DeepSeek):
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_study_replay_requires_pinned_receipts_and_a_reconstructible_request(self):
+        with TemporaryDirectory() as temp:
+            folder = Path(temp)
+            rows = []
+            for name, *_ in jobs():
+                path = folder / (name + ".jsonl")
+                path.write_bytes(json.dumps({"receipt": {"id": name}}).encode())
+                rows.append(
+                    {
+                        "case": name,
+                        "journal_sha256": sha256(path.read_bytes()).hexdigest(),
+                    }
+                )
+            manifest = folder / "trusted.json"
+            manifest.write_text(json.dumps({"cases": rows}), encoding="utf8")
+            self.assertEqual(len(pinned_digests(folder, manifest)), len(rows))
+            path.write_bytes(b'{"receipt":{"id":"changed"}}')
+            with self.assertRaisesRegex(ValueError, "trusted manifest"):
+                pinned_digests(folder, manifest)
+        request = [
+            {"role": "system", "content": "CAD"},
+            {"role": "user", "content": "snapshot"},
+        ]
+        self.assertEqual(recorded_request([], {"request": request}), request)
+        pair = [
+            {"role": "assistant", "content": "inspect"},
+            {"role": "user", "content": "result"},
+        ]
+        self.assertEqual(
+            recorded_request(request, {"request_delta": {"keep": 2, "append": pair}}),
+            request + pair,
+        )
+        with self.assertRaisesRegex(ValueError, "prefix"):
+            recorded_request(request, {"request_delta": {"keep": 4, "append": pair}})
+
     def test_no_thinking_on_all_online_roles_and_measured_cache_receipt(self):
         api = Transport()
         for mode in ("assist", "teacher", "maintenance"):

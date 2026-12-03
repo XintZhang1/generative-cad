@@ -12,7 +12,7 @@ from cad_sequence import DIALECT
 from deepseek_api import ProviderError, ProviderTurn
 from evidence import Evidence
 from history import DesignError
-from sequence_runtime import SequenceService, accept, predict
+from sequence_runtime import SequenceService, accept, accept_from_editor, predict
 
 
 class Scripted:
@@ -247,6 +247,35 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(loop.current.document["relations"]["bore"]["kind"], "half")
         self.assertNotIn("bore", loop.current.document["bindings"])
 
+    def test_saved_stage_constrains_a_prefix_after_its_symbol_is_resolved(self):
+        doc = sleeve()
+        doc["bindings"]["bore"] = None
+        del doc["relations"]["bore"]
+        doc["history"].append(
+            {"id": "bored", "on": "plane", "op": "hole", "args": ["$bore"]}
+        )
+        stage = {
+            "id": "round_edge",
+            "objective": "Round the edge",
+            "allowed_ops": ["fillet"],
+            "exit": {"active_op": "fillet"},
+        }
+        doc.update(
+            result="bored", process_planning="auto", stage_plan={"process_stage": stage}
+        )
+        with TemporaryDirectory() as temp:
+            db = Evidence(
+                state_dir=Path(temp), device="cad-environment", version="unversioned"
+            )
+            env = SequenceService(db, Scripted()).environment(doc, "local")
+            self.assertIsNone(env.initial.execution)
+            current = env.apply(
+                env.initial,
+                {"kind": "relate", "symbol": "bore", "expression": ["half", "outside"]},
+            )
+            with self.assertRaisesRegex(DesignError, "stage"):
+                env.finish(current)
+
     def test_process_finish_and_detached_intermediates(self):
         doc = sleeve()
         doc["process_stage"] = {
@@ -340,6 +369,13 @@ class EnvironmentTests(unittest.TestCase):
             original = json.loads((folder / "authored.json").read_bytes())
             candidate = result["recommendations"][0]["candidate"]
             self.assertEqual(accept(original, candidate), result["document"])
+            self.assertEqual(
+                accept_from_editor(sleeve(), original, candidate), result["document"]
+            )
+            with self.assertRaisesRegex(DesignError, "editor has changed"):
+                accept_from_editor(
+                    {**sleeve(), "context": "New working order."}, original, candidate
+                )
             with self.assertRaisesRegex(DesignError, "revision"):
                 accept({**original, "context": "Another brief"}, candidate)
             self.assertTrue((folder / "predicted.step").exists())

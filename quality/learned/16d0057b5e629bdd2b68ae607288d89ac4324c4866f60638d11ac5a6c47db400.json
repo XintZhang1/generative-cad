@@ -1,0 +1,10 @@
+{
+  "id": "CAD-16d0057b5e62",
+  "check": "rejected_statement",
+  "files": [
+    "cad_studio.py"
+  ],
+  "digest": "16d0057b5e629bdd2b68ae607288d89ac4324c4866f60638d11ac5a6c47db400",
+  "rejected_commit": "f2eaf6cabdebe2d48c92d85ed13e9604a0d8af08",
+  "reason": "cad_studio.py:304 \u2014 If the designer edits the live document after a proposal is displayed, adoption reloads the saved authored.json and passes that snapshot to accept(). The digest check therefore validates the proposal against its original parent, and replace() can overwrite the newer edits. Check the proposal against the live document revision before replacing it. The new adoption test exercises the digest helper directly and misses this GUI path."
+}

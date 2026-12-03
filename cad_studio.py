@@ -7,7 +7,7 @@ from pathlib import Path
 
 from cad_sequence import CATALOG, DIALECT
 from evidence import ROOT
-from sequence_runtime import SequenceService, accept
+from sequence_runtime import SequenceService, accept_from_editor
 
 
 EXAMPLE = ROOT / "examples" / "flanged_sleeve.json"
@@ -299,12 +299,16 @@ def studio(window, path=None, initial_context=None, initial_mode="assist", horiz
         choice = (chosen() or {}).get("candidate")
         if choice:
             root = Path(state["report"]["directory"])
-            replace(
-                accept(
-                    json.loads((root / "authored.json").read_text(encoding="utf8")),
+            try:
+                live = load_bytes(document_text().encode(), ".json", service.evidence.home)
+                proposed = accept_from_editor(
+                    live, json.loads((root / "authored.json").read_text(encoding="utf8")),
                     choice,
                 )
-            )
+            except (ValueError, OSError) as exc:
+                note.set(str(exc))
+                return
+            replace(proposed)
             with (root / "interaction.jsonl").open("a",encoding="utf8") as journal:
                 journal.write(json.dumps({"event":"designer_adopted","parent":choice["parent"],
                                           "decision":choice["decision"]},ensure_ascii=False)+"\n")

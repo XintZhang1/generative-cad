@@ -1,0 +1,10 @@
+{
+  "id": "CAD-acca89eaa914",
+  "check": "rejected_statement",
+  "files": [
+    "sequence_runtime.py"
+  ],
+  "digest": "acca89eaa914783a4d6f89e0413dd69e4a62ce0edb22448efe9dc3ec702ed90f",
+  "rejected_commit": "f2eaf6cabdebe2d48c92d85ed13e9604a0d8af08",
+  "reason": "sequence_runtime.py:69 \u2014 When an auto-planned document has a saved stage plan and its authored history needs a binding, environment() returns before loading the saved contract. If the model subsequently resolves the binding with relate, the same loop can propose operations and finish without the saved stage's restrictions when process_stage exists only inside stage_plan. Install and validate the saved contract before returning the unresolved state."
+}

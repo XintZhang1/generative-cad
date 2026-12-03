@@ -168,6 +168,24 @@ class KernelStateTests(unittest.TestCase):
                 evidence=Evidence(state_dir=tmp), policy=FixturePolicy()
             )
             out, sequence, _, trace, reason = checked_rollout(svc, initial, "local", 2)
+        class FirstChoice:
+            def __init__(self):
+                self.calls = 0
+
+            def generate(self, *args):
+                self.calls += 1
+                return {"choice":"C0", "relations":{}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            teacher = FirstChoice()
+            svc = SequenceService(evidence=Evidence(state_dir=tmp, version="unversioned"),
+                                  policy=FixturePolicy(), provider=teacher)
+            _, _, _, assisted_trace, _ = checked_rollout(svc, initial, "assist", 2)
+            suffix_failures = [failure for row in assisted_trace if row.get("depth", 0) > 0
+                               for failure in row.get("rejected", [])]
+            self.assertTrue(suffix_failures)
+            self.assertTrue(all(item["case"] for item in suffix_failures))
+            self.assertEqual(teacher.calls, 1)
         self.assertEqual(reason, "horizon")
         self.assertEqual([s["op"] for s in sequence], ["faces", "workplane"])
         self.assertTrue(any(t.get("resume_depth") == 0 for t in trace))

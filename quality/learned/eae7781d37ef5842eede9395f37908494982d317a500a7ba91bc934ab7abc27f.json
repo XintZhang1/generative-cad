@@ -1,0 +1,10 @@
+{
+  "id": "CAD-eae7781d37ef",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "eae7781d37ef5842eede9395f37908494982d317a500a7ba91bc934ab7abc27f",
+  "rejected_commit": "bd5d120190cd83ba57b6ae1999429d841ac68256",
+  "reason": "legacy_sequence_runtime.py:158 An assisted rollout can suppress later provider calls while preserving the overall incident policy. Keep the provenance of failures on the speculative suffix."
+}

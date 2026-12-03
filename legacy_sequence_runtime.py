@@ -88,7 +88,10 @@ class SequenceService:
         verified=None,
         rejected=None,
         stage=None,
+        record_failures=None,
     ):
+        if record_failures is None:
+            record_failures = mode != "local"
         if self.policy is None:
             self.policy = SequencePolicy(
                 self.evidence.model_dir, kernel_candidate=self.kernel_candidate
@@ -155,7 +158,7 @@ class SequenceService:
                         option.update(status="needs_binding", unbound=exc.names)
                     except (DesignError, RuntimeError) as exc:
                         case = None
-                        if mode != "local":
+                        if record_failures:
                             case = self.evidence.record(proposed, exc)
                             self.evidence.wake()
                         if rejected is not None:
@@ -294,6 +297,7 @@ def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None)
             mode if expansion == 0 else "local",
             verified=verified,
             rejected=rejected,
+            record_failures=mode != "local",
             **({"stage": stage} if stage else {}),
         )
         if first is None:

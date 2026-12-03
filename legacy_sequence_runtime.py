@@ -1,6 +1,6 @@
 import json
 from dataclasses import replace
-from inspect import Parameter, signature
+from inspect import signature
 from pathlib import Path
 
 from cad_sequence import DIALECT, context, replay, symbolic_view
@@ -268,14 +268,11 @@ class SequenceService:
 
 def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None):
     budget = step_budget(horizon)
-    evidence_options = {}
-    if mode != "local":
-        try:
-            option = signature(service.recommend).parameters.get("record_failures")
-        except (ValueError, TypeError):
-            option = None
-        if option is not None and option.kind in (Parameter.KEYWORD_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
-            evidence_options["record_failures"] = True
+    evidence_options = {"record_failures": mode != "local"}
+    try:
+        signature(service.recommend).bind_partial(**evidence_options)
+    except (ValueError, TypeError):
+        evidence_options = {}
     stage = stage_contract(
         stage if stage is not None else initial.document.get("process_stage")
     )

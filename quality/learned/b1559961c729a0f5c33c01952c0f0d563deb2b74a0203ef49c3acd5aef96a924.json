@@ -1,0 +1,10 @@
+{
+  "id": "CAD-b1559961c729",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "b1559961c729a0f5c33c01952c0f0d563deb2b74a0203ef49c3acd5aef96a924",
+  "rejected_commit": "7736a073cb7c5cee2ca86f638a4b69100bea76a7",
+  "reason": "legacy_sequence_runtime.py:274 Allow the optional evidence policy through forwarding kwargs or explicit parameters, and set it explicitly for local runs."
+}

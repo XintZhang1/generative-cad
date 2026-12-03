@@ -1,4 +1,5 @@
 {
+  "generation_commit": "d1fdf2cfad723051bf71edfe816eff9bfe24e40a",
   "provider": "DeepSeek-V4.1-Flash",
   "thinking": "disabled",
   "review": "Codex checked each displayed action against the stated civil work order and native witnesses.",

@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from multiprocessing import get_context
 from secrets import token_hex
-from threading import Event, Lock, RLock
+from threading import Event, RLock
 from concurrent.futures import CancelledError
 from time import monotonic
 
@@ -118,7 +118,6 @@ class NativeHost:
         self.conn, child = ctx.Pipe()
         self.process = ctx.Process(target=target, args=(child, source), daemon=True)
         self.lock, self.timeout = RLock(), timeout
-        self.shutdown = Lock()
         self.closing = Event()
         self.process.start()
         child.close()
@@ -130,6 +129,8 @@ class NativeHost:
 
     def call(self, op, state=None, args=None):
         with self.lock:
+            if self.closing.is_set():
+                raise CancelledError()
             phase = "geometry"
             end = monotonic() + self.timeout
             try:
@@ -145,17 +146,14 @@ class NativeHost:
                     else:
                         raise CheckError(result)
             except (EOFError, BrokenPipeError, OSError):
-                if self.closing.is_set():
-                    raise CancelledError() from None
                 self.process.join(0.1)
                 raise BackendFault(
                     phase,
                     "native_process_exit",
                     f"{op} lost worker, exit={self.process.exitcode}",
                 ) from None
-            if self.closing.is_set():
-                raise CancelledError()
-            self.close()
+            self.closing.set()
+            self._terminate()
             raise BackendFault(
                 phase, "native_timeout", f"{op} exceeded {self.timeout} seconds."
             )
@@ -181,13 +179,17 @@ class NativeHost:
     def discard(self, state):
         self.call("discard", state)
 
+    def _terminate(self):
+        if self.process.is_alive():
+            self.process.terminate()
+        self.process.join(3)
+        if self.process.is_alive():
+            self.process.kill()
+            self.process.join()
+        self.conn.close()
+
     def close(self):
-        with self.shutdown:
-            self.closing.set()
-            if self.process.is_alive():
-                self.process.terminate()
-            self.process.join(3)
-            if self.process.is_alive():
-                self.process.kill()
-                self.process.join()
-            self.conn.close()
+        self.closing.set()
+        # An already-admitted call reports its result, crash or deadline before we reap the idle worker.
+        with self.lock:
+            self._terminate()

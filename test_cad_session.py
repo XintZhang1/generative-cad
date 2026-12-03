@@ -2,7 +2,8 @@ import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event
+from threading import Event, Thread
+from multiprocessing import get_context
 import unittest
 
 from cad_environment import CadEnvironment
@@ -63,6 +64,16 @@ def native_crash(conn, source):
     conn.recv()
     conn.send(("phase", source["component"]))
     os._exit(7)
+
+
+def controlled_native_exit(conn, control):
+    conn.recv()
+    conn.send(("ok", ("root", {})))
+    conn.recv()
+    conn.send(("phase", "cae"))
+    control["entered"].set()
+    control["release"].wait(12)
+    os._exit(23)
 
 
 class InProcessHost(CadEnvironment):
@@ -381,6 +392,33 @@ class SessionTests(unittest.TestCase):
             (caught.exception.component, caught.exception.code),
             ("constraints", "native_process_exit"),
         )
+
+    def test_stop_observes_a_real_crash_in_the_last_native_check(self):
+        ctx = get_context("spawn")
+        control = {"entered": ctx.Event(), "release": ctx.Event()}
+        host = NativeHost(control, target=controlled_native_exit, timeout=20)
+        self.addCleanup(host.close)
+        errors = []
+
+        def native():
+            try:
+                host.finish(host.initial)
+            except BackendFault as exc:
+                errors.append((exc.component, exc.code))
+
+        running = Thread(target=native)
+        stopping = Thread(target=host.close)
+        running.start()
+        try:
+            self.assertTrue(control["entered"].wait(10))
+            stopping.start()
+            self.assertTrue(host.closing.wait(10))
+        finally:
+            control["release"].set()
+        running.join(10)
+        stopping.join(10)
+        self.assertFalse(stopping.is_alive())
+        self.assertEqual(errors, [("cae", "native_process_exit")])
 
     def test_native_worker_and_paged_local_tolerances(self):
         host = NativeHost(sleeve())

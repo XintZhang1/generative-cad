@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parent
 def git(*args, root=ROOT):
     p = subprocess.run(
         ["git", "-C", str(root), *args],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         text=True,
         encoding="utf8",
@@ -52,9 +53,10 @@ def runtime_config(model_dir, device):
     import OCP
     from OCP.Precision import Precision
 
-    versions = {name: metadata.version(name) for name in ("slvs", "cadquery", "torch")}
+    packages = ("slvs", "cadquery") if device == "cad-environment" else ("slvs", "cadquery", "torch")
+    versions = {name: metadata.version(name) for name in packages}
     artifacts = {}
-    for name in MODEL_FILES:
+    for name in (() if device == "cad-environment" else MODEL_FILES):
         file = Path(model_dir) / name
         if file.is_file():
             stat = file.stat()

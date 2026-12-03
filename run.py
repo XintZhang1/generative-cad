@@ -352,7 +352,7 @@ def export(out, engine, analysis, forecast, images, timing, steps, seed, azimuth
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("history", type=Path, nargs="?", default=EXAMPLE)
+    parser.add_argument("history", type=Path, nargs="?", default=ROOT / "examples" / "flanged_sleeve.json")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--models", type=Path, default=MODELS)
     parser.add_argument("--candidate", type=int, default=1, help="one-based validated candidate")
@@ -363,14 +363,16 @@ def main():
     parser.add_argument("--seed", type=int, default=103)
     parser.add_argument("--azimuth", type=float, default=-55)
     parser.add_argument("--bind", action="append", default=[], metavar="SYMBOL=MM")
+    parser.add_argument("--historical-plate", action="store_true", help="Run the archived plate decoder benchmark.")
     args = parser.parse_args()
     out = args.out or ROOT / "out" / args.history.stem
     raw=args.history.read_text(encoding="utf-8-sig")
     source=json.loads(raw)
     from cad_sequence import is_sequence
-    if is_sequence(source):
+    from plate_import import is_plate
+    if is_sequence(source) or (is_plate(source) and not args.historical_plate):
         from cad_studio import load_bytes
-        from sequence_runtime import SequenceService, predict
+        from sequence_runtime import SequenceService
         service=SequenceService()
         source=load_bytes(args.history.read_bytes(),".json",service.evidence.home)
         if args.plan_stage:
@@ -383,6 +385,8 @@ def main():
         return
     if args.plan_stage or isinstance(source, dict) and source.get("process_planning") == "auto":
         parser.error("Process stages require a general CAD sequence with its dialect.")
+    if not args.historical_plate:
+        parser.error("This file uses the archived plate dialect. Use its explicit --historical-plate benchmark or open a general CAD history.")
     events = as_document(source)
     for assignment in args.bind:
         name, val = assignment.split("=", 1)

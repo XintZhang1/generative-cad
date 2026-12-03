@@ -11,7 +11,7 @@ import torch
 from cad_sequence import replay
 from evidence import Evidence, ROOT
 from sequence_corpus import CORPUS, DATASET, REVISION
-from sequence_runtime import SAFETY_STEPS, SequenceService, checked_rollout
+from legacy_sequence_runtime import SAFETY_STEPS, SequenceService, checked_rollout
 
 
 CASE = "5c6512ae-9182-fc5e-05b1-b23c3735d060"

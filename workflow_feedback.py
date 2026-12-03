@@ -692,7 +692,7 @@ class FeedbackStore:
                         db,
                         key,
                         "teacher",
-                        {**answer, "model": FAMILY, "effort": "max", "policy": policy},
+                        {**answer, "model": FAMILY, "effort": "none", "policy": policy},
                     )
                     self.event(
                         db, key, "replay", {"action": answer["proposed"], **outcome}

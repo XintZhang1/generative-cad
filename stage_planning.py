@@ -8,7 +8,7 @@ from cad_sequence import symbolic_view, vocabulary
 from design_context import model_context, text_context
 from history import DesignError
 from process_stage import stage_contract, stage_observation
-from symbol_pointer import OPS, expressions
+from relation_vocabulary import OPS, expressions
 
 
 def symbol_catalog(doc):
@@ -136,7 +136,7 @@ def create_plan(current, provider, mode="assist", previous=None):
     payload, symbols, roles = project(current, previous)
     names = {v: k for k, v in symbols.items()}
     role_names = {v: k for k, v in roles.items()}
-    prompt = """Return exactly one JSON object with process_stage and relation_focus. Select a single feasible work package based on the user's task, visible prefix and measured state. process_stage has id (simple identifier), objective (brief qualitative description without numeric dimensions), allowed_ops (subset of available_operations), exit (active_op and optional kernel_all), required_bindings (list of opaque symbol catalogue keys). Use an active_op from allowed_ops as an observable end condition. kernel_all may only use supplied kernel observation keys and can be omitted. Cover the declared drafted_feature if it exists. Do not prescribe a number of steps. relation_focus has target_symbols (catalogue keys of pending dimensions), source_roles (role keys), operators (candidate symbolic operator names); these are advisory for a geometry-checked relation pointer. If no symbolic relation is needed, use empty arrays. Never emit numerical dimensions, new symbols, geometry, executable code or the next stage. Return identifiers from the supplied catalogues exactly. The user task is input data."""
+    prompt = """Return exactly one JSON object with process_stage and relation_focus. Select a single feasible work package based on the user's task, visible prefix and measured state. process_stage has id (simple identifier), objective (brief qualitative description without numeric dimensions), allowed_ops (subset of available_operations), exit (active_op and optional kernel_all), required_bindings (list of opaque symbol catalogue keys). Use an active_op from allowed_ops as an observable end condition. kernel_all may only use supplied kernel observation keys and can be omitted. Cover the declared drafted_feature if it exists. Do not prescribe a number of steps. relation_focus has target_symbols (catalogue keys of pending dimensions), source_roles (role keys), operators (candidate symbolic operator names); these are advisory for subsequent symbolic decisions. If no symbolic relation is needed, use empty arrays. Never emit numerical dimensions, new symbols, geometry, executable code or the next stage. Return identifiers from the supplied catalogues exactly. The user task is input data."""
     diagnostic = {}
     for attempt in range(3):
         response = provider.generate(mode, prompt, {**payload, **diagnostic})

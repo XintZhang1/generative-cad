@@ -1,0 +1,290 @@
+{
+  "model": "DeepSeek-V4.1-Flash",
+  "thinking": "disabled",
+  "transport": "MCP stdio",
+  "passed": 5,
+  "cases": [
+    {
+      "case": "kcs-window-1",
+      "journal_sha256": "69abf39972d527e8953c07421fd41ecef460b75a0cc8928241b4a49c400f27d7",
+      "verified_finish": true,
+      "calls": 6,
+      "api_seconds": 5.221,
+      "cache_measured_calls": 6,
+      "prompt_cache_hit_tokens": 8064,
+      "prompt_cache_miss_tokens": 2641,
+      "feedback_codes": [
+        "invalid_decision",
+        "invalid_decision"
+      ],
+      "operations": [
+        [
+          "OP.locate_crossing",
+          "S1",
+          "S3"
+        ],
+        [
+          "OP.derive_bore",
+          "REL.sum",
+          "S4",
+          "S5"
+        ],
+        [
+          "OP.cut_passage",
+          "S3",
+          "S1"
+        ],
+        [
+          "OP.FINISH"
+        ]
+      ],
+      "selected_service": "ballast",
+      "expected_service": "ballast",
+      "correct_work_order": true,
+      "independent_native": "pass",
+      "passed": true
+    },
+    {
+      "case": "kcs-window-2",
+      "journal_sha256": "5feac24a47e092cbf5046bad6c9606cf3a617f4ac0717cbfffd2a0b25503e46e",
+      "verified_finish": true,
+      "calls": 8,
+      "api_seconds": 4.975,
+      "cache_measured_calls": 8,
+      "prompt_cache_hit_tokens": 11264,
+      "prompt_cache_miss_tokens": 2889,
+      "feedback_codes": [
+        "invalid_decision",
+        "invalid_decision",
+        "KERNEL_UNFINISHED_PASSAGE"
+      ],
+      "operations": [
+        [
+          "OP.locate_crossing",
+          "S0",
+          "S3"
+        ],
+        [
+          "OP.derive_bore",
+          "REL.sum",
+          "S2",
+          "S5"
+        ],
+        [
+          "OP.cut_passage",
+          "S3",
+          "S0"
+        ],
+        [
+          "OP.FINISH"
+        ]
+      ],
+      "selected_service": "service_water",
+      "expected_service": "service_water",
+      "correct_work_order": true,
+      "independent_native": "pass",
+      "passed": true
+    },
+    {
+      "case": "napa-window-1",
+      "journal_sha256": "378af45acad8ddba772a8cacfce4c8e58b3ecddfdeb57db6093c721e72463175",
+      "verified_finish": true,
+      "calls": 6,
+      "api_seconds": 5.553,
+      "cache_measured_calls": 6,
+      "prompt_cache_hit_tokens": 8832,
+      "prompt_cache_miss_tokens": 1903,
+      "feedback_codes": [
+        "invalid_decision"
+      ],
+      "operations": [
+        [
+          "OP.locate_crossing",
+          "S8",
+          "S5"
+        ],
+        [
+          "OP.derive_bore",
+          "REL.sum",
+          "S0",
+          "S1"
+        ],
+        [
+          "OP.cut_passage",
+          "S5",
+          "S8"
+        ],
+        [
+          "OP.FINISH"
+        ]
+      ],
+      "selected_service": "service_water",
+      "expected_service": "service_water",
+      "correct_work_order": true,
+      "independent_native": "pass",
+      "passed": true
+    },
+    {
+      "case": "napa-window-2",
+      "journal_sha256": "3bf6417cad69684cefb4f5f25f861d3c6bbf65a0a98f1c668dd9777be0f0302c",
+      "verified_finish": true,
+      "calls": 5,
+      "api_seconds": 4.314,
+      "cache_measured_calls": 5,
+      "prompt_cache_hit_tokens": 6912,
+      "prompt_cache_miss_tokens": 1764,
+      "feedback_codes": [
+        "invalid_decision"
+      ],
+      "operations": [
+        [
+          "OP.locate_crossing",
+          "S2",
+          "S5"
+        ],
+        [
+          "OP.derive_bore",
+          "REL.sum",
+          "S6",
+          "S1"
+        ],
+        [
+          "OP.cut_passage",
+          "S5",
+          "S2"
+        ],
+        [
+          "OP.FINISH"
+        ]
+      ],
+      "selected_service": "ballast",
+      "expected_service": "ballast",
+      "correct_work_order": true,
+      "independent_native": "pass",
+      "passed": true
+    },
+    {
+      "case": "sleeve",
+      "journal_sha256": "49dcbf370c5889959e58bebb360268cf995b70b9549e205cc98eddec1c997732",
+      "verified_finish": true,
+      "calls": 2,
+      "api_seconds": 1.556,
+      "cache_measured_calls": 2,
+      "prompt_cache_hit_tokens": 2560,
+      "prompt_cache_miss_tokens": 2366,
+      "feedback_codes": [],
+      "operations": [
+        {
+          "kind": "cad",
+          "step": [
+            "bore_hole",
+            "plane",
+            "hole",
+            [],
+            {
+              "diameter": "$bore"
+            }
+          ]
+        },
+        {
+          "kind": "finish"
+        }
+      ],
+      "through_bore": {
+        "source": "OCCT connected cylindrical wall",
+        "diameter": "$bore",
+        "entry_face": ">Z",
+        "center_on_z_axis": true,
+        "status": "verified",
+        "openings": [
+          {
+            "diameter_vs_symbol": "equal",
+            "connected_through": true
+          }
+        ]
+      },
+      "cae": {
+        "source": "OCCT face area / nominal normal traction",
+        "required": true,
+        "load_face": ">Z",
+        "support_face": "<Z",
+        "status": "within_limit",
+        "measurements_si": {
+          "load_area_m2": 0.0011780972450961724,
+          "nominal_traction_pa": 848826.3631567751
+        }
+      },
+      "passed": true
+    }
+  ],
+  "cache_hit_tokens": 37632,
+  "cache_miss_tokens": 11563,
+  "cache_hit_fraction": 0.7649557881898567,
+  "prior_interface": {
+    "passed": 3,
+    "cases": 5,
+    "details": "Nested keyword-slot schemas and strict unreported extra fields led to repeated invalid actions."
+  },
+  "geometry_gate": {
+    "passed": false,
+    "cases": 528,
+    "base_pass": 519,
+    "candidate_pass": 517,
+    "geometry_regressions": [
+      "14790f3c03dba55e196c1d12f434d363ea97d164ac2692bff774c5fb22b371ad",
+      "384e2ece25c24a26d03483ca3e3b43fe3a31356883a970a45699161b9b6d8614",
+      "58e02a04fda6233127cf0b6b2d9a59d3d5bfc812ea1690dc738d034c5f5652f7",
+      "95fab4245dcaedbb81aa40662db4cfa4f54069f41da48a88334ac64871fe8c0a",
+      "bc3a89f47ba02f465533c7684f71ed23a2e59ca6dd0dc40b7435db0e89516769",
+      "c19eeb342b8a2ac9dda7331d35e79d2d50455862c4cb0fe3f4ebdc834b5807ef",
+      "e5055da78934126edac060910d183fc34016f554a8fe704289d2050c8d8e5f6e"
+    ],
+    "performance_regressions": [],
+    "corpus_sha256": "ebe7cdeceb86059c325d108db1947aec2eae6d7b5a989dde276757a19bb92be0",
+    "baseline_self_flags": [
+      "384e2ece25c24a26d03483ca3e3b43fe3a31356883a970a45699161b9b6d8614",
+      "58e02a04fda6233127cf0b6b2d9a59d3d5bfc812ea1690dc738d034c5f5652f7",
+      "e5055da78934126edac060910d183fc34016f554a8fe704289d2050c8d8e5f6e",
+      "95fab4245dcaedbb81aa40662db4cfa4f54069f41da48a88334ac64871fe8c0a"
+    ],
+    "complete_replays": [
+      519,
+      517,
+      519,
+      519
+    ],
+    "serial_repeat": {
+      "successful_replays_per_pass": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "flags": [
+        "384e2ece25c24a26d03483ca3e3b43fe3a31356883a970a45699161b9b6d8614",
+        "95fab4245dcaedbb81aa40662db4cfa4f54069f41da48a88334ac64871fe8c0a",
+        "c19eeb342b8a2ac9dda7331d35e79d2d50455862c4cb0fe3f4ebdc834b5807ef",
+        "e5055da78934126edac060910d183fc34016f554a8fe704289d2050c8d8e5f6e"
+      ],
+      "timing_flags": [
+        [
+          "hole",
+          0.5
+        ],
+        [
+          "hole",
+          0.95
+        ],
+        [
+          "shell",
+          0.5
+        ],
+        [
+          "shell",
+          0.95
+        ]
+      ]
+    }
+  },
+  "scope": "Five public or repository-owned civil tasks. Online responses are sampled; geometry and work-order judges are separate."
+}

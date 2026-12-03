@@ -11,7 +11,7 @@ import torch
 
 from cad_cpu_loop import compact_runtime
 from cad_kernel_loop import NativePassage, Node, PassageSession, View
-from cad_next_step import LocalNextStep, position, serve
+from cad_cpu_session import LocalNextStep, position, serve
 from workflow_design_fixture import load_fixture
 
 

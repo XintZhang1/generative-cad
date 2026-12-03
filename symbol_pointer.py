@@ -9,7 +9,7 @@ from torch import nn
 from design_context import model_context
 
 
-OPS = ("free", "equal", "half", "double", "sum", "double_plus")
+from relation_vocabulary import OPS, expressions
 TASK_BUDGET = 56
 
 
@@ -47,22 +47,6 @@ def inputs(
             features.append("observed." + s["observed"])
         bank.append(features)
     return seq, bank
-
-
-def expressions(sources, measure):
-    choices = [(0, -1, -1)]
-    travel = {}
-    for i, s in enumerate(sources):
-        if s["measure"] == "travel":
-            travel[s["role"]] = None if s["role"] in travel else i
-    for i, s in enumerate(sources):
-        if s["measure"] == "travel":
-            continue
-        if measure != "slot_length":
-            choices.extend((op, i, -1) for op in (1, 2, 3))
-        elif travel.get(s["role"]) is not None:
-            choices.extend((op, i, travel[s["role"]]) for op in (4, 5))
-    return choices
 
 
 def collate(rows, lookup, device):

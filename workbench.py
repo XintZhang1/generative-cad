@@ -576,9 +576,6 @@ class Workbench:
 
 if __name__ == "__main__":
     root = tk.Tk()
-    if (EXAMPLE.parent.parent/"models"/"commands.pt").exists():
-        Workbench(root, Engine())
-    else:
-        from cad_studio import studio
-        studio(root)
+    from cad_studio import studio
+    studio(root)
     root.mainloop()

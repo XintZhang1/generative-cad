@@ -1,0 +1,1184 @@
+{
+  "author": "Codex (AI feedback)",
+  "evaluations": [
+    {
+      "label": "synthetic",
+      "training": {
+        "model": "local-cad-trace-decoder",
+        "seed": 47,
+        "device": "NVIDIA GeForce RTX 3080",
+        "architecture": {
+          "width": 192,
+          "layers": 4,
+          "heads": 4,
+          "context": 256
+        },
+        "parameters": 1801152,
+        "train_pairs": 7040,
+        "validation_pairs": 704,
+        "families": 640,
+        "preferences_sha256": "83163a46ffed7cb9973e092095c156f1cfab5e86da9398da10683d190ab6cbb1",
+        "rubric_sha256": "cb3d536c753e811fa06137913666ddc3c1dd8cbef3638e29266bfccf1e32651e",
+        "stages": [
+          {
+            "stage": "sft",
+            "steps": 700,
+            "seconds": 10.81,
+            "heldout_preferred": 704,
+            "heldout_pairs": 704,
+            "checkpoint_sha256": "3400fbc1bc6dda25fa10e7c5e4397618ce438ebd7ee684b03063cfdcf9a3c3cf"
+          },
+          {
+            "stage": "dpo",
+            "steps": 160,
+            "seconds": 3.5,
+            "heldout_preferred": 704,
+            "heldout_pairs": 704,
+            "checkpoint_sha256": "ce07056f63e2af4a394b8fa9845d4596004e2d5585b3eaef200d3782d3d6c219"
+          }
+        ],
+        "peak_gpu_allocated_mib": 205.3
+      },
+      "evaluation": [
+        {
+          "transport": "in-process",
+          "condition": "one_attempt",
+          "checkpoint": "sft.pt",
+          "passed": 3,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 264.2,
+              "loop_ms": 1402.7,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 78.7,
+              "loop_ms": 1014.7,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 86.8,
+              "loop_ms": 1382.0,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 106.6,
+              "loop_ms": 1440.9,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 29.2,
+              "loop_ms": 141.8,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "blind_retries",
+          "checkpoint": "sft.pt",
+          "passed": 3,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 82.7,
+              "loop_ms": 1061.9,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 73.2,
+              "loop_ms": 1062.3,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 80.9,
+              "loop_ms": 1260.4,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 85.6,
+              "loop_ms": 1255.2,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 31.7,
+              "loop_ms": 144.7,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "environment_feedback",
+          "checkpoint": "sft.pt",
+          "passed": 3,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 83.2,
+              "loop_ms": 1081.8,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 127.4,
+              "loop_ms": 1118.0,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 68.2,
+              "loop_ms": 1207.3,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 75.5,
+              "loop_ms": 1236.0,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 50.9,
+              "loop_ms": 169.7,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "one_attempt",
+          "checkpoint": "dpo.pt",
+          "passed": 1,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY"
+              ],
+              "decisions": 3,
+              "model_ms": 55.9,
+              "loop_ms": 141.7,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY"
+              ],
+              "decisions": 3,
+              "model_ms": 52.4,
+              "loop_ms": 112.3,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY"
+              ],
+              "decisions": 3,
+              "model_ms": 58.8,
+              "loop_ms": 105.9,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY"
+              ],
+              "decisions": 3,
+              "model_ms": 70.8,
+              "loop_ms": 121.8,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 31.6,
+              "loop_ms": 148.6,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "blind_retries",
+          "checkpoint": "dpo.pt",
+          "passed": 1,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 89.9,
+              "loop_ms": 168.0,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 126.2,
+              "loop_ms": 203.8,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 89.3,
+              "loop_ms": 144.5,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 80.9,
+              "loop_ms": 130.6,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 29.3,
+              "loop_ms": 146.5,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "environment_feedback",
+          "checkpoint": "dpo.pt",
+          "passed": 1,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 132.5,
+              "loop_ms": 221.2,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 89.9,
+              "loop_ms": 163.1,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 84.4,
+              "loop_ms": 138.0,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 90.2,
+              "loop_ms": 143.3,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 23.6,
+              "loop_ms": 145.7,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "stdio MCP",
+          "condition": "mcp_feedback",
+          "checkpoint": "dpo.pt",
+          "passed": 1,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 122.3,
+              "loop_ms": 225.9,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 133.5,
+              "loop_ms": 249.0,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 144.3,
+              "loop_ms": 228.0,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "round_limit",
+              "passed": false,
+              "rejected_checks": [
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY",
+                "KERNEL_ACTION_PRECONDITION",
+                "ARITY"
+              ],
+              "decisions": 7,
+              "model_ms": 96.2,
+              "loop_ms": 194.2,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 26.9,
+              "loop_ms": 108.4,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "stdio MCP",
+          "condition": "mcp_feedback",
+          "checkpoint": "sft.pt",
+          "passed": 3,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "decisions": 4,
+              "verified_finish": true,
+              "model_ms": 109.1,
+              "loop_ms": 1063.7,
+              "stop": "finished",
+              "rejected_checks": [],
+              "selected_service": "service_water",
+              "expected_service": "ballast",
+              "passed": false
+            },
+            {
+              "case": "kcs-window-2",
+              "decisions": 4,
+              "verified_finish": true,
+              "model_ms": 89.4,
+              "loop_ms": 1015.3,
+              "stop": "finished",
+              "rejected_checks": [],
+              "selected_service": "service_water",
+              "expected_service": "service_water",
+              "passed": true
+            },
+            {
+              "case": "napa-window-1",
+              "decisions": 4,
+              "verified_finish": true,
+              "model_ms": 96.9,
+              "loop_ms": 1212.8,
+              "stop": "finished",
+              "rejected_checks": [],
+              "selected_service": "ballast",
+              "expected_service": "service_water",
+              "passed": false
+            },
+            {
+              "case": "napa-window-2",
+              "decisions": 4,
+              "verified_finish": true,
+              "model_ms": 103.1,
+              "loop_ms": 1271.1,
+              "stop": "finished",
+              "rejected_checks": [],
+              "selected_service": "ballast",
+              "expected_service": "ballast",
+              "passed": true
+            },
+            {
+              "case": "sleeve",
+              "decisions": 2,
+              "verified_finish": true,
+              "model_ms": 52.6,
+              "loop_ms": 126.0,
+              "stop": "finished",
+              "rejected_checks": [],
+              "bore": "verified",
+              "cae": "within_limit",
+              "passed": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "compiler",
+      "training": {
+        "model": "local-cad-trace-decoder",
+        "seed": 47,
+        "device": "NVIDIA GeForce RTX 3080",
+        "architecture": {
+          "width": 192,
+          "layers": 4,
+          "heads": 4,
+          "context": 256
+        },
+        "parameters": 1801152,
+        "train_pairs": 7040,
+        "compiler_pairs": 1920,
+        "sft_anchor": 1.0,
+        "validation_pairs": 704,
+        "families": 640,
+        "preferences_sha256": "55b45331f68149d5c6de1ea9bac823d086dbc374fd508172fb44012619127b32",
+        "rubric_sha256": "cb3d536c753e811fa06137913666ddc3c1dd8cbef3638e29266bfccf1e32651e",
+        "stages": [
+          {
+            "stage": "sft",
+            "steps": 700,
+            "seconds": 10.93,
+            "heldout_preferred": 689,
+            "heldout_pairs": 704,
+            "checkpoint_sha256": "9653399e3b36d169df7cbb72f93af4fc72b70d48ef19ec1a1cff47335543bb27"
+          },
+          {
+            "stage": "dpo",
+            "steps": 160,
+            "seconds": 3.39,
+            "heldout_preferred": 704,
+            "heldout_pairs": 704,
+            "checkpoint_sha256": "397133de52ed5bd4be48eb2676de69d9cb5f3def1dbea56373a72e182b27a521"
+          }
+        ],
+        "peak_gpu_allocated_mib": 213.7
+      },
+      "evaluation": [
+        {
+          "transport": "in-process",
+          "condition": "one_attempt",
+          "checkpoint": "sft.pt",
+          "passed": 4,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 260.6,
+              "loop_ms": 1516.8,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 89.0,
+              "loop_ms": 1130.3,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 81.5,
+              "loop_ms": 1281.8,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 135.6,
+              "loop_ms": 1383.1,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 26.0,
+              "loop_ms": 162.1,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "blind_retries",
+          "checkpoint": "sft.pt",
+          "passed": 4,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 90.7,
+              "loop_ms": 1330.7,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 82.6,
+              "loop_ms": 1149.1,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 118.4,
+              "loop_ms": 1425.0,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 103.4,
+              "loop_ms": 1635.9,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 40.8,
+              "loop_ms": 165.1,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "environment_feedback",
+          "checkpoint": "sft.pt",
+          "passed": 4,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 88.2,
+              "loop_ms": 1207.2,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 65.3,
+              "loop_ms": 1147.9,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 99.7,
+              "loop_ms": 1391.0,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 94.5,
+              "loop_ms": 1416.5,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 36.5,
+              "loop_ms": 154.8,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "one_attempt",
+          "checkpoint": "dpo.pt",
+          "passed": 2,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 135.2,
+              "loop_ms": 1174.1,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 68.4,
+              "loop_ms": 1074.6,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 69.9,
+              "loop_ms": 1259.8,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 54.3,
+              "loop_ms": 1267.8,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "needs_designer",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 48.2,
+              "loop_ms": 144.5,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "blind_retries",
+          "checkpoint": "dpo.pt",
+          "passed": 2,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 71.3,
+              "loop_ms": 1160.5,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 91.4,
+              "loop_ms": 1112.7,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 75.9,
+              "loop_ms": 1291.2,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 108.5,
+              "loop_ms": 1299.9,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "needs_designer",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 38.4,
+              "loop_ms": 139.0,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "in-process",
+          "condition": "environment_feedback",
+          "checkpoint": "dpo.pt",
+          "passed": 2,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 92.7,
+              "loop_ms": 1084.1,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 73.1,
+              "loop_ms": 1089.4,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 85.5,
+              "loop_ms": 1264.7,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 66.8,
+              "loop_ms": 1231.6,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "needs_designer",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 22.8,
+              "loop_ms": 115.5,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "stdio MCP",
+          "condition": "mcp_feedback",
+          "checkpoint": "dpo.pt",
+          "passed": 2,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 80.8,
+              "loop_ms": 1128.1,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 93.9,
+              "loop_ms": 1179.6,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 101.7,
+              "loop_ms": 1252.0,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 50.2,
+              "loop_ms": 1140.4,
+              "selected_service": "service_water",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "needs_designer",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 29.5,
+              "loop_ms": 90.9,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        },
+        {
+          "transport": "stdio MCP",
+          "condition": "mcp_feedback",
+          "checkpoint": "sft.pt",
+          "passed": 4,
+          "cases": [
+            {
+              "case": "kcs-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 211.6,
+              "loop_ms": 1247.5,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "kcs-window-2",
+              "stop": "finished",
+              "passed": false,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 68.1,
+              "loop_ms": 1103.9,
+              "selected_service": "ballast",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-1",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 67.3,
+              "loop_ms": 1079.3,
+              "selected_service": "service_water",
+              "expected_service": "service_water"
+            },
+            {
+              "case": "napa-window-2",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 4,
+              "model_ms": 55.6,
+              "loop_ms": 1075.4,
+              "selected_service": "ballast",
+              "expected_service": "ballast"
+            },
+            {
+              "case": "sleeve",
+              "stop": "finished",
+              "passed": true,
+              "rejected_checks": [],
+              "decisions": 2,
+              "model_ms": 21.3,
+              "loop_ms": 92.8,
+              "cae": "within_limit",
+              "bore": "verified"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checked_in_rubric_sha256": "0c466db7cb78b9291717c722d7dcdaee8bdbd0aef54589857730d62dfaba74ae",
+  "rubric_provenance": "The recorded training file had one additional trailing line feed; parsed JSON and preference pairs are identical."
+}

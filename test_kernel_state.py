@@ -90,7 +90,7 @@ class KernelStateTests(unittest.TestCase):
     def test_ranked_finish_beats_a_lower_valid_edit(self):
         from evidence import Evidence
         from sequence_model import STOP
-        from sequence_runtime import SequenceService, checked_rollout
+        from legacy_sequence_runtime import SequenceService, checked_rollout
 
         class RankedPolicy:
             def options(self, current):
@@ -135,7 +135,7 @@ class KernelStateTests(unittest.TestCase):
     def test_failure_rewinds_only_the_predicted_suffix(self):
         from evidence import Evidence
         from sequence_model import STOP
-        from sequence_runtime import SequenceService, checked_rollout
+        from legacy_sequence_runtime import SequenceService, checked_rollout
         from quality_oracle import equivalent
 
         class FixturePolicy:

@@ -9,7 +9,7 @@ from history import DesignError
 from process_stage import stage_contract
 from sequence_corpus import parse_program
 from sequence_model import STOP
-from sequence_runtime import SequenceService, checked_rollout, predict
+from legacy_sequence_runtime import SequenceService, checked_rollout, predict
 
 
 STAGE = {

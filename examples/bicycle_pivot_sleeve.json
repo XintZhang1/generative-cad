@@ -1,0 +1,78 @@
+{
+  "dialect": "cadquery-2.8",
+  "units": "m",
+  "bindings": {
+    "outside": 0.02,
+    "height": 0.012,
+    "edge_radius": 0.001,
+    "draft_height": 0.01
+  },
+  "relations": {
+    "bore": {
+      "kind": "half",
+      "args": [
+        "outside"
+      ]
+    }
+  },
+  "history": [
+    {
+      "id": "xy",
+      "op": "Workplane",
+      "args": [
+        "XY"
+      ]
+    },
+    {
+      "id": "blank",
+      "on": "xy",
+      "op": "cylinder",
+      "args": [
+        "$draft_height",
+        "$outside"
+      ]
+    },
+    {
+      "op": "edit",
+      "target": "blank",
+      "args": [
+        "$height",
+        "$outside"
+      ]
+    },
+    {
+      "id": "top",
+      "on": "blank",
+      "op": "faces",
+      "args": [
+        ">Z"
+      ]
+    },
+    {
+      "id": "plane",
+      "on": "top",
+      "op": "workplane"
+    }
+  ],
+  "result": "plane",
+  "quantities": {
+    "outside": "length",
+    "height": "length",
+    "edge_radius": "length",
+    "draft_height": "length",
+    "bore": "length"
+  },
+  "context": "Complete the central through bore in this bicycle pivot sleeve on the prepared plane. Use the existing symbolic bore diameter. Finish when the boring operation passes the stated nominal face traction screen.",
+  "cae_setup": {
+    "load_face": ">Z",
+    "support_face": "<Z",
+    "normal_force_n": 1000,
+    "allowable_traction_pa": 1500000,
+    "required": true
+  },
+  "through_bore": {
+    "diameter": "$bore",
+    "entry_face": ">Z",
+    "center_on_z_axis": true
+  }
+}

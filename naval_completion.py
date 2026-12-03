@@ -11,7 +11,7 @@ from time import perf_counter
 
 import cadquery as cq
 
-from deepseek_api import DeepSeek, EFFORT, FAMILY, MODEL
+from deepseek_api import DeepSeek, FAMILY, MODEL, settings
 from design_context import model_context
 from history import DesignError
 from naval_acceptance import plate_thickness
@@ -325,13 +325,7 @@ def original_reply(folder, provider, payload):
         messages = request.pop("messages", None)
         if (
             request
-            != {
-                "model": MODEL,
-                "thinking": {"type": "enabled"},
-                "reasoning_effort": EFFORT["assist"],
-                "response_format": {"type": "json_object"},
-                "max_tokens": COMPLETION_BUDGET,
-            }
+            != settings(COMPLETION_BUDGET)
             or receipt["provider_model"] != MODEL
             or receipt["finish_reason"] != "stop"
             or not receipt.get("response_id")

@@ -34,6 +34,10 @@ def load_bytes(raw, suffix, home):
         doc = parse_program(text)
     else:
         doc = json.loads(text)
+    from plate_import import is_plate, import_plate
+
+    if is_plate(doc):
+        return import_plate(doc)
     if not isinstance(doc, dict):
         doc = {"dialect": "external", "history": doc}
     return doc
@@ -51,12 +55,23 @@ def new_design():
 
 
 def interactive_scene(doc, out, mode, evidence, **generation_options):
+    if doc.get("history") or any(k in doc for k in ("process_stage","stage_plan","process_planning","mount","cae_setup","through_bore","relation_request")):
+        provider=generation_options.get("provider")
+        if provider is None:
+            from isolated_replay import run
+            report=run(doc,out,mode)
+        else:
+            from sequence_runtime import predict
+            report=predict(doc,out,mode,service=SequenceService(evidence=evidence,provider=provider))
+        if report["stop"] != "model_finish":
+            report["error"]=report.get("error") or report.get("question") or report["stop"]
+        return report
     from scene_generation import generate_scene
 
     return generate_scene(doc, out, mode, evidence=evidence, **generation_options)
 
 
-def studio(window, path=None, initial_context=None, initial_mode="local", horizon=None, plan_stage=False):
+def studio(window, path=None, initial_context=None, initial_mode="assist", horizon=None, plan_stage=False):
     import tkinter as tk
     from tkinter import filedialog, ttk
     from tkinter.scrolledtext import ScrolledText
@@ -286,10 +301,13 @@ def studio(window, path=None, initial_context=None, initial_mode="local", horizo
             root = Path(state["report"]["directory"])
             replace(
                 accept(
-                    json.loads((root / "simplified.json").read_text(encoding="utf8")),
+                    json.loads((root / "authored.json").read_text(encoding="utf8")),
                     choice,
                 )
             )
+            with (root / "interaction.jsonl").open("a",encoding="utf8") as journal:
+                journal.write(json.dumps({"event":"designer_adopted","parent":choice["parent"],
+                                          "decision":choice["decision"]},ensure_ascii=False)+"\n")
             note.set("已采用候选。待定符号可在 bindings 中填写。")
 
     results.bind("<<ListboxSelect>>", describe)
@@ -339,18 +357,13 @@ def main(argv=None, *, scene_provider=None):
         help="Use DeepSeek to generate an editable CAD sequence for the supplied design task.",
     )
     p.add_argument("--gui", action="store_true")
-    p.add_argument(
-        "--kernel-candidate",
-        action="store_true",
-        help="Evaluate the experimental supervised kernel-state weights in a CLI replay.",
-    )
     p.add_argument("--horizon", type=int, help="Optional maximum number of CAD edits (1–32).")
     p.add_argument("--plan-stage", action="store_true", help="Plan one process stage online, or replay a saved stage_plan in local mode.")
     p.add_argument("--out", type=Path, default=ROOT / "out" / "sequences")
     a = p.parse_args(argv)
     if a.generate_scene and a.mode == "local":
         p.error("--generate-scene requires --mode assist or --mode teacher.")
-    mode = a.mode or ("assist" if a.generate_scene else "local")
+    mode = a.mode or "assist"
     if a.catalog:
         print(json.dumps({k: sorted(v) for k, v in CATALOG.items()}, indent=2))
     elif a.gui:
@@ -378,13 +391,12 @@ def main(argv=None, *, scene_provider=None):
         if a.plan_stage:
             doc["process_planning"] = "auto"
         if a.generate_scene:
-            from scene_generation import generate_scene
-
             try:
-                report = generate_scene(
+                report = interactive_scene(
                     doc,
                     a.out,
                     mode,
+                    evidence=None,
                     provider=scene_provider,
                 )
             except (ValueError, OSError) as exc:
@@ -393,7 +405,7 @@ def main(argv=None, *, scene_provider=None):
             from isolated_replay import run
 
             report = run(
-                doc, a.out, mode, a.horizon, kernel_candidate=a.kernel_candidate
+                doc, a.out, mode, a.horizon
             )
         print(json.dumps(report, indent=2, ensure_ascii=False))
         if a.generate_scene and (report.get("error") or not report.get("document")):

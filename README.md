@@ -2,7 +2,12 @@
 
 主任务是补全用户正在编辑的建模序列。输入包括已有操作、当前几何、任务语义和工艺阶段。推荐器逐步给出带符号参数的 CAD 操作，由约束与几何内核检查可执行性，并在合适的位置交回给用户。真实船壳、机翼、车身与夹爪用于验证这些操作能否落到工程几何上。[技术文档索引](TECHNICAL_INDEX.md) · [真实曲面与模型架构](SURFACE_ENGINEERING.md) · [公开文献对照](RESEARCH_POSITION.md)
 
-当前研发主线使用 1,582 万参数的 CPU INT8 解码器。它逐条提出符号操作，编译器裁剪可证明无效的引用，OCCT 重建后的观测进入下一轮。后台可以预计算两种管系分支，用户每次只采用一步。完整工单的终局验收用于训练首步选择策略。[CPU 闭环与终局奖励实验](CPU_COMPILER_LOOP.md) · [早期两种模型规模的训练记录](WORKFLOW_DECODER.md)
+当前补全由 **DeepSeek V4.1 Flash 无思考模式**逐步决策。编译器、符号求解、OCCT、装配和 CAE 检查提供可追溯的环境反馈。设计师修改会产生新修订。支持直接运行和独立 stdio MCP 工具服务。[当前架构、运行命令与验证方法](DEEPSEEK_ENVIRONMENT_LOOP.md) · [本地 GPU 决策器与 AI 偏好训练](LOCAL_TRACE_DECODER.md)
+
+```powershell
+.\.venv\Scripts\python.exe cad_next_step.py --mcp --document examples/bicycle_pivot_sleeve.json --rollout 8
+.\.venv\Scripts\python.exe cad_studio.py examples/flanged_sleeve.json --mode local
+```
 
 ## 从设计简报生成完整序列
 
@@ -27,6 +32,13 @@ python scene_gallery.py out/replay-trials
 ~~~
 
 本轮八份独立在线生成的结果共有 138 项初版 STEP 检查通过，四份在第一次答复即通过，八份均在三次以内通过。加入每侧平尾半展与弦长量测后，同一批实体通过了 142 项检查。将每件的全部输入长度放大 1.25 倍，八份原程序的实体体积均变为 1.953125 倍。每个设计来自合成简报，测量范围是桌面比例展示件的布局、截面和尺寸响应。[试验统计](quality/free_scene_audit.json) · [模型原始提案](quality/scene_proposals)
+
+## 历史研究记录
+
+<details>
+<summary>展开 64d3b20 及以前的实验、命令与模型结果</summary>
+
+以下命令与默认行为属于对应历史版本。CPU 推荐实验入口已迁至 `cad_cpu_session.py`，通用本地序列策略在 `legacy_sequence_runtime.py`。
 
 ## 从设计任务开始
 
@@ -250,3 +262,5 @@ python crm_surface_case.py --source data/nasa-crm/wing01.stp --proposal examples
 python car_surface_case.py data/civil-references/DrivAerML-run1.step --replay examples/drivaer_panel.json --out out/drivaer-body-panel
 python gripper_surface_case.py data/civil-references/Movens-Gripper-Left-B.step --replay examples/movens_gauge.json --out out/movens-gripper-gauge/verified
 ```
+
+</details>

@@ -21,7 +21,7 @@ from kernel import difference
 from quality_gate import evaluate
 from quality_lint import issues
 from sequence_corpus import parse_program
-from sequence_runtime import SequenceService
+from legacy_sequence_runtime import SequenceService
 
 
 class SequenceTests(unittest.TestCase):

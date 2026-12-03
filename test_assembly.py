@@ -9,9 +9,9 @@ from assembly_constraints import InterfaceError, propose_mates, selected_pair
 from assembly_recommend import accept_mount, recommendations
 from cad_sequence import replay
 from design_context import desired_motion, model_context
-from sequence_runtime import accept, predict
+from legacy_sequence_runtime import accept, predict
 from evidence import Evidence
-from sequence_runtime import SequenceService
+from legacy_sequence_runtime import SequenceService
 
 ROOT = Path(__file__).resolve().parent
 

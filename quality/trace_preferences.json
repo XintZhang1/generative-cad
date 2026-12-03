@@ -1,0 +1,23 @@
+{
+  "author": "Codex, AI rater",
+  "provenance": "Civilian synthetic commissioning work orders and design preferences authored for this experiment. Operational feedback is external CAD evidence.",
+  "rubric": [
+    "Choose the immediate commissioning duty over the deferred duty when both routes are geometrically valid.",
+    "Locate the chosen pipe on the actual host before cutting. Derive its opening from that pipe's own outer diameter plus clearance.",
+    "After a rejected action keep the accepted prefix and use the diagnostic and referenced symbols for the correction.",
+    "Use the declared finished diameter for a cylindrical through hole. A radius used as a diameter changes the machining result.",
+    "Accept finish only after the required passage, bore or load observations pass; ask for design input when a required load case fails."
+  ],
+  "train": {
+    "ballast": ["The first release is for trim control.", "Prioritize the draft adjustment pump.", "Tank transfer is needed for this shift.", "Commission the transfer line for the tanks first.", "First release the trim test circuit.", "The ballast pump is required now.", "Today the tank-to-tank crew has priority.", "Draft trials need their pumping circuit immediately."],
+    "service_water": ["First supply the wash points.", "The hotel utility circuit needs its first release.", "Prioritize accommodation wash water.", "The first shift needs the service water line.", "Release the general wash distribution now.", "Fresh utility distribution has priority today.", "The washing team needs water for flushing immediately.", "This shift is booked for the hotel wash connection."]
+  },
+  "deferred": {
+    "ballast": ["Trim system work follows later.", "The draft test will wait.", "Tank pumping is on the later shift."],
+    "service_water": ["The wash manifold can wait.", "Hotel utility connections are due later.", "Service water is on the following shift."]
+  },
+  "validation": {
+    "ballast": ["For this shift commission the draft control pump.", "Immediate tank transfer enables the trim trial."],
+    "service_water": ["Today's priority is the wash connection for accommodation.", "Begin with the distribution of service water."]
+  }
+}

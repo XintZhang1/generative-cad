@@ -12,6 +12,7 @@ import time
 from deepseek_api import (
     DeepSeek,
     EFFORT,
+    settings,
     FAMILY,
     MODEL,
     ProviderError,
@@ -446,15 +447,8 @@ def _original_prompt(raw, mode):
     if not isinstance(request, dict):
         raise DesignError("Expected an archived provider request object.")
     messages = request.pop("messages", None)
-    settings = {
-        "model": MODEL,
-        "thinking": {"type": "enabled"},
-        "reasoning_effort": EFFORT[mode],
-        "response_format": {"type": "json_object"},
-        "max_tokens": COMPLETION_BUDGET[mode],
-    }
     if (
-        request != settings
+        request != settings(COMPLETION_BUDGET[mode])
         or not isinstance(messages, list)
         or len(messages) != 2
         or messages[0] != {"role": "system", "content": INSTRUCTION}

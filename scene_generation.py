@@ -93,29 +93,7 @@ def constants(doc):
     return result
 
 
-def compile_proposal(doc, proposal, *, prefix_has_solid=None):
-    authored = canonical(doc, keep_edits=True)
-    out = canonical(authored)
-    prefix_length = len(out["history"])
-    if out.get("units") != "m":
-        raise DesignError("Scene generation requires a metre document.")
-    if not isinstance(proposal, dict) or set(proposal) != {
-        "steps",
-        "free",
-        "relations",
-        "result",
-    }:
-        raise DesignError("Expected steps, free, relations and result.")
-    free, relations, steps = (proposal[k] for k in ("free", "relations", "steps"))
-    if (
-        not isinstance(free, list)
-        or not isinstance(relations, dict)
-        or not isinstance(steps, list)
-        or not 1 <= len(steps) <= 160
-    ):
-        raise DesignError(
-            "A continuation must contain between one and 160 CAD operations."
-        )
+def extend_dimensions(out, free, relations):
     types = out.setdefault("quantities", {})
     used = symbols(out)
     constant_names = constants(out)
@@ -171,6 +149,35 @@ def compile_proposal(doc, proposal, *, prefix_has_solid=None):
         else:
             raise DesignError(f"Incompatible dimensions in {name}.")
         types[name] = kind
+    return types, used, constant_names
+
+
+def compile_proposal(doc, proposal, *, prefix_has_solid=None, incremental=False):
+    authored = canonical(doc, keep_edits=True)
+    out = canonical(authored)
+    prefix_length = len(out["history"])
+    if not incremental and out.get("units") != "m":
+        raise DesignError("Scene generation requires a metre document.")
+    if not isinstance(proposal, dict) or set(proposal) != {
+        "steps",
+        "free",
+        "relations",
+        "result",
+    }:
+        raise DesignError("Expected steps, free, relations and result.")
+    free, relations, steps = (proposal[k] for k in ("free", "relations", "steps"))
+    if (
+        not isinstance(free, list)
+        or not isinstance(relations, dict)
+        or not isinstance(steps, list)
+        or not 1 <= len(steps) <= 160
+    ):
+        raise DesignError(
+            "A continuation must contain between one and 160 CAD operations."
+        )
+    if incremental and len(steps) != 1:
+        raise DesignError("A CAD interaction must contain exactly one operation.")
+    types, used, constant_names = extend_dimensions(out, free, relations)
     known = {e["id"] for e in out["history"]}
     prior = out.get("result") or (out["history"][-1]["id"] if out["history"] else None)
     allowed = set().union(*CATALOG.values())
@@ -240,11 +247,11 @@ def compile_proposal(doc, proposal, *, prefix_has_solid=None):
         if item not in reachable:
             reachable.add(item)
             stack.extend(links.get(item, ()))
-    if not set(links).issubset(reachable) or (prior and prior not in reachable):
+    if not incremental and (not set(links).issubset(reachable) or (prior and prior not in reachable)):
         raise DesignError(
             "The result must include the active prefix and all generated operations."
         )
-    if prior:
+    if prior and not incremental:
         if prefix_has_solid is None:
             prefix_has_solid = solid_prefix(out["history"][:prefix_length], prior)
         if prefix_has_solid and not material_witnesses(

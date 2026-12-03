@@ -6,7 +6,6 @@ from math import pi
 
 import cadquery as cq
 import numpy as np
-import torch
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.Precision import Precision
 from OCP.TopTools import TopTools_IndexedMapOfShape
@@ -19,16 +18,7 @@ from design_context import model_context, text_context
 from history import DesignError
 from local_topology import GEOMETRIC_MM as EPS, MM_PER_M
 from symbolic import NeedValues, value
-from symbol_pointer import (
-    OPS,
-    TASK_BUDGET,
-    RelationPointer,
-    collate,
-    expressions,
-    inputs,
-    prefix_tokens,
-    words,
-)
+from relation_vocabulary import OPS, expressions
 
 
 TARGET_OP = {"diameter": "hole", "radius": "circle", "slot_length": "slot2D"}
@@ -398,6 +388,9 @@ def accept_relation(doc, branch):
 
 
 def load_pointer(directory):
+    import torch
+    from symbol_pointer import RelationPointer
+
     data = torch.load(
         directory / "symbol_relations.pt", map_location="cpu", weights_only=True
     )
@@ -497,6 +490,9 @@ def fits_fixed_slots(doc, sources, choice, target, width):
 
 
 def infer(doc, kernel, sources, model, semantic=None):
+    import torch
+    from symbol_pointer import collate, inputs, prefix_tokens
+
     measure, target, width = request_slots(doc)
     brief = conditioned_brief(text_context(doc), semantic)
     plan = doc.get("stage_plan") or {}
@@ -557,6 +553,8 @@ def infer(doc, kernel, sources, model, semantic=None):
 
 
 def can_apply(sources, measure, brief, choice, probability, semantic=None):
+    from symbol_pointer import TASK_BUDGET, words
+
     if not choice[0]:
         return True
     if semantic is not None and (

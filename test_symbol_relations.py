@@ -18,7 +18,7 @@ from relation_runtime import (
     seat,
     sources_for,
 )
-from sequence_runtime import SequenceService, accept, predict
+from legacy_sequence_runtime import SequenceService, accept, predict
 from symbol_pointer import inputs, prefix_tokens, words
 from symbolic import NeedValues
 
@@ -430,7 +430,7 @@ class SymbolRelationTests(unittest.TestCase):
         )
         b, a = resolver.resolve(doc)
         self.assertEqual(b["relations"]["slot_width"]["args"], ["tube_radius"])
-        self.assertEqual(a["semantic_interpretation"]["effort"], "max")
+        self.assertEqual(a["semantic_interpretation"]["effort"], "none")
 
 
 if __name__ == "__main__":

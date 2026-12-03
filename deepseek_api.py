@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from time import perf_counter
 from pathlib import Path
 import json
 import os
@@ -9,10 +11,30 @@ MODEL = "deepseek-flash"
 FAMILY = "DeepSeek-V4.1-Flash"
 API = "https://api.deepseek.com"
 ROOT = Path(__file__).resolve().parent
-EFFORT = {"assist": "low", "teacher": "max", "maintenance": "max"}
+EFFORT = dict.fromkeys(("assist", "teacher", "maintenance"), "none")
+
+
+@dataclass(frozen=True)
+class ProviderTurn:
+    action: dict
+    content: str
+    receipt: dict
+
+
+def settings(budget):
+    return {
+        "model": MODEL,
+        "thinking": {"type": "disabled"},
+        "response_format": {"type": "json_object"},
+        "max_tokens": budget,
+    }
 
 
 class ProviderError(RuntimeError):
+    pass
+
+
+class IncompleteResponse(ProviderError):
     pass
 
 
@@ -68,36 +90,57 @@ class DeepSeek:
         return FAMILY
 
     def generate(self, task, instruction, payload):
-        effort = EFFORT[task]
+        return self.generate_turn(
+            task,
+            [
+                {"role": "system", "content": instruction},
+                {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+            ],
+        ).action
+
+    def generate_turn(self, task, messages):
+        if task not in EFFORT:
+            raise ValueError("Unknown DeepSeek task.")
+        start = perf_counter()
         self.verify()
+        budget = self.completion_budget or (16384 if task == "maintenance" else 4096)
         envelope = self.request(
-            "POST",
-            "/chat/completions",
-            json={
-                "model": MODEL,
-                "thinking": {"type": "enabled"},
-                "reasoning_effort": effort,
-                "response_format": {"type": "json_object"},
-                "max_tokens": self.completion_budget
-                or (16384 if task == "maintenance" else 4096),
-                "messages": [
-                    {"role": "system", "content": instruction},
-                    {
-                        "role": "user",
-                        "content": json.dumps(payload, ensure_ascii=False),
-                    },
-                ],
-            },
+            "POST", "/chat/completions", json={**settings(budget), "messages": messages}
         )
         if envelope.get("model") != MODEL:
             raise ProviderError("DeepSeek response model mismatch.")
         choices = envelope.get("choices", [])
         if not choices or choices[0].get("finish_reason") != "stop":
             reason = choices[0].get("finish_reason") if choices else "no_choices"
-            raise ProviderError(
+            raise IncompleteResponse(
                 f"DeepSeek did not finish the JSON response ({reason})."
             )
-        obj = json.loads(choices[0]["message"]["content"])
+        message = choices[0]["message"]
+        if message.get("reasoning_content"):
+            raise ProviderError("Expected a non-thinking DeepSeek response.")
+        content = message["content"]
+        obj = json.loads(content)
         if not isinstance(obj, dict):
             raise ProviderError("Expected a JSON object.")
-        return obj
+        usage = envelope.get("usage") or {}
+        receipt = {
+            k: usage[k]
+            for k in (
+                "prompt_tokens",
+                "completion_tokens",
+                "prompt_cache_hit_tokens",
+                "prompt_cache_miss_tokens",
+            )
+            if type(usage.get(k)) is int
+        }
+        return ProviderTurn(
+            obj,
+            content,
+            {
+                **receipt,
+                "model": FAMILY,
+                "thinking": "disabled",
+                "id": envelope.get("id"),
+                "elapsed_s": perf_counter() - start,
+            },
+        )

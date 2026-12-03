@@ -1,10 +1,12 @@
 # 建模推荐技术索引
 
-当前主线的单步交互、符号掩码、多轮编译、实际 CPU 性能和终局奖励对照见 [CPU 推荐闭环](CPU_COMPILER_LOOP.md)。
+当前补全、MCP 工具、符号决策、环境事件与实测收据见 [DeepSeek 环境闭环](DEEPSEEK_ENVIRONMENT_LOOP.md)。[公开工程曲面](SURFACE_ENGINEERING.md) 与 [CPU 历史实验](CPU_COMPILER_LOOP.md) 保留各自的数据和实验条件。
+
+以下各节记录截至 64d3b20 的历史模型与研究设想。
 
 ## 步数怎么决定
 
-通用推荐器每轮在同一个 decoder-only Transformer 上预测下一条 CAD 指令。训练为完整历史追加 `OP.FINISH`。推断从可调用的操作中按模型概率和当前版本的可建模性排序，取候选交给 OCCT 重放。当前本地权重对操作名分类，参数槽复用语料中的调用签名与独立符号或符号关系。界面显示的三条候选是同一决策点的备选。已完成前缀可直接收到 `FINISH`，新增操作为零。[训练和候选](sequence_model.py) · [因果注意力](command_lm.py) · [原生重放、回退与停止](sequence_runtime.py)
+通用推荐器每轮在同一个 decoder-only Transformer 上预测下一条 CAD 指令。训练为完整历史追加 `OP.FINISH`。推断从可调用的操作中按模型概率和当前版本的可建模性排序，取候选交给 OCCT 重放。当前本地权重对操作名分类，参数槽复用语料中的调用签名与独立符号或符号关系。界面显示的三条候选是同一决策点的备选。已完成前缀可直接收到 `FINISH`，新增操作为零。[训练和候选](sequence_model.py) · [因果注意力](command_lm.py) · [原生重放、回退与停止](legacy_sequence_runtime.py)
 
 CLI 与工作台默认自动停止。指定 `--horizon 8` 表示最多采用八次编辑。默认保护预算为 32 步，每次搜索最多展开两倍于步数上限的决策点。通用报告中 `executed_actions` 只计已执行动作，`rollout` 还可能包含一条待绑定提议。旧键 `steps` 是当前输入的简化步数。
 

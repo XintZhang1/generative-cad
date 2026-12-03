@@ -1,5 +1,7 @@
 # CPU 建模序列补全与工单终局奖励
 
+本页记录历史 CPU 预测实验。产品补全入口与当前评测见 [DeepSeek 环境闭环](DEEPSEEK_ENVIRONMENT_LOOP.md)。
+
 用户每次看到一条可以执行的建模操作。后台的 1,582 万参数 decoder-only Transformer 可提前生成多个分支，每条指令中的操作、引用、关系和结束符均由模型输出。首个可交互实验覆盖 KCS 舱壁和 NAPA 甲板横梁腹板上的民用管系穿孔。两个构件来自真实工程几何，管线布置和施工工单由实验指定。
 
 ## 运行与编辑
@@ -7,7 +9,7 @@
 在仓库根目录运行下列命令。本地环境需要 requirements.txt 中的依赖、既有 INT8 权重和对应的船体样本。权重 SHA-256 为 `e586cb240e38b684c8f20ce207ee815652e5bce4d629dffe74f4064a81d47e5a`。CPU 模型有 4,096 token 上下文和九个训练过的局部符号。仓库包含新的首步策略权重。[原训练及权重说明](WORKFLOW_DECODER.md) · [NAPA 数据源与散列](naval_data/NAPA-OHCM.source.json)
 
 ```powershell
-.\.venv\Scripts\python.exe cad_next_step.py --fixture kcs --adapter models/passage_branch_policy.pt --journal out/session-001.jsonl
+.\.venv\Scripts\python.exe cad_cpu_session.py --fixture kcs --adapter models/passage_branch_policy.pt --journal out/session-001.jsonl
 ```
 
 进程从标准输入逐行读取 JSON。下面前三行请求两条管系的预计算，等候后台完成，然后按调载工单索取一步。将实际返回的 ticket 放入第四行。后续只需发送 `{"op":"next"}` 即可沿已确认的管线继续。只知道要哪条管线时，可以直接传 `{"op":"next","role":"ballast"}`。新会话从空历史开始。

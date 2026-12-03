@@ -152,9 +152,17 @@ class KernelStateTests(unittest.TestCase):
         class Forward:
             def __init__(self, service):
                 self.service = service
+                self.__wrapped__ = service
 
             def recommend(self, *args, **kwargs):
                 return self.service.recommend(*args, **kwargs)
+
+        class PrivatePolicy:
+            def __init__(self, service):
+                self.service = service
+
+            def recommend(self, *args, **kwargs):
+                return self.service.recommend(*args, record_failures=False, **kwargs)
 
         class FixturePolicy:
             def options(self, current):
@@ -188,6 +196,9 @@ class KernelStateTests(unittest.TestCase):
             wrapped = RequiresPolicy()
             self.assertEqual(checked_rollout(Forward(wrapped), initial, mode, 2)[-1], "finish")
             self.assertEqual(wrapped.policy, mode != "local")
+            private = RequiresPolicy()
+            self.assertEqual(checked_rollout(PrivatePolicy(private), initial, mode, 2)[-1], "finish")
+            self.assertFalse(private.policy)
         with tempfile.TemporaryDirectory() as tmp:
             svc = SequenceService(
                 evidence=Evidence(state_dir=tmp), policy=FixturePolicy()

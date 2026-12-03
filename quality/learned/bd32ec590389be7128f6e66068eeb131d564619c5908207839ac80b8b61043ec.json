@@ -1,0 +1,10 @@
+{
+  "id": "CAD-bd32ec590389",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "bd32ec590389be7128f6e66068eeb131d564619c5908207839ac80b8b61043ec",
+  "rejected_commit": "61e08c54e5857b2f3a2a76421570ef5e566faf86",
+  "reason": "legacy_sequence_runtime.py:289 A service attribute alone does not promise transparent forwarding. Honor an explicit wrapper contract to avoid duplicating evidence keywords owned by the adapter."
+}

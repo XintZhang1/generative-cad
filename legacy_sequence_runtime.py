@@ -271,7 +271,11 @@ class SequenceService:
 
 
 def rollout_evidence_options(service, record):
-    """Use declared call signatures, including a delegating adapter's exposed service."""
+    """Only explicit keywords and transparent __wrapped__ contracts opt into the extension.
+
+    An opaque adapter owns its forwarded arguments. Standard inner services can still
+    read the run policy from context when the adapter leaves it unspecified.
+    """
     visited = set()
     while service is not None and id(service) not in visited:
         visited.add(id(service))
@@ -285,8 +289,7 @@ def rollout_evidence_options(service, record):
             return {"record_failures": record}
         if not any(p.kind == Parameter.VAR_KEYWORD for p in parameters.values()):
             break
-        wrapped = getattr(service, "__wrapped__", None)
-        service = wrapped if wrapped is not None else getattr(service, "service", None)
+        service = getattr(service, "__wrapped__", None)
     return {}
 
 

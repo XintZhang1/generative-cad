@@ -5,6 +5,7 @@ import json
 import os
 import re
 import requests
+from environment_codec import digest, wire_messages
 
 
 MODEL = "deepseek-flash"
@@ -93,17 +94,18 @@ class DeepSeek:
         return FAMILY
 
     def encode_feedback(self, messages):
-        return self._complete(messages, encoding=True)
+        return self._complete(wire_messages(messages), encoding=True)
 
     def generate_turn(self, task, messages):
         if task != "assist":
             raise ValueError("Unknown DeepSeek task.")
-        return self._complete(messages, encoding=False)
+        return self._complete(wire_messages(messages), encoding=False)
 
     def _complete(self, messages, *, encoding):
         start = perf_counter()
         budget = self.completion_budget or (2048 if encoding else 4096)
         receipt = {
+            "wire_sha256": digest(messages),
             "model": FAMILY,
             "thinking": "disabled",
             "purpose": "environment_encoding" if encoding else "decision",
@@ -171,7 +173,13 @@ class DeepSeek:
             raise IncompleteResponse("DeepSeek returned empty content.")
         if encoding:
             return None, content
-        obj = json.loads(content)
+        try:
+            obj = json.loads(content)
+        except json.JSONDecodeError as exc:
+            raise IncompleteResponse(
+                f"Invalid decision JSON at line {exc.lineno}, column {exc.colno}: "
+                f"{exc.msg}. Return one JSON object without surrounding text."
+            ) from exc
         if not isinstance(obj, dict):
             raise IncompleteResponse(
                 "DeepSeek did not finish the requested JSON object."

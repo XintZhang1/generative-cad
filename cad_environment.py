@@ -11,6 +11,7 @@ import cadquery as cq
 from native_faults import component
 from local_topology import GEOMETRIC_M, TOPOLOGICAL_M, LIMIT_M
 
+from drawing_compiler import DrawingCompiler, DrawingPlan, evaluate, require_passed
 from cad_observations import (
     feature_facts,
     mount_observation,
@@ -40,6 +41,7 @@ class CadState:
     task: str
     execution: object
     missing: tuple
+    drawing_plan: DrawingPlan
 
     @cached_property
     def symbols(self):
@@ -50,6 +52,10 @@ class CadState:
         from cad_bore_check import through_bore
 
         return through_bore(self, self.document.get("through_bore"))
+
+    @cached_property
+    def drawing_checks(self):
+        return evaluate(self.drawing_plan, self)
 
     @cached_property
     def reference_sources(self):
@@ -135,6 +141,7 @@ def matching_mates(proposed, verified):
 
 class CadEnvironment:
     def __init__(self, document):
+        self.drawing_compiler = DrawingCompiler()
         self.initial = self.load(document)
         history = canonical(self.initial.document)["history"]
         self.anchor = self.initial.document.get("result") or (
@@ -147,16 +154,18 @@ class CadEnvironment:
 
     def load(self, document):
         authored, task = prepare_brief(canonical(document, keep_edits=True))
+        plan = self.drawing_compiler.compile(authored)
         stage_contract(authored.get("process_stage"))
         try:
             execution = replay(authored)
         except NeedValues as exc:
-            return CadState(authored, task, None, tuple(exc.names))
-        return CadState(authored, task, execution, ())
+            return CadState(authored, task, None, tuple(exc.names), plan)
+        return CadState(authored, task, execution, (), plan)
 
     def observe(self, state):
         doc = state.document
         simplified = canonical(doc)
+        active = simplified.get("result") or (simplified["history"][-1]["id"] if simplified["history"] else None)
         tokens = state.kernel["tokens"]
         if state.kernel.get("valid") is False:
             from native_faults import BackendFault
@@ -175,8 +184,9 @@ class CadEnvironment:
                 "topological": TOPOLOGICAL_M,
             },
             "history": simplified["history"],
-            "active": simplified.get("result")
-            or (simplified["history"][-1]["id"] if simplified["history"] else None),
+            "active": active,
+            **(state.drawing_plan.describe(next((f for f in reversed(simplified["history"]) if f["id"] == active), None))
+               if state.drawing_plan.checks else {}),
             "symbols": state.symbols,
             "kernel_symbol_aliases": aliases,
             "constants": constants(doc),
@@ -204,6 +214,7 @@ class CadEnvironment:
             "operations_by_receiver": {k: sorted(v) for k, v in CATALOG.items()},
             "kernel": state.kernel,
             "through_bore": state.bore,
+            **state.drawing_checks,
             "sketch_solver": [
                 t for t in tokens if t.startswith(("SOLVER.", "CONSTRAINT."))
             ],
@@ -299,6 +310,10 @@ class CadEnvironment:
                     "receiver": owner,
                     "signature": "unavailable",
                 }
+        if not state.execution or target not in state.execution.objects:
+            from cad_compiler import CommandError
+            raise CommandError("CAD_UNBOUND_RECEIVER", "Inspect a committed feature or repair its failed construction.",
+                               receiver=target, available_receivers=[r["id"] for r in canonical(state.document)["history"]])
         return feature_facts(state.execution, target)
 
     def apply(self, state, action):
@@ -405,13 +420,13 @@ class CadEnvironment:
                 raise DesignError("Equation changes the requested quantity type.")
         elif kind == "mate":
             fields(action, {"constraints"})
-            if state.assembly["status"] != "verified" or not matching_mates(
-                action["constraints"], state.assembly["constraints"]
-            ):
-                raise DesignError(
-                    "The proposed mates must match the solved interface constraints."
-                )
-            candidate = {**doc, "assembly_constraints": deepcopy(action["constraints"])}
+            if state.assembly["status"] != "verified":
+                raise DesignError("The current interface must be solved and verified before committing mates.")
+            solved = state.assembly["constraints"]
+            proposed = solved if action["constraints"] == "@solved" else action["constraints"]
+            if not matching_mates(proposed, solved):
+                raise DesignError('Use the actual constraint records for this interface or the revision-local reference "@solved".')
+            candidate = {**doc, "assembly_constraints": deepcopy(proposed)}
             if candidate == doc:
                 raise DesignError("These constraints are already committed.")
         else:
@@ -424,6 +439,25 @@ class CadEnvironment:
         return child
 
     def finish(self, state):
+        reference = {}
+        if "source_transition" in state.document:
+            from source_history import compare_target
+            from drawing_compiler import DrawingError
+
+            proof = compare_target(state.document["source_transition"], state.execution.construction_shape if state.execution else None)
+            if proof["status"] != "verified":
+                raise DrawingError("HISTORY_REFERENCE_MISMATCH", "/source_transition",
+                                   "The proposed transition differs from the author's saved successor solid.", observed=proof)
+            reference["history_reference"] = proof
+        if "step_stock" in state.document:
+            from source_stock import compare_target
+            from drawing_compiler import DrawingError
+
+            proof = compare_target(state.document["step_stock"], state.execution.construction_shape if state.execution else None)
+            if proof["status"] != "verified":
+                raise DrawingError("STEP_REFERENCE_MISMATCH", "/step_stock",
+                                   "The complete solid differs from the original engineering part.", observed=proof)
+            reference["step_reference"] = proof
         if state.document.get("process_planning") == "auto" and not state.document.get(
             "process_stage"
         ):
@@ -441,6 +475,7 @@ class CadEnvironment:
             raise DesignError(
                 "Declared through-bore requirement is unmet: " + str(state.bore)
             )
+        require_passed(state.drawing_checks)
         if "mount" in state.document:
             proof = state.assembly
             if (
@@ -501,6 +536,8 @@ class CadEnvironment:
             "cae": state.cae,
             "assembly": state.assembly,
             "through_bore": state.bore,
+            **state.drawing_checks,
+            **reference,
         }
 
     def edit(self, state, changes):

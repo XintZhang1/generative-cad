@@ -1,0 +1,425 @@
+{
+  "prusa_extruder_body": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/extruder-body.stp",
+    "sha256": "2fb2879ee5e7993de2fe7c820cd297458d8a28d4b16f4812cb86dabf812446c7",
+    "size": 577384,
+    "local": "data/engineering/prusa/extruder-body.stp",
+    "suppressed_opening": {
+      "centre_mm": [
+        21.0,
+        -20.2,
+        4.0
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "diameter_mm": 3.3,
+      "depth_mm": 1.5
+    }
+  },
+  "prusa_extruder_cover": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/extruder-cover.stp",
+    "sha256": "fe350a14419ca5035655a260a92da92238a69b86fc4334ed6dad6f97055196d8",
+    "size": 402344,
+    "local": "data/engineering/prusa/extruder-cover.stp"
+  },
+  "prusa_extruder_motor_plate": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/extruder-motor-plate.stp",
+    "sha256": "1b251185ba682c8d1e1ec45c84ad88d9da7ffc328d01b53d205a9ca28065988e",
+    "size": 440966,
+    "local": "data/engineering/prusa/extruder-motor-plate.stp"
+  },
+  "prusa_fan_shroud": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/fan-shroud.stp",
+    "sha256": "351e6a6b70abaf6a0d9817a35d6acb0f77a4440ce9351522e25ebf9c0a59e865",
+    "size": 361601,
+    "local": "data/engineering/prusa/fan-shroud.stp"
+  },
+  "prusa_y_belt_idler": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/y-belt-idler.stp",
+    "sha256": "a64d84867e3853f9a7432b2183b108e683e71ab20c8e0764b41b65fd1dd09d30",
+    "size": 191581,
+    "local": "data/engineering/prusa/y-belt-idler.stp"
+  },
+  "prusa_y_belt_tensioner": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/y-belt-tensioner.stp",
+    "sha256": "37a519b14f2fa4eded41e24fd47869a140fb39cfdc59be18a93992f923b5e412",
+    "size": 238484,
+    "local": "data/engineering/prusa/y-belt-tensioner.stp"
+  },
+  "prusa_y_motor_holder": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/y-motor-holder.stp",
+    "sha256": "96ef4a393e2539f1c1f1ccce5949967d10546beca5470e918371ba1ddbf0eb43",
+    "size": 218944,
+    "local": "data/engineering/prusa/y-motor-holder.stp",
+    "suppressed_opening": {
+      "centre_mm": [
+        17.5,
+        3.00000000000001,
+        13.0
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "diameter_mm": 3.3,
+      "depth_mm": 3.5
+    }
+  },
+  "prusa_y_rod_holder": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/y-rod-holder.stp",
+    "sha256": "906018e37f7b0182a7af8104d8b4f5966acc64ba723a49acdbd47ea093d83a32",
+    "size": 149675,
+    "local": "data/engineering/prusa/y-rod-holder.stp"
+  },
+  "rover_702462001": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "electrical/pcb/control_board/3d_models/70246-2001_stp/702462001.stp",
+    "sha256": "c766fa6cb54aafacaae3f36c81810603d1b2baec55746522676e6bbaca4334dd",
+    "size": 602589,
+    "local": "data/engineering/rover/702462001.stp"
+  },
+  "rover_ct206124_nd": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "electrical/pcb/control_board/3d_models/CT206124-ND.step",
+    "sha256": "39fc521c7d818653a3f842b109d6daf8ed8e10b4ab6d86a8d7f4d43918a261e2",
+    "size": 118035,
+    "local": "data/engineering/rover/CT206124-ND.step"
+  },
+  "rover_dc_10": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "electrical/pcb/control_board/3d_models/DC-10.step",
+    "sha256": "ec7f0ceb7fb5a3b1902829b787ea9341cfe136a8f5723bc6fe10fa638c49bd83",
+    "size": 798050,
+    "local": "data/engineering/rover/DC-10.step"
+  },
+  "ur_default_kinematics": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "config/ur5e/default_kinematics.yaml",
+    "sha256": "4ffc6086bb0118a5a8e4a3576ef41de878de946710799ea4835789063fa9c0bc",
+    "size": 649,
+    "local": "data/engineering/ur/default_kinematics.yaml"
+  },
+  "ur_joint_limits": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "config/ur5e/joint_limits.yaml",
+    "sha256": "1e908454a0fb073761a0c675f708eb003ca7d5333a9e0863ef87fe40d9abb3c7",
+    "size": 2869,
+    "local": "data/engineering/ur/joint_limits.yaml"
+  },
+  "ur_ur_macro": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "urdf/ur_macro.xacro",
+    "sha256": "5e496360ce0f5c7e7302a49e93f65ae9f52a4a433689d2c08298ff0e9d1648bc",
+    "size": 21122,
+    "local": "data/engineering/ur/ur_macro.xacro"
+  },
+  "gunnerus_mesh": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "derived/3d/gunnerus.glb",
+    "sha256": "a1ab9e01b5f0d97df2ccd852adb142b9d025b34ac415d5452ec13cb48a9b6e24",
+    "size": 3591108,
+    "local": "data/gunnerus/derived/3d/gunnerus.glb"
+  },
+  "gunnerus_parts": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "derived/3d/gunnerus-parts.json",
+    "sha256": "122c3ed573b8eb0d9ec31cb3e4f89ee690707d991c4ee8e0898b716608b54f24",
+    "size": 4935,
+    "local": "data/gunnerus/derived/3d/gunnerus-parts.json"
+  },
+  "gunnerus_transverse": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Transverse Section Rev0.dxf",
+    "sha256": "06e5e0a60bf220d6a5d1be3e3199f9b5b495c571938cfeb5059d3af4e0f35bdc",
+    "size": 4029535,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Transverse Section Rev0.dxf"
+  },
+  "gunnerus_transverse_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Transverse Section Rev0.pdf",
+    "sha256": "e8fb0fff66787fe1099a8e4e038f61cf7e632081da428f46fad57bbf549d2bf7",
+    "size": 849327,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Transverse Section Rev0.pdf"
+  },
+  "gunnerus_diver_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Retractable Telescopic Diver's Platform Arrangement Rev0.pdf",
+    "sha256": "77d0d9ec5daef97f12bf9232bf3f1097056a99f6a31192be4bd500346403ad55",
+    "size": 268378,
+    "local": "data/gunnerus/extended/CJOB/Retractable Telescopic Diver's Platform Arrangement Rev0.pdf"
+  },
+  "rover_back_plate_standoff": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/back_plate_standoff.dxf",
+    "sha256": "ace8bbd82596defe0207f1bb1f0379a5c09d7001b4749ed7a07f3c6d00c6519d",
+    "size": 8730,
+    "local": "data/engineering/rover/back_plate_standoff.dxf"
+  },
+  "rover_bottom_plate": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/bottom_plate.dxf",
+    "sha256": "847aaa079ff18f9a0b3b5157fd0e1b0e6e0f34e2174084640b49c2fc08ea7b7a",
+    "size": 9607,
+    "local": "data/engineering/rover/bottom_plate.dxf"
+  },
+  "rover_front_plate_standoff": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/front_plate_standoff.dxf",
+    "sha256": "e23e8b8bf4562183f250a4871c36273a57c432ac65435912cb11ef7bf161aa6a",
+    "size": 8242,
+    "local": "data/engineering/rover/front_plate_standoff.dxf"
+  },
+  "rover_gap_slat": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/gap_slat.dxf",
+    "sha256": "0977fbf45d624490926573ae09f5b8ddf3d9b3d3000afc743aa7e8cf1705211f",
+    "size": 5159,
+    "local": "data/engineering/rover/gap_slat.dxf"
+  },
+  "rover_side_plate": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/side_plate.dxf",
+    "sha256": "d38739b64f19525174506c1b41de940d281114772ff7c58660d5e1e5ae6c5ca5",
+    "size": 10557,
+    "local": "data/engineering/rover/side_plate.dxf"
+  },
+  "rover_top_front": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/top_front.dxf",
+    "sha256": "20d83dc6f91e8663f9ca5a3a0d0b5a58ad7c5e9d220a1b684b8e8e7732e41406",
+    "size": 7859,
+    "local": "data/engineering/rover/top_front.dxf"
+  },
+  "rover_top_rear": {
+    "repo": "nasa-jpl/open-source-rover",
+    "commit": "49b40f127852f0315e675f4df8ad38259ec02927",
+    "path": "mechanical/body/laser_cut_parts/dxf/top_rear.dxf",
+    "sha256": "1cb4c1d003de0b01380b7d9080bb3589ce1e4366ff4b325f47789f762b23770b",
+    "size": 5780,
+    "local": "data/engineering/rover/top_rear.dxf"
+  },
+  "ur_base": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/base.stl",
+    "sha256": "9a145e0d46f2130afdf2a2e8825a00a929870c4c3d6d8e4d1adc5f04db3aac1b",
+    "size": 21084,
+    "local": "data/engineering/ur/base.stl"
+  },
+  "ur_forearm": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/forearm.stl",
+    "sha256": "2e7423cab807c34160ec4f770daee5e747d70e777eb01b7beeace2b8c5751816",
+    "size": 53284,
+    "local": "data/engineering/ur/forearm.stl"
+  },
+  "ur_shoulder": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/shoulder.stl",
+    "sha256": "ceb92532177daa77682f5fbd628e01c2137d168f949a7a706ce1dabe9f002387",
+    "size": 70084,
+    "local": "data/engineering/ur/shoulder.stl"
+  },
+  "ur_upperarm": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/upperarm.stl",
+    "sha256": "ee893044caf00075cb55b4cf666d1f1311c7979786212a501009f33bee945209",
+    "size": 99684,
+    "local": "data/engineering/ur/upperarm.stl"
+  },
+  "ur_wrist1": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/wrist1.stl",
+    "sha256": "f8c9f9337b6fd98c75f052e96de10e14a107ddb6874ba6b904e546f8a4e4f43a",
+    "size": 59584,
+    "local": "data/engineering/ur/wrist1.stl"
+  },
+  "ur_wrist2": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/wrist2.stl",
+    "sha256": "2964a63f60ce3e3cf3ad55bcf190d7876d50e373cb64b70a57cea5885eaf3c86",
+    "size": 67584,
+    "local": "data/engineering/ur/wrist2.stl"
+  },
+  "ur_wrist3": {
+    "repo": "UniversalRobots/Universal_Robots_ROS2_Description",
+    "commit": "0eb1a861f7772fceb38510d90fa2f98ec668070c",
+    "path": "meshes/ur5e/collision/wrist3.stl",
+    "sha256": "83b3666b4ae2badd54af0d2c25a921682ecbc29e849eec646c3ed55fb74c78a3",
+    "size": 7184,
+    "local": "data/engineering/ur/wrist3.stl"
+  },
+  "prusa_adapter_printer": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/adapter-printer.stp",
+    "sha256": "292ccb6198ccd43162399807e69b715204467d07736b7bd3a557d3a1ba58bbdc",
+    "size": 149083,
+    "local": "data/engineering/prusa/adapter-printer.stp"
+  },
+  "prusa_extruder_idler": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/extruder-idler.stp",
+    "sha256": "0992a48415528ed522b230b1f1bd04ecb6273ac1625435d73fdc3cf8014c7fdd",
+    "size": 142934,
+    "local": "data/engineering/prusa/extruder-idler.stp"
+  },
+  "prusa_fs_lever": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/fs-lever.stp",
+    "sha256": "ac25d8684727a090f4b32ed91026487915913d241a99ede98b610c4c79e590cb",
+    "size": 67162,
+    "local": "data/engineering/prusa/fs-lever.stp"
+  },
+  "prusa_ir_sensor_holder_mmu2s": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/ir-sensor-holder-mmu2s.stp",
+    "sha256": "4a900bdd4fbdc365e395224b6cfb99123788353be456b36ca1a8b00ab47817cf",
+    "size": 198118,
+    "local": "data/engineering/prusa/ir-sensor-holder-mmu2s.stp"
+  },
+  "prusa_print_fan_support": {
+    "repo": "prusa3d/Original-Prusa-i3",
+    "commit": "529e5ad6892ce3b25015b7cca7f0481b8335a76c",
+    "path": "Printed-Parts/STEP/print-fan-support.stp",
+    "sha256": "db80abfd21574d3a43df6e2f2cd6993bec8ea5603a2dc823b3a8dc5408e8a16e",
+    "size": 60285,
+    "local": "data/engineering/prusa/print-fan-support.stp"
+  },
+  "gunnerus_deck_bottom": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Deck and Double Bottom Rev0.dxf",
+    "sha256": "d9cf16b367612622391b9465dc054747ff803d349bb7d4982c04cbbe016ccb6b",
+    "size": 3625824,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Deck and Double Bottom Rev0.dxf"
+  },
+  "gunnerus_deck_bottom_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Deck and Double Bottom Rev0.pdf",
+    "sha256": "34c2958dc8a2ab0c018281665e36e88aa8edcb287493a1c8326acca09510f262",
+    "size": 796261,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Deck and Double Bottom Rev0.pdf"
+  },
+  "gunnerus_longitudinal": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Longitudinal Section Rev0.dxf",
+    "sha256": "863b64b6fa8fa982c248d10e4afd0fcc11d870a4caecb69d388d29837ce48a46",
+    "size": 2691034,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Longitudinal Section Rev0.dxf"
+  },
+  "gunnerus_longitudinal_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Construction Plan Longitudinal Section Rev0.pdf",
+    "sha256": "bd2dba722a656bdb6c361c30ce81b3a46866f151ad0258048b2b68cad6d53492",
+    "size": 239102,
+    "local": "data/gunnerus/extended/CJOB/Construction Plan Longitudinal Section Rev0.pdf"
+  },
+  "gunnerus_engine_room": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Engine Room Arrangement Rev0.dxf",
+    "sha256": "6608ab5a91e20684eac59f041a64ac588287e1565e95450627740792120d3cd7",
+    "size": 13203155,
+    "local": "data/gunnerus/extended/CJOB/Engine Room Arrangement Rev0.dxf"
+  },
+  "gunnerus_engine_room_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Engine Room Arrangement Rev0.pdf",
+    "sha256": "64df93e0fb6a2e340ce4cb5047ec287af6c7415e5b48693033f6283dcd1276e8",
+    "size": 742787,
+    "local": "data/gunnerus/extended/CJOB/Engine Room Arrangement Rev0.pdf"
+  },
+  "gunnerus_tank_plan": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Tank Arrangement Rev0.dxf",
+    "sha256": "17b7f7ec9890a60d1206d8ae73a057495e98ff978d6a4de37577a46809ccc94f",
+    "size": 1352095,
+    "local": "data/gunnerus/extended/CJOB/Tank Arrangement Rev0.dxf"
+  },
+  "gunnerus_tank_plan_sheet": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Tank Arrangement Rev0.pdf",
+    "sha256": "f1a7ef8632a3da5a67d19dbb6c23df831c961af8d2e2b04dc104a41c1d93200f",
+    "size": 362295,
+    "local": "data/gunnerus/extended/CJOB/Tank Arrangement Rev0.pdf"
+  },
+  "gunnerus_diver": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/Retractable Telescopic Diver's Platform Arrangement Rev0.dxf",
+    "sha256": "7d9d5d88a8880c8a298878acfd7bc781fd3f62374217aa4383e073ae158124b6",
+    "size": 1944588,
+    "local": "data/gunnerus/extended/CJOB/Retractable Telescopic Diver's Platform Arrangement Rev0.dxf"
+  },
+  "brushograph_xy": {
+    "repo": "openBrushograph/openBrushograph_hardware",
+    "commit": "a732d9af96351fa4e408727a21ae8bfeda7d408e",
+    "path": "X-Y_freeCAD/brushograf_V6.FCStd",
+    "sha256": "e69b00f3743a40fec2373cbf7a0d17967f521c0f9e814078ddcb6b919339385c",
+    "size": 1484147,
+    "local": "data/engineering/brushograph/brushograf_V6.FCStd"
+  },
+  "gunnerus_native_step": {
+    "repo": "shiplab/gunnerus",
+    "commit": "16dec166a19ec117e75a6ac2a108a2309b4c294c",
+    "path": "extended/CJOB/3d models/Gunnerus 3D Model STEP Rev0.7z",
+    "sha256": "7512363bce23eefd99e94de0cabe6ae387812095fdd03554359f121f27eaff53",
+    "size": 165768980,
+    "local": "data/gunnerus/Gunnerus-STEP.7z",
+    "git_lfs": true,
+    "member": "Gunnerus 3D Model STEP Rev0.stp",
+    "member_sha256": "297a35c99551efc054a651b08413b1e1bac3e2b34c747e7260ab3a3f1fc91d9e"
+  }
+}

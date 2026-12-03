@@ -1,0 +1,1096 @@
+{
+  "full_history": {
+    "started_utc": "2026-12-03T13:46:32.267485+00:00",
+    "pairs": [
+      {
+        "work_order": "robot_cable_saddle",
+        "order": [
+          "rewrapped",
+          "append_only"
+        ],
+        "evidence": "05d1e7908139788bfb3e1cba2eaa3bf282c51092e1b3f2445863f162249109d1",
+        "encoder_request_sha256": "4bafacdc7d584675a34cd3fc74ba2e19213c8d5f6296fbce7f8b28d7a5a339c3",
+        "encoding_link": "0dcffe0a32da6e97d1f7ecbb1aa1e19e7c8a44dd276d8cf476f1fa995ddf9b36",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "9ab62b5e-e52b-4f7f-b0a7-284a283c4e09",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2412,
+          "completion_tokens": 62,
+          "prompt_cache_hit_tokens": 2176,
+          "prompt_cache_miss_tokens": 236,
+          "elapsed_s": 1.0046379000013985
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "059a6136-bb21-4eb8-817c-5689d5efe720",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2543,
+              "completion_tokens": 29,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 367,
+              "elapsed_s": 0.5687452999991365
+            },
+            "request_sha256": "56b9f47f1dabc6f92423ac7ee0663db83d8fae1f376461a9c4a54b0b2460323f",
+            "native_check": "DesignError: Invalid dimension equation for pocket."
+          },
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "c763f17f-1f60-4a80-be36-a37f2d0fbf7d",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2609,
+              "completion_tokens": 55,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 433,
+              "elapsed_s": 0.7060234999989916
+            },
+            "request_sha256": "62223c99df987c1b1cf8baa791878ec1efc8b65d92ec757c0be4b6e419fb09ba",
+            "native_check": "DesignError: Invalid, duplicate or redefined dimension 'pocket_length'."
+          }
+        }
+      },
+      {
+        "work_order": "inspection_port_gasket",
+        "order": [
+          "append_only",
+          "rewrapped"
+        ],
+        "evidence": "327a5cfb6e03e6f17d482e7893181ab9309e97b8e9d238518152b860eb4dc033",
+        "encoder_request_sha256": "c1002adb423a1f8bdc56f2ebb5b6bf5b3d63f1b9c6fd469a93df863460b2b1c5",
+        "encoding_link": "934aeae3d0ff92af0ef8201c4df4d0e64f741d94f8293a249da85482298b2173",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "739eae00-403f-4509-9324-b5e70f7b0948",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2427,
+          "completion_tokens": 993,
+          "prompt_cache_hit_tokens": 1792,
+          "prompt_cache_miss_tokens": 635,
+          "elapsed_s": 5.502713900001254
+        },
+        "arms": {
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "bf25e130-4577-4137-917c-e043e03b1017",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 3548,
+              "completion_tokens": 65,
+              "prompt_cache_hit_tokens": 1792,
+              "prompt_cache_miss_tokens": 1756,
+              "elapsed_s": 0.6823076000000583
+            },
+            "request_sha256": "80b5f18670fd17607f62367f4aa317bdec790d618da9f74ae950db5180f82c59",
+            "native_check": "DesignError: Use [id, receiver or null, operation, args, optional kwargs]."
+          },
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "0d6da5e1-f35e-4a83-9ac8-c247811a7475",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 3540,
+              "completion_tokens": 75,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 1364,
+              "elapsed_s": 0.6296197000010579
+            },
+            "request_sha256": "ddb722e98647c3c263bec0eef0be14761bd61d475316c1b3675af811bc8bcee1",
+            "native_check": "DesignError: Decision fields: missing=[]; unexpected=['type']; allowed=['kind', 'label', 'reason', 'relations', 'step']."
+          }
+        }
+      },
+      {
+        "work_order": "conveyor_return_roller",
+        "order": [
+          "rewrapped",
+          "append_only"
+        ],
+        "evidence": "5b4200d4eaec5153e9402cbdd1f6bdc3ef6a54755f1917202fb00bc296ea5400",
+        "encoder_request_sha256": "9b8f87b574e3aa0f21fa177164d278e33120edf7fe638853797ef477b73d0b45",
+        "encoding_link": "f29058feacab97d4f4ec7cee8bdef300994d88e7360589e6e0161722362287ae",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "d1afe1d7-01b7-4b64-bc40-269ff7e36ee6",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2532,
+          "completion_tokens": 201,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 868,
+          "elapsed_s": 1.248590499999409
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "65f2cbaa-f50a-4609-adbd-a7c2a63fd8c3",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2832,
+              "completion_tokens": 49,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1168,
+              "elapsed_s": 0.7529015000000072
+            },
+            "request_sha256": "4531a75ec2dfe20d3c78e892580d6656880e62833a32c3670b6253b73a65275e",
+            "native_check": "DesignError: Decision fields: missing=[]; unexpected=['relation']; allowed=['kind', 'label', 'reason', 'relations', 'step']."
+          },
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "d4d629fa-1ee0-4a02-9fc9-22aec23926bf",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2860,
+              "completion_tokens": 43,
+              "prompt_cache_hit_tokens": 2304,
+              "prompt_cache_miss_tokens": 556,
+              "elapsed_s": 0.612545299998601
+            },
+            "request_sha256": "7a5ebb5e3bc3528ed50c76bf463f5f993007a041f9144c029ae87fd67984b344",
+            "native_check": "DesignError: Invalid, duplicate or redefined dimension 'blend'."
+          }
+        }
+      },
+      {
+        "work_order": "camera_guide_collar",
+        "order": [
+          "append_only",
+          "rewrapped"
+        ],
+        "evidence": "bab610538c0a68606ddae23872baf701b6e74e71a6702e115389224f1173f53a",
+        "encoder_request_sha256": "67eb5e1656b7634d5b63d9cbc49f43f95af7d77b2051e055fd9af2533b664b0b",
+        "encoding_link": "1b5535b2baff5aa100d176c4ac71f371bc2f3dc2c644cfefcb9c7d3f0e8b1bd8",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "df1069ee-60a0-4efd-8c17-7547a17e6e17",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2748,
+          "completion_tokens": 204,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 1084,
+          "elapsed_s": 1.7184759000010672
+        },
+        "arms": {
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "fceeffec-2a08-4da8-acae-313de9df79fd",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 3084,
+              "completion_tokens": 86,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1420,
+              "elapsed_s": 0.8540055999983451
+            },
+            "request_sha256": "cb7573bbc756b0949f7f4cc76664e1679127400e47925d42a81b0d4578ac0778",
+            "native_check": "DesignError: Decision fields: missing=[]; unexpected=['type']; allowed=['kind', 'label', 'reason', 'relations', 'step']."
+          },
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "0172e075-9ea9-462d-83fc-19b791f73807",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 3021,
+              "completion_tokens": 14,
+              "prompt_cache_hit_tokens": 2560,
+              "prompt_cache_miss_tokens": 461,
+              "elapsed_s": 0.46372189999965485
+            },
+            "request_sha256": "d13f7a4c843e767416c5427d8654e4941f7c3092bf703f3e316d18b5209bc6b6",
+            "native_check": "DesignError: Use topology/feature/collection/nonnegative_offset."
+          }
+        }
+      },
+      {
+        "work_order": "ventilation_transition",
+        "order": [
+          "rewrapped",
+          "append_only"
+        ],
+        "evidence": "a4a927145e38ee9865ca704f927d93467800be416b2e13a57fd0bd92a8416a2e",
+        "encoder_request_sha256": "e419429098c27b8793876f95a78c550ff96fd18936da0057c3a918bf7008584f",
+        "encoding_link": "9040358711c7d3acf9d92149f64b9cb725f2019fe2a5db9b3e474ac4602a492a",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "f49cb0e1-532c-4db2-8701-1fa5bbc4bdca",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2478,
+          "completion_tokens": 163,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 814,
+          "elapsed_s": 1.5968210000028193
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "87eff999-c256-47cc-95a3-1e78f996772a",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2705,
+              "completion_tokens": 85,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1041,
+              "elapsed_s": 0.8012834000001021
+            },
+            "request_sha256": "9474ac5a1cec1ef7a678c6e2e162a6e71a8c2912450b0a66efeb1450be91690d",
+            "native_check": "DesignError: Unknown relation operand in wall: ['S2']."
+          },
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "ef49011f-7bd3-46e0-9840-f3991605ddc0",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2771,
+              "completion_tokens": 71,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 595,
+              "elapsed_s": 0.7136706999990565
+            },
+            "request_sha256": "951c526b17566c917e2a688c504087fad21c44ff44841e929ee5a734a2970cd3",
+            "native_check": "DesignError: Use [id, receiver or null, operation, args, optional kwargs]."
+          }
+        }
+      },
+      {
+        "work_order": "actuator_stepped_spindle",
+        "order": [
+          "append_only",
+          "rewrapped"
+        ],
+        "evidence": "92ae1c7b4c74bb60e5d9f9855f8810ebaba4ecea064977e1fcff1a21b490e5ac",
+        "encoder_request_sha256": "61bad831c7a1c2c4f8e6f931ec592f51603324fc955fd7a25773b81a767b72af",
+        "encoding_link": "b5d48bfe76bdc1a499479d8903c6d4db2e2e7756cb448d222c9c93171086fac6",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "1e982afb-543e-40d6-9cea-6e8d31eb884f",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2729,
+          "completion_tokens": 132,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 1065,
+          "elapsed_s": 1.2373636000011174
+        },
+        "arms": {
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "a009ea3d-fa06-4b5d-92bb-99979b588d86",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2995,
+              "completion_tokens": 47,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1331,
+              "elapsed_s": 0.562082399999781
+            },
+            "request_sha256": "91facdcd7a8a8556a35c5503509e26002da022c637ef17c9e36c3a3d72862c95",
+            "native_check": "DesignError: Literal numbers cannot appear in generated CAD arguments."
+          },
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "99c77e60-e51a-498c-a972-d1366d5fb7c5",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2922,
+              "completion_tokens": 34,
+              "prompt_cache_hit_tokens": 2432,
+              "prompt_cache_miss_tokens": 490,
+              "elapsed_s": 0.9034222000009322
+            },
+            "request_sha256": "a52d83108689b51a9d9c86d8872159251c71f865b3ef7285773090f4fcf781bb",
+            "native_check": "DesignError: Invalid dimension equation for rev_solid."
+          }
+        }
+      },
+      {
+        "work_order": "terminal_protection_cup",
+        "order": [
+          "rewrapped",
+          "append_only"
+        ],
+        "evidence": "b4646a13e99f96f6d84306ec8a13c6e577c04d91f41de2752ee5dd1076c1a6eb",
+        "encoder_request_sha256": "1f7c8219080cf709fd373f312b7b70f263b0b3e8f720f1bedad7c1f2155d66e5",
+        "encoding_link": "94f91018e2bf248e6fa5320e049dd984a671421f22022d08c19a1fe2558fc9ce",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "2b67fc3b-b450-4d70-b551-3570f0de3d22",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2533,
+          "completion_tokens": 224,
+          "prompt_cache_hit_tokens": 2176,
+          "prompt_cache_miss_tokens": 357,
+          "elapsed_s": 1.7560348000006343
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "11ded053-e735-4e8e-a643-35119acdb63a",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2823,
+              "completion_tokens": 86,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 647,
+              "elapsed_s": 0.8439768999996886
+            },
+            "request_sha256": "3e764102732f1fea8e2a5ae620cd74039a99820ab0639968f7d36070bc3d18f1",
+            "native_check": "KeyError: 'kind'"
+          },
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "386b3a0a-e6ae-4fed-bcbe-619bcbd5121a",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2888,
+              "completion_tokens": 62,
+              "prompt_cache_hit_tokens": 2304,
+              "prompt_cache_miss_tokens": 584,
+              "elapsed_s": 0.6705399999991641
+            },
+            "request_sha256": "3c6247a37abfa4f6ed84c01d00745a4d121f8b45f35767f75ed33d57d8a242be",
+            "native_check": "DesignError: Unknown operation or receiver at top_wp."
+          }
+        }
+      },
+      {
+        "work_order": "index_table_flange",
+        "order": [
+          "append_only",
+          "rewrapped"
+        ],
+        "evidence": "3bc9f0717de54fe595961fe95ea7530a84f5d61f7364461f30834f7377f51c8c",
+        "encoder_request_sha256": "66e26c2769335c14c5d02c05b4d7fb879541c5e239e16d1c53d99608558d4b48",
+        "encoding_link": "8fc9956cf13318e2bc87fccdb33e86237259d53584e6943701f9c123b7e64995",
+        "encoder": {
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "1713142c-996c-44c7-9236-0db413b6d62e",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2432,
+          "completion_tokens": 141,
+          "prompt_cache_hit_tokens": 1792,
+          "prompt_cache_miss_tokens": 640,
+          "elapsed_s": 1.481622100000095
+        },
+        "arms": {
+          "append_only": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "2c699d56-460c-4d02-a990-2b889f8f4232",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2700,
+              "completion_tokens": 43,
+              "prompt_cache_hit_tokens": 1792,
+              "prompt_cache_miss_tokens": 908,
+              "elapsed_s": 0.5913908000002266
+            },
+            "request_sha256": "adc9e51f04b157de034dd02c7cb94b1a48b250001564fc061e25d9d647f01226",
+            "native_check": "DesignError: Literal numbers cannot appear in generated CAD arguments."
+          },
+          "rewrapped": {
+            "receipt": {
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "449dc16d-b281-4ac6-837d-e5490c2b2858",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2630,
+              "completion_tokens": 53,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 454,
+              "elapsed_s": 0.6763111000000208
+            },
+            "request_sha256": "9b167f0c514ac00adbccd46ef004c3f52a7109190dea817ca42888e8e1c8e9f7",
+            "native_check": "DesignError: Invalid arguments."
+          }
+        }
+      }
+    ],
+    "decision_arm_totals": {
+      "rewrapped": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 17024,
+        "miss_tokens": 5992,
+        "output_tokens": 425,
+        "input_hit_fraction": 0.7396593673965937,
+        "elapsed_samples": 8,
+        "p50_s": 0.6763111000000208,
+        "p95_s": 0.9034222000009322
+      },
+      "append_only": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 15872,
+        "miss_tokens": 7583,
+        "output_tokens": 472,
+        "input_hit_fraction": 0.676700063952249,
+        "elapsed_samples": 8,
+        "p50_s": 0.6705399999991641,
+        "p95_s": 0.8540055999983451
+      }
+    }
+  },
+  "compiled_history": {
+    "started_utc": "2026-12-03T13:53:53.544908+00:00",
+    "pairs": [
+      {
+        "work_order": "robot_cable_saddle",
+        "order": [
+          "rewrapped",
+          "compiled"
+        ],
+        "evidence": "05d1e7908139788bfb3e1cba2eaa3bf282c51092e1b3f2445863f162249109d1",
+        "encoder_request_sha256": "808ae6df7659a613ea89271725745ef29f1f0a8fee648847893b09ee5e24838f",
+        "encoding_link": "d63cf8eabb49606e7663505fa4936c26f8f9d6875c7b52c4ad95e4281e8f2106",
+        "encoder": {
+          "wire_sha256": "808ae6df7659a613ea89271725745ef29f1f0a8fee648847893b09ee5e24838f",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "8ff90e19-0115-45f1-b42e-939b1c0d3484",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2374,
+          "completion_tokens": 99,
+          "prompt_cache_hit_tokens": 128,
+          "prompt_cache_miss_tokens": 2246,
+          "elapsed_s": 1.5674474999977974
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "8e678ec56913ee66bd4c7265b5e4f6e687d0cfb759184f102b831a3ecc116128",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "82058126-23dc-4a78-8bca-b3e6636a20e1",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2587,
+              "completion_tokens": 23,
+              "prompt_cache_hit_tokens": 1536,
+              "prompt_cache_miss_tokens": 1051,
+              "elapsed_s": 0.511878199999046
+            },
+            "request_sha256": "8e678ec56913ee66bd4c7265b5e4f6e687d0cfb759184f102b831a3ecc116128",
+            "native_check": "native_checked"
+          },
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "80446adf7c458847cc29820f2582aec39e90ea9adbc455375396882da0af9001",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "9027e724-3aec-4a46-9bbc-5110e608b694",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2518,
+              "completion_tokens": 24,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 342,
+              "elapsed_s": 0.5202485999980127
+            },
+            "request_sha256": "80446adf7c458847cc29820f2582aec39e90ea9adbc455375396882da0af9001",
+            "native_check": "native_checked"
+          }
+        }
+      },
+      {
+        "work_order": "inspection_port_gasket",
+        "order": [
+          "compiled",
+          "rewrapped"
+        ],
+        "evidence": "327a5cfb6e03e6f17d482e7893181ab9309e97b8e9d238518152b860eb4dc033",
+        "encoder_request_sha256": "3aee928e8a32873e28244cb1bf82d83bcad1b57d30c5288983067457f98e0854",
+        "encoding_link": "7783213befc2e51fd6dfa1b8c69cca6afd791d59fa0ee9588349a7f8bb20655c",
+        "encoder": {
+          "wire_sha256": "3aee928e8a32873e28244cb1bf82d83bcad1b57d30c5288983067457f98e0854",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "bd6e53b0-66cf-49e3-ae9c-9f46e0775023",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2390,
+          "completion_tokens": 127,
+          "prompt_cache_hit_tokens": 1792,
+          "prompt_cache_miss_tokens": 598,
+          "elapsed_s": 1.3834763000013481
+        },
+        "arms": {
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "af93235b4b8c144c7f6a669da33ccf755171a896d9f3bcf6c31dd29d71931fbf",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "cdc66cce-159e-49be-a26b-4c5085a7a44b",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2562,
+              "completion_tokens": 53,
+              "prompt_cache_hit_tokens": 1792,
+              "prompt_cache_miss_tokens": 770,
+              "elapsed_s": 0.6248507000018435
+            },
+            "request_sha256": "af93235b4b8c144c7f6a669da33ccf755171a896d9f3bcf6c31dd29d71931fbf",
+            "native_check": "DesignError: Invalid dimension equation for ap1."
+          },
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "00ef599bb3e27496ffa0023de7c0f2b989c38fd9fea046e0eaa31eed5767389d",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "6f368af1-8e46-4cf3-ad60-12d0a0ccb36d",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2629,
+              "completion_tokens": 30,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 453,
+              "elapsed_s": 0.49020759999984875
+            },
+            "request_sha256": "00ef599bb3e27496ffa0023de7c0f2b989c38fd9fea046e0eaa31eed5767389d",
+            "native_check": "native_checked"
+          }
+        }
+      },
+      {
+        "work_order": "conveyor_return_roller",
+        "order": [
+          "rewrapped",
+          "compiled"
+        ],
+        "evidence": "5b4200d4eaec5153e9402cbdd1f6bdc3ef6a54755f1917202fb00bc296ea5400",
+        "encoder_request_sha256": "06880abf3f768cf502a6f2bef6f05e904c197cb09da6cc2f626a25abe987f671",
+        "encoding_link": "f43dae04ba07572169e6c4615c6a67afa1eb9c1cf16f5264d9e918113ee996bd",
+        "encoder": {
+          "wire_sha256": "06880abf3f768cf502a6f2bef6f05e904c197cb09da6cc2f626a25abe987f671",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "e3ea2098-0072-46c9-92bf-f26b9d0894e6",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2495,
+          "completion_tokens": 130,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 831,
+          "elapsed_s": 1.1591841000008571
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "3c82a6338ff7a890fbadea60eaf996f7bd14b78311984bdf317833381e39057f",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "c56e4c4c-2c2e-4dc8-8009-82479f4ba11b",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2740,
+              "completion_tokens": 26,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1076,
+              "elapsed_s": 0.762361699999019
+            },
+            "request_sha256": "3c82a6338ff7a890fbadea60eaf996f7bd14b78311984bdf317833381e39057f",
+            "native_check": "native_checked"
+          },
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "ef07e4f3b0ac97539a475a66982f828f14e872446219cd223456d99ade5f59cc",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "7465db90-db94-46a6-8daa-64da7e3edff3",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2670,
+              "completion_tokens": 36,
+              "prompt_cache_hit_tokens": 2304,
+              "prompt_cache_miss_tokens": 366,
+              "elapsed_s": 0.6478287999998429
+            },
+            "request_sha256": "ef07e4f3b0ac97539a475a66982f828f14e872446219cd223456d99ade5f59cc",
+            "native_check": "DesignError: Invalid dimension equation for fillets."
+          }
+        }
+      },
+      {
+        "work_order": "camera_guide_collar",
+        "order": [
+          "compiled",
+          "rewrapped"
+        ],
+        "evidence": "bab610538c0a68606ddae23872baf701b6e74e71a6702e115389224f1173f53a",
+        "encoder_request_sha256": "2332db2f56023ad06191e39947beb63e0b6cdecd7e0492023e0f3da8fee53581",
+        "encoding_link": "c4e15dd9df2cbec32e4388a333c509304f6aaf5c44b8b664247a6a7561d0ca9e",
+        "encoder": {
+          "wire_sha256": "2332db2f56023ad06191e39947beb63e0b6cdecd7e0492023e0f3da8fee53581",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "f0d224d9-70d7-46c2-840a-3d4d31a64448",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2714,
+          "completion_tokens": 185,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 1050,
+          "elapsed_s": 1.6741661999985809
+        },
+        "arms": {
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "948af67f280eee92fe405ebd4dfbe8fb719c1ebb69b35fbab7cdb9defef92dff",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "b215d9bb-e170-406d-aff2-d30b526d0fbe",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2944,
+              "completion_tokens": 42,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1280,
+              "elapsed_s": 0.7835605000000214
+            },
+            "request_sha256": "948af67f280eee92fe405ebd4dfbe8fb719c1ebb69b35fbab7cdb9defef92dff",
+            "native_check": "DesignError: Invalid dimension equation for chamfer_sketch_outer."
+          },
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "854767902ed154d4ad78eb301d2a327b81720a8d05b30ea9a8a7c53a38f75378",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "a93b1622-808d-4be9-89a8-c0f3fd5a4e96",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 3015,
+              "completion_tokens": 65,
+              "prompt_cache_hit_tokens": 2560,
+              "prompt_cache_miss_tokens": 455,
+              "elapsed_s": 0.8531230999979016
+            },
+            "request_sha256": "854767902ed154d4ad78eb301d2a327b81720a8d05b30ea9a8a7c53a38f75378",
+            "native_check": "DesignError: Invalid, duplicate or redefined dimension 'lead'."
+          }
+        }
+      },
+      {
+        "work_order": "ventilation_transition",
+        "order": [
+          "rewrapped",
+          "compiled"
+        ],
+        "evidence": "a4a927145e38ee9865ca704f927d93467800be416b2e13a57fd0bd92a8416a2e",
+        "encoder_request_sha256": "375c5e907b608a0a6608bc51b4792dd67c6fa0756a45c23f2bdc6cda9f11743a",
+        "encoding_link": "459f3b48c95ceb6a4ad939643bbfd9d4c5d4259d3ed0efd37195f40c57be6d64",
+        "encoder": {
+          "wire_sha256": "375c5e907b608a0a6608bc51b4792dd67c6fa0756a45c23f2bdc6cda9f11743a",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "043ef267-1585-46cf-934b-441ebb03332e",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2442,
+          "completion_tokens": 159,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 778,
+          "elapsed_s": 1.483271599998261
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "15ef5d978e2f79a6adcb61450a1fa5bfa6653e5f7e2a75560a7767349876dc8d",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "4459f5c4-4c39-46d1-a74d-95a0b44fc2e2",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2714,
+              "completion_tokens": 30,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1050,
+              "elapsed_s": 0.5648279000015464
+            },
+            "request_sha256": "15ef5d978e2f79a6adcb61450a1fa5bfa6653e5f7e2a75560a7767349876dc8d",
+            "native_check": "DesignError: Unknown relation operand in transition: ['upper', 'lower']."
+          },
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "ce1076ffbdeff2d67eda69e33622179091a4174485fcbc441a9167711ac4f32c",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "e07ca152-821b-4103-aaee-d013883bb64e",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2646,
+              "completion_tokens": 10,
+              "prompt_cache_hit_tokens": 2304,
+              "prompt_cache_miss_tokens": 342,
+              "elapsed_s": 0.5610415000010107
+            },
+            "request_sha256": "ce1076ffbdeff2d67eda69e33622179091a4174485fcbc441a9167711ac4f32c",
+            "native_check": "DesignError: Inspect an existing feature ID."
+          }
+        }
+      },
+      {
+        "work_order": "actuator_stepped_spindle",
+        "order": [
+          "compiled",
+          "rewrapped"
+        ],
+        "evidence": "92ae1c7b4c74bb60e5d9f9855f8810ebaba4ecea064977e1fcff1a21b490e5ac",
+        "encoder_request_sha256": "e31d24c60fb60524cbc1d685e39623d2b071caf4eb8bb648e8b74eb424d84132",
+        "encoding_link": "ca161f93e930d94afb7c2893230e33cc741d520d358c217134f864988190d14a",
+        "encoder": {
+          "wire_sha256": "e31d24c60fb60524cbc1d685e39623d2b071caf4eb8bb648e8b74eb424d84132",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "32248aab-0bd6-48ed-bb45-0a39427324ca",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2689,
+          "completion_tokens": 119,
+          "prompt_cache_hit_tokens": 1664,
+          "prompt_cache_miss_tokens": 1025,
+          "elapsed_s": 1.182370999998966
+        },
+        "arms": {
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "e3dc526855b5e270241d00c324659c003b80e0a33c5381b0d03dbfdef1b3496a",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "a3a049f5-dd17-4e94-a5e6-9eccbf0a4bab",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2853,
+              "completion_tokens": 32,
+              "prompt_cache_hit_tokens": 1664,
+              "prompt_cache_miss_tokens": 1189,
+              "elapsed_s": 0.6723805000001448
+            },
+            "request_sha256": "e3dc526855b5e270241d00c324659c003b80e0a33c5381b0d03dbfdef1b3496a",
+            "native_check": "DesignError: Literal numbers cannot appear in generated CAD arguments."
+          },
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "ec6b101ffe827968b05a7893533909f18a03ce3f788e1348008d4ddfc8423121",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "091bbee3-123f-408f-99ca-b313dd3d415a",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2917,
+              "completion_tokens": 45,
+              "prompt_cache_hit_tokens": 2560,
+              "prompt_cache_miss_tokens": 357,
+              "elapsed_s": 0.5713223000020662
+            },
+            "request_sha256": "ec6b101ffe827968b05a7893533909f18a03ce3f788e1348008d4ddfc8423121",
+            "native_check": "ReplayError: operation_failed at step 4 (revolve): unsupported operand type(s) for %=: 'list' and 'float'"
+          }
+        }
+      },
+      {
+        "work_order": "terminal_protection_cup",
+        "order": [
+          "rewrapped",
+          "compiled"
+        ],
+        "evidence": "b4646a13e99f96f6d84306ec8a13c6e577c04d91f41de2752ee5dd1076c1a6eb",
+        "encoder_request_sha256": "2e4bda541b81e4dd8a8620527a4d92fc893c3b9d14ef7c2c77a10081023a73f3",
+        "encoding_link": "af92160469eb09ce5a5a0fb984737d396b595b1e6557bc08944d79019bbc7e33",
+        "encoder": {
+          "wire_sha256": "2e4bda541b81e4dd8a8620527a4d92fc893c3b9d14ef7c2c77a10081023a73f3",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "c5688208-b06d-4241-b338-2394f819736d",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2492,
+          "completion_tokens": 176,
+          "prompt_cache_hit_tokens": 2176,
+          "prompt_cache_miss_tokens": 316,
+          "elapsed_s": 1.3220204999997804
+        },
+        "arms": {
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "1ce11ad442793b2d335a68e241af80dedf102b6ea740d9bb49aefc67c91a0dda",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "793f2667-4343-43d7-afdc-d47664a3aa40",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2842,
+              "completion_tokens": 97,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 666,
+              "elapsed_s": 0.9197619999977178
+            },
+            "request_sha256": "1ce11ad442793b2d335a68e241af80dedf102b6ea740d9bb49aefc67c91a0dda",
+            "native_check": "DesignError: Invalid dimension equation for hollow."
+          },
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "44640cc80af6a7cc64ce31eb607ae31e9ca4593c2b9fe0ccc2f7621af078536d",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "fd130043-522f-45cb-8f2b-f774687ebf72",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2713,
+              "completion_tokens": 60,
+              "prompt_cache_hit_tokens": 2304,
+              "prompt_cache_miss_tokens": 409,
+              "elapsed_s": 0.6476766000014322
+            },
+            "request_sha256": "44640cc80af6a7cc64ce31eb607ae31e9ca4593c2b9fe0ccc2f7621af078536d",
+            "native_check": "DesignError: Invalid dimension equation for pocket."
+          }
+        }
+      },
+      {
+        "work_order": "index_table_flange",
+        "order": [
+          "compiled",
+          "rewrapped"
+        ],
+        "evidence": "3bc9f0717de54fe595961fe95ea7530a84f5d61f7364461f30834f7377f51c8c",
+        "encoder_request_sha256": "81eda2a663de9e6a0a24534851d31c0581ec257cdfc179ad58db1f54ae006aa3",
+        "encoding_link": "abd8d77c4288c444dcf7ba8ac0c88524c003581752dbcdeaef1f3bf0e004a692",
+        "encoder": {
+          "wire_sha256": "81eda2a663de9e6a0a24534851d31c0581ec257cdfc179ad58db1f54ae006aa3",
+          "model": "DeepSeek-V4.1-Flash",
+          "thinking": "disabled",
+          "purpose": "environment_encoding",
+          "completion_requested": true,
+          "provider_response_received": true,
+          "id": "4ef76f40-19f8-48c9-84a7-a3b90aefd4c0",
+          "provider_model": "deepseek-flash",
+          "prompt_tokens": 2395,
+          "completion_tokens": 131,
+          "prompt_cache_hit_tokens": 1792,
+          "prompt_cache_miss_tokens": 603,
+          "elapsed_s": 1.022476900001493
+        },
+        "arms": {
+          "compiled": {
+            "receipt": {
+              "wire_sha256": "c9ea97071c773b8fe33a4702af6a9b3ee548f9dbbf6ade307d0645b8cea59263",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "49750827-2bf1-40e7-a679-fa7d5b535249",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2571,
+              "completion_tokens": 53,
+              "prompt_cache_hit_tokens": 1792,
+              "prompt_cache_miss_tokens": 779,
+              "elapsed_s": 0.8731854999969073
+            },
+            "request_sha256": "c9ea97071c773b8fe33a4702af6a9b3ee548f9dbbf6ade307d0645b8cea59263",
+            "native_check": "DesignError: Cyclic dimension relations."
+          },
+          "rewrapped": {
+            "receipt": {
+              "wire_sha256": "5b90382796ef693be866b62b88e9634a21dce103966588604689c89b0f1ff16c",
+              "model": "DeepSeek-V4.1-Flash",
+              "thinking": "disabled",
+              "purpose": "decision",
+              "completion_requested": true,
+              "provider_response_received": true,
+              "id": "c40df214-c1bf-4ca7-bb00-6f7fac19084b",
+              "provider_model": "deepseek-flash",
+              "prompt_tokens": 2675,
+              "completion_tokens": 80,
+              "prompt_cache_hit_tokens": 2176,
+              "prompt_cache_miss_tokens": 499,
+              "elapsed_s": 0.870899699999427
+            },
+            "request_sha256": "5b90382796ef693be866b62b88e9634a21dce103966588604689c89b0f1ff16c",
+            "native_check": "ReplayError: operation_failed at step 5 (rarray): rarray.xSpacing expects length, got count."
+          }
+        }
+      }
+    ],
+    "decision_arm_totals": {
+      "rewrapped": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 16512,
+        "miss_tokens": 5607,
+        "output_tokens": 396,
+        "input_hit_fraction": 0.7465075274650753,
+        "elapsed_samples": 8,
+        "p50_s": 0.5713223000020662,
+        "p95_s": 0.9197619999977178
+      },
+      "compiled": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 16000,
+        "miss_tokens": 5477,
+        "output_tokens": 310,
+        "input_hit_fraction": 0.7449830050751968,
+        "elapsed_samples": 8,
+        "p50_s": 0.6476766000014322,
+        "p95_s": 0.8731854999969073
+      }
+    }
+  }
+}

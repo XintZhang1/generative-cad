@@ -67,4 +67,4 @@ python -m venv .venv
 .\.venv\Scripts\python.exe quality_lint.py
 ```
 
-`examples/verified_cases.jsonl` 收录轴套和 NAPA 工单的真实 API 验收案例，由 Codex 按已声明工单代行设计师确认。`quality/live_checks.json` 提供相应的预计算、请求缓存及原生测量回执。重放船体案例前先获取 NAPA 源文件。[NAPA 模型来源](https://3docx.org/en/napa-designer) · [SIMMAN KCS](https://simman2020.kr/contents/KCS.php)
+目前发布 29 个可回放的 DeepSeek 建模案例。包括科考船 Gunnerus、Prusa 原厂 STEP、JPL 六轮教学车图纸和绘图机器人 openBrushograph 的原始 FreeCAD 特征树。工单可用 `python cad_next_step.py run --example brush_x_carriage` 直接进入交互。离线验证全库前分别运行 `fetch-hull napa`、`fetch-hull kcs` 和 `fetch-sources`。[工程实图、输入来源、验收方法与缓存实测](examples/engineering-cases.md) · [NAPA 模型来源](https://3docx.org/en/napa-designer) · [SIMMAN KCS](https://simman2020.kr/contents/KCS.php)

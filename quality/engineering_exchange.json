@@ -1,0 +1,52 @@
+{
+  "prusa_extruder_body": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "unmet",
+      "code": "INCONCLUSIVE_BOOLEAN"
+    }
+  },
+  "prusa_y_motor_holder": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "unmet",
+      "code": "INCONCLUSIVE_BOOLEAN"
+    }
+  },
+  "brush_x_endstop": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "verified",
+      "excess_mm3": 0,
+      "missing_mm3": 0,
+      "volume_tolerance_mm3": 0.0408517430803336
+    }
+  },
+  "brush_y_rail": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "verified",
+      "excess_mm3": 0,
+      "missing_mm3": 0,
+      "volume_tolerance_mm3": 0.3019545699021988
+    }
+  },
+  "brush_x_carriage": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "verified",
+      "excess_mm3": 0,
+      "missing_mm3": 0,
+      "volume_tolerance_mm3": 0.08441454977550089
+    }
+  },
+  "brush_y_rack_fit": {
+    "native_brep": "verified",
+    "step_exchange": {
+      "status": "verified",
+      "excess_mm3": 0,
+      "missing_mm3": 0,
+      "volume_tolerance_mm3": 0.04842108218346528
+    }
+  }
+}

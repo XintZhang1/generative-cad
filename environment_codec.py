@@ -3,7 +3,7 @@
 from hashlib import sha256
 import json
 
-from environment_trace import encode, frame
+from environment_trace import SCHEMA, encode, frame
 
 
 def digest(value):
@@ -63,3 +63,27 @@ def decision_input(encoding_request, memory):
         {"role": "assistant", "content": code},
         {"role": "user", "content": encode(record)},
     ]
+
+
+def wire_messages(messages):
+    """Lower host provenance frames to the provider wire form; native data and author text survive."""
+    result = []
+    for message in messages:
+        if message["role"] != "user" or not message["content"].startswith("{"):
+            result.append(message)
+            continue
+        try:
+            record = json.loads(message["content"])
+        except ValueError:
+            result.append(message)
+            continue
+        if not isinstance(record, dict) or record.get("schema") != SCHEMA:
+            result.append(message)
+            continue
+        event = record.get("event")
+        if event in {"encode_request", "encoded_feedback", "encoding_checkpoint"}:
+            record = {k: v for k, v in record.items() if k not in {"parent", "evidence", "link", "batch"}}
+            result.append({"role": "user", "content": encode(record)})
+        else:
+            result.append(message)
+    return result

@@ -30,6 +30,7 @@ class DesignSession:
         if type(ahead) is not int or not 0 <= ahead <= 12:
             raise ValueError("Lookahead must be between zero and twelve steps.")
         self.store, self.depth = store, ahead + 1
+        self.reference_source = deepcopy(source) if source.get("reference_work_order") else None
         build = build_identity()
         self.id = store.open(source, build)
         self.cv, self.epoch = Condition(), Event()
@@ -224,6 +225,7 @@ class DesignSession:
         with self.cv:
             entry = self._current(ticket)
             row = entry.reply
+            certificate = None
             try:
                 if row["decision"]["kind"] == "finish":
                     confirmed_proof = self.host.finish(self.loop.current)
@@ -233,6 +235,12 @@ class DesignSession:
                             "completion_witness_changed",
                             "The confirmed state differs from the checked finish witness.",
                         )
+                    if self.reference_source:
+                        from quality.work_orders import certify
+
+                        adopted = [{"kind": "accepted", "decision": e["decision"]} for e in self.confirmed]
+                        certificate = certify(self.reference_source["reference_work_order"],
+                                              {"source": self.reference_source, "events": adopted}, confirmed_proof)
                 result = self.loop.accept(ticket)
             except BackendFault as exc:
                 self._fault(exc, "commit", row["decision"])
@@ -250,7 +258,7 @@ class DesignSession:
                 proof = row["observed"]
                 final = self.loop.observe()
                 result["case_id"] = self.store.record_finish(
-                    self.id, self.loop.revision, final, proof, body
+                    self.id, self.loop.revision, final, proof, body, certificate=certificate
                 )
                 self.store.event(self.id, self.loop.revision, "finished", body)
                 result["awaiting_astra"] = self.store.stop(self.id)["awaiting_astra"]
@@ -308,6 +316,7 @@ class DesignSession:
                 raise
             self._invalidate()
             body = {"changes": changes, "note": note}
+            self.reference_source = None
             self.confirmed.append(body)
             self.store.event(self.id, self.loop.revision, "designer_edit", body)
             return {"status": "edited", "revision": self.loop.revision}

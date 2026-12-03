@@ -2,7 +2,7 @@
   "generation_commit": "d1fdf2cfad723051bf71edfe816eff9bfe24e40a",
   "provider": "DeepSeek-V4.1-Flash",
   "thinking": "disabled",
-  "review": "Codex checked each displayed action against the stated civil work order and native witnesses.",
+  "review": "Each run records its reviewer. Research work orders include a separately recomputable drawing certificate.",
   "runs": [
     {
       "work_order": "bicycle_pivot_sleeve",
@@ -238,6 +238,3861 @@
       ],
       "reviewer": "Codex, NAPA work-order acceptance",
       "stop": {}
+    },
+    {
+      "work_order": "napa_trim_transfer",
+      "case_id": "3172de13f52ec75dab3e4823d2d170944ea241cc6eeef9ad71767671cb8bf54d",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "94d742c7-ee3c-4ea3-9967-1ffaa85dd7fc",
+          "request_sha256": "112814a33dcdd3310397071409aa46fb4039399f5db947267918f03fda5829c7",
+          "wire_sha256": null,
+          "elapsed_s": 1.524918200000684,
+          "cache_hit_tokens": 768,
+          "cache_miss_tokens": 1307,
+          "completion_tokens": 159
+        },
+        {
+          "purpose": "decision",
+          "api_id": "6fb8b241-c33a-47f2-aab6-c6386f9c8b92",
+          "request_sha256": "1386e57ac538e919709770616613ee54212295baf5801e3f56cb53f51fd475d2",
+          "wire_sha256": null,
+          "elapsed_s": 0.4503282000005129,
+          "cache_hit_tokens": 896,
+          "cache_miss_tokens": 1465,
+          "completion_tokens": 48
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "2226f08f-8a7a-4c4e-9383-d18df4999be3",
+          "request_sha256": "6f7dedae63cffb68b1d8b084c8f65b111a995a57ca1ea5d830a7bb9cdc2971ff",
+          "wire_sha256": null,
+          "elapsed_s": 0.443688999999722,
+          "cache_hit_tokens": 2176,
+          "cache_miss_tokens": 416,
+          "completion_tokens": 46
+        },
+        {
+          "purpose": "decision",
+          "api_id": "70f7cac6-04d5-49ab-a78c-6ea584e6c826",
+          "request_sha256": "9a8f050560b1d0c3b4d2cf841a388c0e98b4ad0fd8656c7517658cea5d1b928f",
+          "wire_sha256": null,
+          "elapsed_s": 0.5077393999999913,
+          "cache_hit_tokens": 2304,
+          "cache_miss_tokens": 494,
+          "completion_tokens": 46
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a0e2ad2b-0099-4b54-a006-0f561d535d0c",
+          "request_sha256": "6321e3380a6822449d47bb9bb8bb8fdff414c9e6aea770e70b2d9b96999b085c",
+          "wire_sha256": null,
+          "elapsed_s": 0.4688595000006899,
+          "cache_hit_tokens": 2560,
+          "cache_miss_tokens": 615,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "decision",
+          "api_id": "4d6638fe-86bb-4dce-ad21-7fa55af0e69e",
+          "request_sha256": "b801235cf62b9311a68127b4ec88956fb657114f1f5599ed9947d1665a93e70f",
+          "wire_sha256": null,
+          "elapsed_s": 0.42835399999967194,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 550,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f7b846a7-7c84-437c-9dc5-dcb4a3ff73e2",
+          "request_sha256": "821d621cef76f870224b57aa9be0334a5390e30f5c7aecc3999ff57a5897aefb",
+          "wire_sha256": null,
+          "elapsed_s": 0.40965760000108276,
+          "cache_hit_tokens": 3200,
+          "cache_miss_tokens": 548,
+          "completion_tokens": 23
+        },
+        {
+          "purpose": "decision",
+          "api_id": "234b2f8b-df40-4e20-8739-a8eceff898fc",
+          "request_sha256": "fbd13125c905045902259819a2eff8e633d8e445ba097f98da4f87754c7f72dc",
+          "wire_sha256": null,
+          "elapsed_s": 0.604235200000403,
+          "cache_hit_tokens": 3328,
+          "cache_miss_tokens": 607,
+          "completion_tokens": 23
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "4d5dfbe2-0cf8-47fa-b800-fc4f1b8278e3",
+          "request_sha256": "303dddf29a68314f17eb261b365b298b274a83954d47b1990a17b48d3ce3dcfa",
+          "wire_sha256": null,
+          "elapsed_s": 0.64851439999984,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 611,
+          "completion_tokens": 32
+        },
+        {
+          "purpose": "decision",
+          "api_id": "dc108f1e-827f-4f11-9fee-96926bc569e5",
+          "request_sha256": "6206014e3a8def7096484782a882664c9fde897975f8e2cc077157a227783f15",
+          "wire_sha256": null,
+          "elapsed_s": 0.5450095000014699,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 677,
+          "completion_tokens": 6
+        }
+      ],
+      "finish": {
+        "material_at_route": {
+          "S2": false,
+          "S8": true
+        },
+        "passed_interventions": [
+          "current",
+          "selected_od",
+          "other_od",
+          "shift_host"
+        ],
+        "volume_m3": 0.06726694199353878
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "napa_trim_transfer",
+        "checks": {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "cc129ca46d79e800fc9b6390b17ada00592d91761694427fb020a49ccbb1ab87"
+    },
+    {
+      "work_order": "kcs_trim_transfer",
+      "case_id": "41d6a4d8f709808f756e1eb12f880aeee8f59b925f7bb76bb9bd09cf8f202be2",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f22fb22f-f3d3-4b13-9a28-bc4094735cbe",
+          "request_sha256": "68a376106fc0625c57d11fdee3c757819672434e9005983d13dfa8d4bd43f13c",
+          "wire_sha256": null,
+          "elapsed_s": 1.5606640999976662,
+          "cache_hit_tokens": 1024,
+          "cache_miss_tokens": 1408,
+          "completion_tokens": 201
+        },
+        {
+          "purpose": "decision",
+          "api_id": "34ebb451-4eeb-4095-8bd8-5e7ac5061286",
+          "request_sha256": "7e06b3dbdac1c4a44269f2af6353ec1dad00e66f2334759cb13b72d34352d7aa",
+          "wire_sha256": null,
+          "elapsed_s": 0.6033045000003767,
+          "cache_hit_tokens": 1024,
+          "cache_miss_tokens": 1733,
+          "completion_tokens": 60
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "deefc852-956e-4feb-a678-cc2e835d2ae8",
+          "request_sha256": "6dec7e2eb8a41e1031780c440fe2a6f225883ad79652b9d0581050eb7879574a",
+          "wire_sha256": null,
+          "elapsed_s": 0.5458546000008937,
+          "cache_hit_tokens": 2560,
+          "cache_miss_tokens": 439,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9897cb2e-a6a1-465a-87b7-213fb5a8e9aa",
+          "request_sha256": "6e4d221a0461fb86c8c23720c055e334408e4b21ee642adf04e092a890efcc79",
+          "wire_sha256": null,
+          "elapsed_s": 0.7715583999997762,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 399,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d35da418-fc0d-44f7-8043-955a61c6844b",
+          "request_sha256": "2633a611b8d0018c915c521a29d108ff656759d2db6493c2d31fd7fda7c8d568",
+          "wire_sha256": null,
+          "elapsed_s": 0.5850016000003961,
+          "cache_hit_tokens": 2944,
+          "cache_miss_tokens": 661,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "decision",
+          "api_id": "2bb37168-ef0c-4cc1-a6a7-585b1f261000",
+          "request_sha256": "f955e7b12d60d1aa6bad92721ce9c00b9c78c6e9630b54f0421b0be61ce5d637",
+          "wire_sha256": null,
+          "elapsed_s": 0.46697800000038114,
+          "cache_hit_tokens": 3200,
+          "cache_miss_tokens": 596,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "7093587e-4d14-4eca-9ff0-1b0c84ff9024",
+          "request_sha256": "a5382f2f52579ebe460fa2b46a0f4d2a8b45010308ab37de0aef1d685e44fb63",
+          "wire_sha256": null,
+          "elapsed_s": 0.6093862999987323,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 602,
+          "completion_tokens": 23
+        },
+        {
+          "purpose": "decision",
+          "api_id": "e67bb566-a32c-49ac-a610-357e3629d9ad",
+          "request_sha256": "a472e06f7f68dad5eb16d52e05d1786c58cebd8da875d3a02522bc28b8152600",
+          "wire_sha256": null,
+          "elapsed_s": 0.5325293999994756,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 670,
+          "completion_tokens": 23
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e4fe4c16-d92b-4470-85c9-7cd5e0af5038",
+          "request_sha256": "de985349785662b421cb026ec67910307b4dc5a3d91955946a046229d2ecaafb",
+          "wire_sha256": null,
+          "elapsed_s": 0.45839669999986654,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 681,
+          "completion_tokens": 6
+        },
+        {
+          "purpose": "decision",
+          "api_id": "471bb367-ec3a-4dea-b7a3-22c6feb068a9",
+          "request_sha256": "97f139ad71c6e0c4ac541a23db02a3060e24426181fec4279a6f5b598ab5ea30",
+          "wire_sha256": null,
+          "elapsed_s": 0.3676026999964961,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 598,
+          "completion_tokens": 6
+        }
+      ],
+      "finish": {
+        "material_at_route": {
+          "S0": true,
+          "S1": false
+        },
+        "passed_interventions": [
+          "current",
+          "selected_od",
+          "other_od",
+          "shift_host"
+        ],
+        "volume_m3": 5.019083544746499
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "kcs_trim_transfer",
+        "checks": {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "0b4313195b3d260709f1ea0da482648437f245580a3da5c6403583a011c1a7f9"
+    },
+    {
+      "work_order": "robot_cable_saddle",
+      "case_id": "c6852ee0de9cd4996cba7d225f621a9aebd8025f20b3b841a4b1cbabdac68dc8",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "ba39f60c-1f0c-4931-b3f9-41fedd99657e",
+          "request_sha256": "244407709b84ac00a3b5ce018ec473d789dd88fa1a2be65dae91bd0c6cfacd91",
+          "wire_sha256": null,
+          "elapsed_s": 1.221937700000126,
+          "cache_hit_tokens": 2432,
+          "cache_miss_tokens": 406,
+          "completion_tokens": 82
+        },
+        {
+          "purpose": "decision",
+          "api_id": "b7ba7980-5409-4dc3-a0cf-d682f1b2cab7",
+          "request_sha256": "fd30daf1b793249f3e9f6af10073a9a344138a6bcefc575f09a40edf85e10be8",
+          "wire_sha256": null,
+          "elapsed_s": 1.0909374000002572,
+          "cache_hit_tokens": 2432,
+          "cache_miss_tokens": 619,
+          "completion_tokens": 79
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "fda0a069-7e67-4e2a-85d0-05cfb3538718",
+          "request_sha256": "196b45ec1869c69d5725e15437ba7fea0cd4956758eaac97c3ad0e25ad735ffc",
+          "wire_sha256": null,
+          "elapsed_s": 0.7292008999975224,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 978,
+          "completion_tokens": 76
+        },
+        {
+          "purpose": "decision",
+          "api_id": "3ffbcb06-e66e-4619-91f0-3087fdd51425",
+          "request_sha256": "1819a969a6330802ba0b068aec2a8c8fb3b3677f9f8880468ef3e6948d0676fb",
+          "wire_sha256": null,
+          "elapsed_s": 1.078387899997324,
+          "cache_hit_tokens": 3072,
+          "cache_miss_tokens": 967,
+          "completion_tokens": 60
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f973901b-09bb-4426-bb14-f02961a75a82",
+          "request_sha256": "7aa1908c236ca8f1d2083633f885457d67db49c8c5b559ae1cd2a8add509289e",
+          "wire_sha256": null,
+          "elapsed_s": 0.8604412000022421,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 972,
+          "completion_tokens": 50
+        },
+        {
+          "purpose": "decision",
+          "api_id": "cfe346c5-a969-4a02-9e1f-a6d483aa604d",
+          "request_sha256": "2249f5b827cca7c6932a4e14ed1f5f7ea53443f9342330dab4b329a22298c88e",
+          "wire_sha256": null,
+          "elapsed_s": 0.7438786999991862,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 937,
+          "completion_tokens": 43
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "pocket",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "robot_cable_saddle",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "d30ef2d96934269be00a62f5dfc80de1c63dcbcc3c991ec6809df37f8c559077"
+    },
+    {
+      "work_order": "kcs_accommodation_water",
+      "case_id": "5a037b0b3b28cd7fbffd270cf659fa12692faaad7150542ec9e597d95fffb07d",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "00af20f3-3209-4f76-a4b0-b99628b8481f",
+          "request_sha256": "15c9c5ff10e7896a60b2dacdf2b290c43f7401e9900fa2da2b41a44889d5e8e1",
+          "wire_sha256": null,
+          "elapsed_s": 2.0765653000016755,
+          "cache_hit_tokens": 1280,
+          "cache_miss_tokens": 1460,
+          "completion_tokens": 95
+        },
+        {
+          "purpose": "decision",
+          "api_id": "804ff32d-7779-43f8-acb1-b9c580d18c6c",
+          "request_sha256": "e0e2283889434b1a2c0e14b0e3096dd2a61eaf64b1fa7049067ec03474dc5b60",
+          "wire_sha256": null,
+          "elapsed_s": 0.6490216000020155,
+          "cache_hit_tokens": 1280,
+          "cache_miss_tokens": 1682,
+          "completion_tokens": 56
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "72deeb1d-78f8-4c79-bcfc-d4e49a5a5a5d",
+          "request_sha256": "64c733518a1c886f64d60d832a33033befb15003c7c7c23acec6cb323d47470d",
+          "wire_sha256": null,
+          "elapsed_s": 0.714718900002481,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 395,
+          "completion_tokens": 58
+        },
+        {
+          "purpose": "decision",
+          "api_id": "186bec92-1ce6-4f3d-a663-82f1bde7bf5b",
+          "request_sha256": "98bcd55d9aa068901926e541b4c38597a3c5e3ce71edc00a4806351b3d3134b2",
+          "wire_sha256": null,
+          "elapsed_s": 1.8917699000012362,
+          "cache_hit_tokens": 2944,
+          "cache_miss_tokens": 494,
+          "completion_tokens": 54
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d31ba117-bbf3-4d42-8d2e-cd135445088f",
+          "request_sha256": "45c441ff95da3feea820c6bdf04a5013de3e046b1829d7b3285bd4f86623f4f7",
+          "wire_sha256": null,
+          "elapsed_s": 1.3172561999999743,
+          "cache_hit_tokens": 3200,
+          "cache_miss_tokens": 633,
+          "completion_tokens": 29
+        },
+        {
+          "purpose": "decision",
+          "api_id": "74d04695-9e46-410b-92f5-bd5876949fc3",
+          "request_sha256": "388b1446a353ee37491c6cfabe2e3e3f52d53082db38a59ccf3dcceb2bea463f",
+          "wire_sha256": null,
+          "elapsed_s": 1.5595837000000756,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 576,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "6dd82aae-89dd-4d6f-be04-fa4a6bb836ea",
+          "request_sha256": "791e8ecb44a9c13ca6f1c2a4669c0e5a2f451bbd34c4c6ccb04e99fa84843975",
+          "wire_sha256": null,
+          "elapsed_s": 0.4498905999971612,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 575,
+          "completion_tokens": 21
+        },
+        {
+          "purpose": "decision",
+          "api_id": "854f6ebd-14e9-4302-b1aa-c1b5c573ee9e",
+          "request_sha256": "6ce2b6a43d220213285eb956c9eb2b64ba53501df481b3da8031534d03a3aaec",
+          "wire_sha256": null,
+          "elapsed_s": 0.379343799999333,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 633,
+          "completion_tokens": 23
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "feea39de-6a8b-4c7a-9d5d-d33bc25a97a3",
+          "request_sha256": "14aa0ceb6bd65dca8add5ca87b9e3fbf69de6864d70f1adfd8b4bcc27082bb17",
+          "wire_sha256": null,
+          "elapsed_s": 0.5593394999996235,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 646,
+          "completion_tokens": 32
+        },
+        {
+          "purpose": "decision",
+          "api_id": "c24146e8-f31e-412c-a835-05685d87d64e",
+          "request_sha256": "a9fdb4e05e6b3863df1bb309181e284f7623c73ad8010cb4d16dceab8b28d0ba",
+          "wire_sha256": null,
+          "elapsed_s": 0.6471487999988312,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 591,
+          "completion_tokens": 6
+        }
+      ],
+      "finish": {
+        "material_at_route": {
+          "S0": false,
+          "S1": true
+        },
+        "passed_interventions": [
+          "current",
+          "selected_od",
+          "other_od",
+          "shift_host"
+        ],
+        "volume_m3": 5.01914002071707
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "kcs_accommodation_water",
+        "checks": {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "968e9dcfb9b1215c5cc55d53da16cd55f2b3fbc71f44b4e9bc0c311d480e5a3e"
+    },
+    {
+      "work_order": "inspection_port_gasket",
+      "case_id": "2a52a56a28a79396498c4b1ed3f2a5cc80d4d81fd359d088c46db2c2462dbc8c",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "c6d632c4-ddc7-404c-947e-bd489ee3c98d",
+          "request_sha256": "4242bd4c74956092fa825ade6c1e4e00d4caf39ad0d07a0b1852aa377257a3b3",
+          "wire_sha256": null,
+          "elapsed_s": 1.527819200000522,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 1362,
+          "completion_tokens": 61
+        },
+        {
+          "purpose": "decision",
+          "api_id": "deddd01d-ffc8-43a1-8b6f-f0dd9e3e418e",
+          "request_sha256": "38c5bac9694c341316d118c783743eb0c152de962b2330c246ce7426da69eb08",
+          "wire_sha256": null,
+          "elapsed_s": 0.6123048000008566,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 1554,
+          "completion_tokens": 52
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "bf974b8a-20d3-4609-ac69-bbc646eb11e8",
+          "request_sha256": "53f6cb2313207d56a1f9cb5f1118e343f6a13127e1cae6f96f7568c8b7465e2c",
+          "wire_sha256": null,
+          "elapsed_s": 0.7794896999985212,
+          "cache_hit_tokens": 3200,
+          "cache_miss_tokens": 748,
+          "completion_tokens": 37
+        },
+        {
+          "purpose": "decision",
+          "api_id": "d0eb1ed3-1759-40dd-8908-f330e3207e8d",
+          "request_sha256": "352f02f7c8791402b188b96661bb836a20bbfa5234062f3bc1736216ee058ecd",
+          "wire_sha256": null,
+          "elapsed_s": 0.8013703999968129,
+          "cache_hit_tokens": 3328,
+          "cache_miss_tokens": 819,
+          "completion_tokens": 42
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "db16fee4-9547-4d5b-bb53-0872afe11138",
+          "request_sha256": "e79d14ed1533b0a2ff7ba725dcd56d96494c85eb1db54820dee34ee69e19d17b",
+          "wire_sha256": null,
+          "elapsed_s": 0.6683069000027899,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 750,
+          "completion_tokens": 22
+        },
+        {
+          "purpose": "decision",
+          "api_id": "dc5c29c6-76b1-4608-af6f-2c06f617ac13",
+          "request_sha256": "afe6bf11252ca20a836cd553ccb2fb6a636f7b01621e24430f92a35637ec993e",
+          "wire_sha256": null,
+          "elapsed_s": 0.5586417999984405,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 815,
+          "completion_tokens": 27
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "port",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "inspection_port_gasket",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "4942e05d8a1fb9aef9d392873b0afb998c940323cc579209e5c9a487eab65438"
+    },
+    {
+      "work_order": "conveyor_return_roller",
+      "case_id": "e163cae59b2cfd17b20a780776b9103bc6cca6225e9c1701f5bd7a8c2386596f",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "aa1a5b47-b7ae-49d4-93f5-bd628d8e8def",
+          "request_sha256": "3c48e34c234e645a9ac28771a6b722f81d9750182196001a0e0004c794bed668",
+          "wire_sha256": null,
+          "elapsed_s": 1.7402937000006204,
+          "cache_hit_tokens": 1536,
+          "cache_miss_tokens": 1653,
+          "completion_tokens": 125
+        },
+        {
+          "purpose": "decision",
+          "api_id": "2ff6857b-28d5-446e-b51f-3625beb86eae",
+          "request_sha256": "2b9a2c6712e033afdc02f23874ddbdfae5b8893507579cdb61dd61815105b7bc",
+          "wire_sha256": null,
+          "elapsed_s": 0.9575282000005245,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1782,
+          "completion_tokens": 68
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a469b1b6-e50b-4ea1-91c5-273d2deb748a",
+          "request_sha256": "a13c7dcc59664c8541645434678780a84990505783dbbeaa798241e25c80f0a7",
+          "wire_sha256": null,
+          "elapsed_s": 1.1609261999983573,
+          "cache_hit_tokens": 3200,
+          "cache_miss_tokens": 1101,
+          "completion_tokens": 88
+        },
+        {
+          "purpose": "decision",
+          "api_id": "af19e967-c617-45b8-9da3-68db3a5b4c95",
+          "request_sha256": "64c175258f3df1a4b15be5846dddb55df5f2908587930170c19507ef9bfcc02e",
+          "wire_sha256": null,
+          "elapsed_s": 0.7255598999981885,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 1097,
+          "completion_tokens": 57
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "blend",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "conveyor_return_roller",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "8d091547661d4768309531e21a97dc203d02bdc2ce84ab0732316e2a0464eb95"
+    },
+    {
+      "work_order": "camera_guide_collar",
+      "case_id": "c781aa9fc191f4e089f0ed55f0117f71a044cf362f294031a11d488135acf4c7",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8bf40826-d521-4ad9-a2ac-1b03700553f7",
+          "request_sha256": "034aabe4ce0b42f83d152c4d6edb856e83f140b33be6cca72a9045f77d218a45",
+          "wire_sha256": null,
+          "elapsed_s": 1.9583162999988417,
+          "cache_hit_tokens": 1536,
+          "cache_miss_tokens": 2175,
+          "completion_tokens": 219
+        },
+        {
+          "purpose": "decision",
+          "api_id": "bda6e2df-bd3b-4685-9d2a-512d2d4e575e",
+          "request_sha256": "f819410e607fcbd0f7caa44cb6b0929355a609453501385a707f3adfb3260b97",
+          "wire_sha256": null,
+          "elapsed_s": 0.9315861000031873,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2396,
+          "completion_tokens": 87
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "87368732-4c06-4955-835a-84c459e01145",
+          "request_sha256": "d27eee0737cf3e8fa8ec5767a0d77a7c9d78f7fe25c389aa73181ca8dbc31cb4",
+          "wire_sha256": null,
+          "elapsed_s": 0.6779459999997925,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 537,
+          "completion_tokens": 54
+        },
+        {
+          "purpose": "decision",
+          "api_id": "48e9d15e-f4a8-449d-ad43-af72699bdb37",
+          "request_sha256": "cd943f80b3e0f34bb250dfd645d32d48895ce987f661134173ca90fef271899f",
+          "wire_sha256": null,
+          "elapsed_s": 0.6037957000007736,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 497,
+          "completion_tokens": 53
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "625cec4b-6a98-4695-8e0c-56b91a71dc3d",
+          "request_sha256": "a06bb1fe06bd0042ee9802c05e529060de5fba5d76b47fcdfb179b47a681c8a6",
+          "wire_sha256": null,
+          "elapsed_s": 1.0859435999991547,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 894,
+          "completion_tokens": 105
+        },
+        {
+          "purpose": "decision",
+          "api_id": "48a66431-7236-4fbd-b420-8ed76c4ad9e8",
+          "request_sha256": "87736744c811557391c771e719492d455dded38b20e2100a7c417d591b0f383f",
+          "wire_sha256": null,
+          "elapsed_s": 0.6157586999979685,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 906,
+          "completion_tokens": 56
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "1800000b-8b05-4177-a558-546d90714628",
+          "request_sha256": "afbc62e15587738f738f9bcff01e0d1f07ac3897afec247726b882a8deb2a001",
+          "wire_sha256": null,
+          "elapsed_s": 1.0810988999983238,
+          "cache_hit_tokens": 5248,
+          "cache_miss_tokens": 1006,
+          "completion_tokens": 137
+        },
+        {
+          "purpose": "decision",
+          "api_id": "224c6548-8203-46d7-a31e-96184aa65f33",
+          "request_sha256": "76c4e57d0b3b483f70e3c66a17907df0610957ea61fca5e6b4ab854ac462e45e",
+          "wire_sha256": null,
+          "elapsed_s": 0.7060633000000962,
+          "cache_hit_tokens": 5504,
+          "cache_miss_tokens": 1053,
+          "completion_tokens": 49
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "chamfered",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "camera_guide_collar",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "caaec2d80bf9f9caa23938135bced1fb0aaf3844594bb31a90c871847b9a6c59"
+    },
+    {
+      "work_order": "ventilation_transition",
+      "case_id": "9d9c36d487c3250804caf5214de9110987ce2063454f08f780365286b4e93671",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "fbc139b5-2949-4918-bd8c-da4516b275e1",
+          "request_sha256": "e511c73b5470b6f8081882be67668a212d19cd77c1bf2a04bae744207d3076b9",
+          "wire_sha256": null,
+          "elapsed_s": 1.7553245000017341,
+          "cache_hit_tokens": 1536,
+          "cache_miss_tokens": 1809,
+          "completion_tokens": 161
+        },
+        {
+          "purpose": "decision",
+          "api_id": "b4a910c6-f96b-45f2-8e62-94f19f43f2dd",
+          "request_sha256": "d23b880ae436c4dff306490723cff4a384b8bf40564eff48df62c6166fc3af7c",
+          "wire_sha256": null,
+          "elapsed_s": 1.1688963000015065,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1971,
+          "completion_tokens": 65
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "b81c6e55-723c-4b38-9e2d-ad04ce9be9d9",
+          "request_sha256": "ae461aef36e2e48aa7f981dc5f18be42b0c72f650adf45ed36215c816b781f3e",
+          "wire_sha256": null,
+          "elapsed_s": 1.0532925000006799,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 846,
+          "completion_tokens": 64
+        },
+        {
+          "purpose": "decision",
+          "api_id": "157f5e36-33da-41ea-a56b-9a7800a95712",
+          "request_sha256": "ef7a9c5ca1e86e188ae596d9857cdf73fb69c77f6d033cb9bf81847a1bae9810",
+          "wire_sha256": null,
+          "elapsed_s": 0.6800871999985247,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 944,
+          "completion_tokens": 60
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "solid",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "ventilation_transition",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "2818d3e3fa2a82e4d06bd054ab0b468ef8bb52fa9ce8b13eba813043706495df"
+    },
+    {
+      "work_order": "actuator_stepped_spindle",
+      "case_id": "05d3ce51a6f3dcfa9bf8a10202fced43c3cc02c83b145f6cdbb42ee58709ab7f",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a5e7b9dd-53f7-43f1-ab22-55c8d7115bc1",
+          "request_sha256": "13e3ea9631463b09962f3a685a6888f62d6bd59d986efec09b4bc90cf4e3f0f9",
+          "wire_sha256": null,
+          "elapsed_s": 1.1788482000010845,
+          "cache_hit_tokens": 1536,
+          "cache_miss_tokens": 2132,
+          "completion_tokens": 68
+        },
+        {
+          "purpose": "decision",
+          "api_id": "8e83a021-a8c3-43fa-8972-43500aa5c254",
+          "request_sha256": "0f41ec1855570057ed36c5c308bede6fce56c07ecd1791fbc048f03e95d2ede5",
+          "wire_sha256": null,
+          "elapsed_s": 0.8392027000008966,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2199,
+          "completion_tokens": 62
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3d53f474-0675-4663-9032-117c142a27da",
+          "request_sha256": "3ff54a6dbc619c28a3e18a4e91800ab876e2aa5c04b92a43aa15358b995642e5",
+          "wire_sha256": null,
+          "elapsed_s": 0.9666720999994141,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 378,
+          "completion_tokens": 76
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f1c57971-e8d1-457c-bd45-a50c2a038d84",
+          "request_sha256": "04a1f2e708a6483589a7bb5049c5052b565c913396a40faf7103fbc69b9adfef",
+          "wire_sha256": null,
+          "elapsed_s": 0.6429972000005364,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 482,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "fe428e96-92aa-4662-927d-0c768c71342f",
+          "request_sha256": "653165bc0f2a5b53748028ede507c021a653dfbd55258f12d5cf5fa17fec6578",
+          "wire_sha256": null,
+          "elapsed_s": 0.7969526999986556,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 621,
+          "completion_tokens": 58
+        },
+        {
+          "purpose": "decision",
+          "api_id": "b65a23d0-0981-45ca-b7c2-ff9777167dc4",
+          "request_sha256": "7fcf273ea0b35c68d9eba70ab00b4f464026fe7576ffd622e9da63580da8512d",
+          "wire_sha256": null,
+          "elapsed_s": 0.7943373000016436,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 581,
+          "completion_tokens": 72
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "ae63c1ce-f29a-48b7-ab92-6ad2f33f9c76",
+          "request_sha256": "2216b051b60ad1535800264971861c9c455c757762ad175a932abb6d51131b6d",
+          "wire_sha256": null,
+          "elapsed_s": 1.1228385000031267,
+          "cache_hit_tokens": 4736,
+          "cache_miss_tokens": 1063,
+          "completion_tokens": 42
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f9c89c36-50eb-46e3-ab3d-84cac5acad07",
+          "request_sha256": "fa3813bfc198e7aa4ef1c423d4d8a2fa0d8e3d2146c64c44e8656464852e702d",
+          "wire_sha256": null,
+          "elapsed_s": 1.037347299999965,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 1017,
+          "completion_tokens": 62
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "spindle",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "actuator_stepped_spindle",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "69b3a86830a41a6acaa2090c77a1f67a4f482131cabc31a48f7f6fcb945a36bd"
+    },
+    {
+      "work_order": "terminal_protection_cup",
+      "case_id": "cc4c1c5db6e81ccd9843b2ffb6a6fa4dc7ac5585fce19a471c3bbf00e1b97f24",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "12ab8294-1461-49da-8627-1edfaba360ce",
+          "request_sha256": "3ee0b651f761a10103d877119fadd13a6c5366eedf637d2bd433a0a3c6b01507",
+          "wire_sha256": null,
+          "elapsed_s": 1.4689763000023959,
+          "cache_hit_tokens": 2176,
+          "cache_miss_tokens": 1218,
+          "completion_tokens": 101
+        },
+        {
+          "purpose": "decision",
+          "api_id": "b1c60c7e-422c-47bb-bdb0-579aa42da9e2",
+          "request_sha256": "9ecef703bcc6900787eec1eb49cd2bd1d72221aea2fcd3ebfb5ea254a179bb55",
+          "wire_sha256": null,
+          "elapsed_s": 0.7893495999996958,
+          "cache_hit_tokens": 2176,
+          "cache_miss_tokens": 1450,
+          "completion_tokens": 56
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a175e4eb-61af-4af0-911b-8d2768829415",
+          "request_sha256": "9a74849e4f5d14a32c33d3ec2fe96a74e1e084310bcfccf2c01213088ca582b8",
+          "wire_sha256": null,
+          "elapsed_s": 0.8119732000013755,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 461,
+          "completion_tokens": 52
+        },
+        {
+          "purpose": "decision",
+          "api_id": "436d8715-9de1-44c1-98d4-017a42331891",
+          "request_sha256": "7ae7a4db6f2b80f805713e84b086b2e6a4acdf754506b740b26725ab970181bb",
+          "wire_sha256": null,
+          "elapsed_s": 0.6100534999968659,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 551,
+          "completion_tokens": 41
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "989ffb7d-0e90-4eec-9152-3838d5579ce6",
+          "request_sha256": "57ff77617974066641bd07aef42f75aaac9aaeb1bcd4768708564a39b5231afb",
+          "wire_sha256": null,
+          "elapsed_s": 0.7317456000018865,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 697,
+          "completion_tokens": 33
+        },
+        {
+          "purpose": "decision",
+          "api_id": "7acbee79-1a5b-42b4-8ff2-3dd5c570bcc7",
+          "request_sha256": "a05a6e0acf4ee6bbd34e16b03fdb4e09a84f7aa7904ea948ad11263bf7ba39b4",
+          "wire_sha256": null,
+          "elapsed_s": 0.6555318999999145,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 762,
+          "completion_tokens": 45
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d155d684-a61c-4e52-a41f-041107c2d8be",
+          "request_sha256": "cf94c78f48212b0f7b9f1e5400f4ef497bf9165b36b2905a3bf4f565135b2bbf",
+          "wire_sha256": null,
+          "elapsed_s": 0.7974693999967712,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 924,
+          "completion_tokens": 59
+        },
+        {
+          "purpose": "decision",
+          "api_id": "8c104526-61ec-446e-aa0b-ca1d85773249",
+          "request_sha256": "94398e809bb85d1b43739c5408cb5a2d9c78066a980f5f968b7dd4393b10d7ee",
+          "wire_sha256": null,
+          "elapsed_s": 0.8655895000010787,
+          "cache_hit_tokens": 4864,
+          "cache_miss_tokens": 884,
+          "completion_tokens": 44
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "shelled",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "terminal_protection_cup",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "124ba987e939b1c8497acb1e77c15446067b52b614a945d3538e169539733b8a"
+    },
+    {
+      "work_order": "robot_dowel_mount",
+      "case_id": "b40d699ba85d8d69de1c1a5f58a9065bcdb28482082db707fd1708490fceead2",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8298a6ac7c144966a6e8759c2cbcb7ead4855c601e33f4e748b67f24d09c41b1"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "fce80ed9-5f21-492d-9e00-90f525594018",
+          "request_sha256": "0dce28d42063aabe5566a071a1cb2df82ae7592371f7f347497c43904dc1a984",
+          "wire_sha256": "0dce28d42063aabe5566a071a1cb2df82ae7592371f7f347497c43904dc1a984",
+          "elapsed_s": 1.7728747000001022,
+          "cache_hit_tokens": 2048,
+          "cache_miss_tokens": 1963,
+          "completion_tokens": 205
+        },
+        {
+          "purpose": "decision",
+          "api_id": "ad1a9032-b86c-4e80-ac2a-cedc9e865bc7",
+          "request_sha256": "8e0723928f33fd22afc29badfec2a36ab14a82c77edc72dd75e65a3907012c8a",
+          "wire_sha256": "8e0723928f33fd22afc29badfec2a36ab14a82c77edc72dd75e65a3907012c8a",
+          "elapsed_s": 0.6315159999976458,
+          "cache_hit_tokens": 2048,
+          "cache_miss_tokens": 2213,
+          "completion_tokens": 82
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "317197d6-fc43-49a4-aa18-b6d881258e23",
+          "request_sha256": "11c464a1914137471cb397e64b36cc9ec495bf4b624760ee6b9b95dbe6373763",
+          "wire_sha256": "11c464a1914137471cb397e64b36cc9ec495bf4b624760ee6b9b95dbe6373763",
+          "elapsed_s": 0.5250867999966431,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 332,
+          "completion_tokens": 56
+        },
+        {
+          "purpose": "decision",
+          "api_id": "056a9904-f27d-4062-8bc0-5b5b8a53cab0",
+          "request_sha256": "a21e3626804f88694254ed2593e49e90815d912389640dd25ebeb1d80de38ea6",
+          "wire_sha256": "a21e3626804f88694254ed2593e49e90815d912389640dd25ebeb1d80de38ea6",
+          "elapsed_s": 0.5472363000008045,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 305,
+          "completion_tokens": 40
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "dbaf9bf2-a5f1-4c7b-8bea-a4ff00192968",
+          "request_sha256": "da3401e896bc3b68f8911948e50984607d72b14c2dbbccf6426a776ecfd9d73d",
+          "wire_sha256": "da3401e896bc3b68f8911948e50984607d72b14c2dbbccf6426a776ecfd9d73d",
+          "elapsed_s": 0.6365458000000217,
+          "cache_hit_tokens": 4480,
+          "cache_miss_tokens": 170,
+          "completion_tokens": 58
+        },
+        {
+          "purpose": "decision",
+          "api_id": "2062b15a-1dec-478e-8a09-bc29ab17ade4",
+          "request_sha256": "a017a94c7eb2b0d1a8dc5a2a611bfadc9a8336112df4f800d1c41b3ef6740e6a",
+          "wire_sha256": "a017a94c7eb2b0d1a8dc5a2a611bfadc9a8336112df4f800d1c41b3ef6740e6a",
+          "elapsed_s": 0.6064015000010841,
+          "cache_hit_tokens": 4480,
+          "cache_miss_tokens": 273,
+          "completion_tokens": 41
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "31301a41-0f12-4e30-a96f-bdd7234ab785",
+          "request_sha256": "6f994ab73065a31da22a2c9f0c5fe1aadb7fbd6567b73fd4849d33797d8d5fd5",
+          "wire_sha256": "6f994ab73065a31da22a2c9f0c5fe1aadb7fbd6567b73fd4849d33797d8d5fd5",
+          "elapsed_s": 0.38685939999777474,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 267,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "decision",
+          "api_id": "a548e4fa-874c-4b54-8d07-fdab383bd48e",
+          "request_sha256": "5df501d0f76eafa92a429b04e6d944a1e425e7b4aa3a349d2c0a57025d0ad267",
+          "wire_sha256": "5df501d0f76eafa92a429b04e6d944a1e425e7b4aa3a349d2c0a57025d0ad267",
+          "elapsed_s": 0.4143977999992785,
+          "cache_hit_tokens": 4736,
+          "cache_miss_tokens": 194,
+          "completion_tokens": 11
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "10aca3a4-7305-4186-abe7-b41d537289b8",
+          "request_sha256": "8d61cae820f4a785469f983718c46e5eba18f2d9cc85bab7e70ebcfccebca21d",
+          "wire_sha256": "8d61cae820f4a785469f983718c46e5eba18f2d9cc85bab7e70ebcfccebca21d",
+          "elapsed_s": 0.41878259999793954,
+          "cache_hit_tokens": 4864,
+          "cache_miss_tokens": 147,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "decision",
+          "api_id": "664dabcd-4868-4b7b-8a37-a5246af75601",
+          "request_sha256": "90a590c807186e9c00a8064bbe00104b0208a8a855f570a73392aa2f6aa20bf6",
+          "wire_sha256": "90a590c807186e9c00a8064bbe00104b0208a8a855f570a73392aa2f6aa20bf6",
+          "elapsed_s": 0.321876500001963,
+          "cache_hit_tokens": 4864,
+          "cache_miss_tokens": 202,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "b816ea3c-741c-45e8-8574-29fe84054186",
+          "request_sha256": "61d45cfbeebdec4a3c0d082c2eba56faf2eecd03747155fb078a55ffe2df0700",
+          "wire_sha256": "61d45cfbeebdec4a3c0d082c2eba56faf2eecd03747155fb078a55ffe2df0700",
+          "elapsed_s": 0.4596139999994193,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 176,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9d22ebf2-f70c-4daa-be6b-d40d1f914c56",
+          "request_sha256": "d080ce28b245ef1ea3081b9aba42b244d9923083ea7d02b79005f832cfca7576",
+          "wire_sha256": "d080ce28b245ef1ea3081b9aba42b244d9923083ea7d02b79005f832cfca7576",
+          "elapsed_s": 0.40478300000177114,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 231,
+          "completion_tokens": 15
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "c4806dd2-526d-4eb3-bacd-3b65547feea8",
+          "request_sha256": "412548f5fb857a1c8593260a7c9c5b4e56cfd5488d5330c9e9226e77190f3e9b",
+          "wire_sha256": "412548f5fb857a1c8593260a7c9c5b4e56cfd5488d5330c9e9226e77190f3e9b",
+          "elapsed_s": 0.41937619999953313,
+          "cache_hit_tokens": 5120,
+          "cache_miss_tokens": 192,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "decision",
+          "api_id": "5cb1fb2e-3bf4-46a8-a2c7-7438d683ff6a",
+          "request_sha256": "2416b382f3ebac2acf171429129310311e1d172db2ba11d244a6ab660c22e988",
+          "wire_sha256": "2416b382f3ebac2acf171429129310311e1d172db2ba11d244a6ab660c22e988",
+          "elapsed_s": 0.6764800999990257,
+          "cache_hit_tokens": 5120,
+          "cache_miss_tokens": 247,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f86edc58-ef37-42a8-8af5-805ff3872c44",
+          "request_sha256": "10b292fdf35e8f8b2321dd9159c3f5596446ff722c31224cf0e6e1b0871cb36d",
+          "wire_sha256": "10b292fdf35e8f8b2321dd9159c3f5596446ff722c31224cf0e6e1b0871cb36d",
+          "elapsed_s": 0.5793112999999721,
+          "cache_hit_tokens": 5248,
+          "cache_miss_tokens": 511,
+          "completion_tokens": 40
+        },
+        {
+          "purpose": "decision",
+          "api_id": "41234d81-324d-48f6-9c20-394110d1d58a",
+          "request_sha256": "e5f857cba362a8a98abc8de95f42f3651bbb57cace97e3210a9569c9bd8a3407",
+          "wire_sha256": "e5f857cba362a8a98abc8de95f42f3651bbb57cace97e3210a9569c9bd8a3407",
+          "elapsed_s": 0.428544200000033,
+          "cache_hit_tokens": 5376,
+          "cache_miss_tokens": 468,
+          "completion_tokens": 40
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "2828d51a-6e41-48f4-b274-7e9732d68e97",
+          "request_sha256": "4540070a9c02af1ec28910f90f1569b9647c85dc89919bdb3e671ef2b3906e7d",
+          "wire_sha256": "4540070a9c02af1ec28910f90f1569b9647c85dc89919bdb3e671ef2b3906e7d",
+          "elapsed_s": 0.5503022000011697,
+          "cache_hit_tokens": 5760,
+          "cache_miss_tokens": 972,
+          "completion_tokens": 38
+        },
+        {
+          "purpose": "decision",
+          "api_id": "7c498d35-eaed-408f-bdeb-2b5c207893e6",
+          "request_sha256": "7b2fb2e1fcbff9c181da902a415a6ebd0f47cdc14a15d2d34b0cc24a5e67ccfb",
+          "wire_sha256": "7b2fb2e1fcbff9c181da902a415a6ebd0f47cdc14a15d2d34b0cc24a5e67ccfb",
+          "elapsed_s": 0.6772278000025835,
+          "cache_hit_tokens": 5760,
+          "cache_miss_tokens": 1055,
+          "completion_tokens": 34
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "c5b7b0ed-ace7-47b3-a354-69c2956bd5bc",
+          "request_sha256": "579cceffbc1e8ace999dd427975db318e24353983cdcff89f5c98bac7d0283bc",
+          "wire_sha256": "579cceffbc1e8ace999dd427975db318e24353983cdcff89f5c98bac7d0283bc",
+          "elapsed_s": 0.7628910000021278,
+          "cache_hit_tokens": 6656,
+          "cache_miss_tokens": 264,
+          "completion_tokens": 97
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9c235524-df64-46e2-84cf-3c9883e823f7",
+          "request_sha256": "e81d651c82810eba9c4bca9046509958f5757e70963885090f83751f40218ebb",
+          "wire_sha256": "e81d651c82810eba9c4bca9046509958f5757e70963885090f83751f40218ebb",
+          "elapsed_s": 0.6369004999978642,
+          "cache_hit_tokens": 6784,
+          "cache_miss_tokens": 278,
+          "completion_tokens": 97
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d657ba9a-9a2b-4253-9036-5ebcb1b002f5",
+          "request_sha256": "71071b2b63965e0c781fa20cecdcc0501a755162d6d42ed68eb0367d00c7ffca",
+          "wire_sha256": "71071b2b63965e0c781fa20cecdcc0501a755162d6d42ed68eb0367d00c7ffca",
+          "elapsed_s": 0.7312196999992011,
+          "cache_hit_tokens": 6912,
+          "cache_miss_tokens": 369,
+          "completion_tokens": 38
+        },
+        {
+          "purpose": "decision",
+          "api_id": "4f2dea27-875f-44bb-b45f-9840e85e5c5d",
+          "request_sha256": "2db5b85bacd7e1707df2367e9b8173c1ddc3776ab0b94625fca4fb37abc9e15a",
+          "wire_sha256": "2db5b85bacd7e1707df2367e9b8173c1ddc3776ab0b94625fca4fb37abc9e15a",
+          "elapsed_s": 0.7169164000006276,
+          "cache_hit_tokens": 7040,
+          "cache_miss_tokens": 324,
+          "completion_tokens": 29
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "clearance_check": "static_solid_intersections",
+          "constraints": [
+            {
+              "op": "MatePlanes",
+              "refs": [
+                "part.seat",
+                "frame.seat"
+              ],
+              "sense": "opposed"
+            },
+            {
+              "op": "Coaxial",
+              "refs": [
+                "part.boreA",
+                "frame.axisA"
+              ]
+            },
+            {
+              "op": "AlignBaseline",
+              "refs": [
+                "part.A_to_B",
+                "frame.A_to_B"
+              ],
+              "sense": "same"
+            }
+          ],
+          "pose_dof": 0,
+          "profile": "bores",
+          "required_travel_met": true,
+          "source": "SolveSpace + OCCT",
+          "status": "verified"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "drawing_checks": {
+          "checks": [
+            {
+              "code": "OK",
+              "expected_motion": "fixed",
+              "id": "guided_pose",
+              "interface_status": "verified",
+              "observed_dof": 0,
+              "op": "assembly.mobility"
+            }
+          ],
+          "schema": "cad-drawing/1",
+          "status": "verified"
+        },
+        "geometry": {
+          "active": "bores",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "robot_dowel_mount",
+        "checks": {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true,
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "9abaf677a7e1b1e4cb4e271e9caddf4cc5ae0cf53bdcbf9f178707161a0d5909"
+    },
+    {
+      "work_order": "index_table_flange",
+      "case_id": "6d09c525e8456c06404f53764e9363e9b63d2542b6f7715e181c4436b843e6d7",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "cb3cc16b510107926a57df4f03bcc8ff0973dee7e41942ce48443fc89152db92"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "acc90d89-c03f-4e32-9a7e-e9f69e4fb3c5",
+          "request_sha256": "4568a8df33441c3fd291d83e2926bd899086fcaf7d18a8e6676801659738f8d4",
+          "wire_sha256": null,
+          "elapsed_s": 2.5444985999965866,
+          "cache_hit_tokens": 2432,
+          "cache_miss_tokens": 982,
+          "completion_tokens": 118
+        },
+        {
+          "purpose": "decision",
+          "api_id": "1393c467-4434-44ef-af34-3625095e52b3",
+          "request_sha256": "b9c6c3315b2e2fe13b138fa685a5b3854a1da1c5a8eac8bc663b539559a619d4",
+          "wire_sha256": null,
+          "elapsed_s": 0.715474799999356,
+          "cache_hit_tokens": 2432,
+          "cache_miss_tokens": 1233,
+          "completion_tokens": 22
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a94a8dfe-38ee-4ecd-b159-1a83885c376a",
+          "request_sha256": "f7d4135176310c14c056eadd51581b1618d6020cc4ce0da61b42d594d8a78430",
+          "wire_sha256": null,
+          "elapsed_s": 0.6202220000013767,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 502,
+          "completion_tokens": 37
+        },
+        {
+          "purpose": "decision",
+          "api_id": "5fa3ae9c-b5de-4796-8818-c4e8cbfa0e53",
+          "request_sha256": "577b1aa144d99beb4e04b1c409f8c57452086e96572d21b12bb4784595f22085",
+          "wire_sha256": null,
+          "elapsed_s": 0.557567799998651,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 577,
+          "completion_tokens": 21
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a0621e73-9af5-4da2-b997-4442a2a035e9",
+          "request_sha256": "91e589446b90ff84a635debf4bba4c2c91978533c4643680c135cd15bfa30216",
+          "wire_sha256": null,
+          "elapsed_s": 0.9662514999981795,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 1017,
+          "completion_tokens": 75
+        },
+        {
+          "purpose": "decision",
+          "api_id": "646687f4-75cb-41ab-b621-652bb097e07b",
+          "request_sha256": "871a668a92c9d6e89035d57d1987d842f1f52e9a8f68146b8c90ed40e3e6b10d",
+          "wire_sha256": null,
+          "elapsed_s": 0.4933944000003976,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 1127,
+          "completion_tokens": 6
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f73b184f-09a8-45d7-b131-9f6be6502c92",
+          "request_sha256": "01d369a02c3b054facf35bc32921361ced0cfbd95d70c0b0cea96f1260d0415f",
+          "wire_sha256": null,
+          "elapsed_s": 0.9613772999982757,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 439,
+          "completion_tokens": 82
+        },
+        {
+          "purpose": "decision",
+          "api_id": "141c6528-937b-40e1-86b9-d16a9cc72b76",
+          "request_sha256": "10c9d52ff3d22500eb6782da7e7aecbae052d70ac01cd921bcbf852fd3613cf6",
+          "wire_sha256": null,
+          "elapsed_s": 0.43152639999971143,
+          "cache_hit_tokens": 5120,
+          "cache_miss_tokens": 547,
+          "completion_tokens": 11
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e9361f41-d856-4f62-a4da-6f2d6691230b",
+          "request_sha256": "304ce5e6f23bf515f967b8151ebcc46544823c5ffa1ff2b70f38919e4f8507bc",
+          "wire_sha256": null,
+          "elapsed_s": 0.8223443999995652,
+          "cache_hit_tokens": 5504,
+          "cache_miss_tokens": 366,
+          "completion_tokens": 68
+        },
+        {
+          "purpose": "decision",
+          "api_id": "08e2da9e-9c7c-4316-88d3-6103d4faf2ad",
+          "request_sha256": "dcd10704d4957392861a0ca31c665514614bf55bd60b9cc96d528445c8d7b854",
+          "wire_sha256": null,
+          "elapsed_s": 0.5131075000026613,
+          "cache_hit_tokens": 5632,
+          "cache_miss_tokens": 468,
+          "completion_tokens": 37
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e822af1a-5d30-476a-a3a8-4269ece8da99",
+          "request_sha256": "c4220427d1cd9550bbe40a27350a3afa2f92ed300e10bb2b271277cb85b0b086",
+          "wire_sha256": null,
+          "elapsed_s": 0.9838152999982412,
+          "cache_hit_tokens": 5888,
+          "cache_miss_tokens": 412,
+          "completion_tokens": 73
+        },
+        {
+          "purpose": "decision",
+          "api_id": "6d83f894-bc93-4386-9bcd-8fb15c97d953",
+          "request_sha256": "220962d575891a1ff1cf6623f1808799857b146a38815aba5b745b34d646b93c",
+          "wire_sha256": null,
+          "elapsed_s": 0.7611056999994616,
+          "cache_hit_tokens": 6016,
+          "cache_miss_tokens": 525,
+          "completion_tokens": 38
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8c7f93b9-204a-4538-aa2b-fdf730bf478b",
+          "request_sha256": "26b6586632ea59aac87e9e3b1226e3a8beafb42ba8f17fbdb868df6dd504d8f0",
+          "wire_sha256": null,
+          "elapsed_s": 1.1713171000010334,
+          "cache_hit_tokens": 6272,
+          "cache_miss_tokens": 645,
+          "completion_tokens": 63
+        },
+        {
+          "purpose": "decision",
+          "api_id": "28fba008-c941-4b78-a699-18b24cfcb32f",
+          "request_sha256": "c9fba3d4f8d5e79f33d0f0bd21f7d76bec186865feed04d79107573f6de7298d",
+          "wire_sha256": null,
+          "elapsed_s": 0.4520668000004662,
+          "cache_hit_tokens": 6528,
+          "cache_miss_tokens": 610,
+          "completion_tokens": 22
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "86e063d2-fcb0-486d-9705-0ac9b78df798",
+          "request_sha256": "e76c8f343edafeff29a3d8a4e4840ce185289211950e24dc5a034b8134b9d16e",
+          "wire_sha256": null,
+          "elapsed_s": 0.8660837999996147,
+          "cache_hit_tokens": 6912,
+          "cache_miss_tokens": 417,
+          "completion_tokens": 42
+        },
+        {
+          "purpose": "decision",
+          "api_id": "904b1a77-6668-488a-adb0-9a5dddc79c42",
+          "request_sha256": "6a5e0ca4c1300233ce9989d13bfbea336e5dbf4b648ccd45a104c51fe1bae429",
+          "wire_sha256": null,
+          "elapsed_s": 0.5147365000011632,
+          "cache_hit_tokens": 7040,
+          "cache_miss_tokens": 499,
+          "completion_tokens": 24
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "029f33d4-f208-4731-981b-52c19f259fe2",
+          "request_sha256": "9edf097216c95442b23747a18c9858107f4319fad77820d816157092b806ad34",
+          "wire_sha256": null,
+          "elapsed_s": 0.87130629999956,
+          "cache_hit_tokens": 7296,
+          "cache_miss_tokens": 951,
+          "completion_tokens": 55
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f1f8a4ca-d58d-4bf4-aa57-40647ebd9278",
+          "request_sha256": "d62713e19715abd380b0e0735d0e1da6407a4433efd2dc3b54244229d1312273",
+          "wire_sha256": null,
+          "elapsed_s": 0.6844003000005614,
+          "cache_hit_tokens": 7552,
+          "cache_miss_tokens": 917,
+          "completion_tokens": 6
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "bolt_holes",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "index_table_flange",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "0da6c6a9c84f513a30d0c98f52de5a780fa0a35bcfe6e276d4bdc17ebb0c2509"
+    },
+    {
+      "work_order": "cart_access_cover",
+      "case_id": "4dfc5d5e984459738f271283089bbd7da8d8718d8da3a8fb4bfd8d0fd59ba207",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3459be2e-0511-4ebb-9be5-33555215e58d",
+          "request_sha256": "0f9e2368252ce61c874c818d0a9a29016d5fc3a2c90695cc8e3329ad8a09d519",
+          "wire_sha256": "0f9e2368252ce61c874c818d0a9a29016d5fc3a2c90695cc8e3329ad8a09d519",
+          "elapsed_s": 1.8952377000023262,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 2178,
+          "completion_tokens": 93
+        },
+        {
+          "purpose": "decision",
+          "api_id": "4e768f13-e3ec-4738-a1f6-299f70383593",
+          "request_sha256": "59380e9ffcbf27cfc9c640ddc15049a317ac1f0466d99c69b6da68178b829fe5",
+          "wire_sha256": "59380e9ffcbf27cfc9c640ddc15049a317ac1f0466d99c69b6da68178b829fe5",
+          "elapsed_s": 0.9621901999998954,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 2188,
+          "completion_tokens": 73
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "5aca65c1-5e09-4a6c-8709-ecfe0dde7bbb",
+          "request_sha256": "66e6b6962bd3cf19b19b6c51f938d91eab5c1e8f2d18b7164b0b0117ec276d0c",
+          "wire_sha256": "66e6b6962bd3cf19b19b6c51f938d91eab5c1e8f2d18b7164b0b0117ec276d0c",
+          "elapsed_s": 0.744485999999597,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 983,
+          "completion_tokens": 26
+        },
+        {
+          "purpose": "decision",
+          "api_id": "da9ff28d-4266-4ef1-9674-c07b8981642f",
+          "request_sha256": "3cf3139d52a4949ee0ae3432133b85a70e42bd94ecf10a65032395ebf1f1e0a2",
+          "wire_sha256": "3cf3139d52a4949ee0ae3432133b85a70e42bd94ecf10a65032395ebf1f1e0a2",
+          "elapsed_s": 1.0127624999986438,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 926,
+          "completion_tokens": 52
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "drawing_checks": {
+          "checks": [
+            {
+              "code": "OK",
+              "datum": "top",
+              "diameter": "$head",
+              "diameter_vs_symbol": [
+                "equal"
+              ],
+              "id": "entry",
+              "observed_diameters_m": [
+                0.014
+              ],
+              "op": "axial.opening",
+              "rim_radius_equals_requested_diameter": false
+            },
+            {
+              "code": "OK",
+              "datum": "bottom",
+              "diameter": "$pilot",
+              "diameter_vs_symbol": [
+                "equal"
+              ],
+              "id": "exit",
+              "observed_diameters_m": [
+                0.006
+              ],
+              "op": "axial.opening",
+              "rim_radius_equals_requested_diameter": false
+            },
+            {
+              "code": "OK",
+              "id": "profile",
+              "op": "axial.profile",
+              "stock": "blank"
+            }
+          ],
+          "schema": "cad-drawing/1",
+          "status": "verified"
+        },
+        "geometry": {
+          "active": "bore",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "cart_access_cover",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "6dd6e0a39d79527c0fe5c2703a8f40e4cc91b2ecd9b12cf7214de7ee40e2345c"
+    },
+    {
+      "work_order": "pump_seal_gland",
+      "case_id": "c5e3d6d7cdd045f4f74d8b3d1406b6faf98d23770875393d081319af37c2f255",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "2a8be52f-b3e0-4372-8f3e-7cbde2bf25f8",
+          "request_sha256": "72d373f717ece25855587bdf1b7f3a668818c59925f1ead1b31045437cd97b4f",
+          "wire_sha256": "72d373f717ece25855587bdf1b7f3a668818c59925f1ead1b31045437cd97b4f",
+          "elapsed_s": 1.9075902000004135,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2391,
+          "completion_tokens": 207
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9b4b64c6-f833-4311-bfcd-9b721c6add5a",
+          "request_sha256": "f44abca9c0c7eb153206026d7d4172083b22129ce8e388390415220831270a17",
+          "wire_sha256": "f44abca9c0c7eb153206026d7d4172083b22129ce8e388390415220831270a17",
+          "elapsed_s": 1.1157786000003398,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2643,
+          "completion_tokens": 81
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "cf5a92f7-3d7f-46a8-bce0-1522bf50ea8b",
+          "request_sha256": "28ad629237bf0768bd1a366276c0c8d97607c18a7ffef20acdb05647bf81de4a",
+          "wire_sha256": "28ad629237bf0768bd1a366276c0c8d97607c18a7ffef20acdb05647bf81de4a",
+          "elapsed_s": 1.0206928999978118,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 1107,
+          "completion_tokens": 42
+        },
+        {
+          "purpose": "decision",
+          "api_id": "feacbfb7-48e6-4198-8cf4-0132dd4f3a1f",
+          "request_sha256": "17dd93b2ca2152be7fdb18e6feb1492477a00146ccd3c5b2690b30e97b70d28e",
+          "wire_sha256": "17dd93b2ca2152be7fdb18e6feb1492477a00146ccd3c5b2690b30e97b70d28e",
+          "elapsed_s": 0.7285129999982018,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 1066,
+          "completion_tokens": 45
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "drawing_checks": {
+          "checks": [
+            {
+              "code": "OK",
+              "datum": "top",
+              "diameter": "$seat",
+              "diameter_vs_symbol": [
+                "equal"
+              ],
+              "id": "entry",
+              "observed_diameters_m": [
+                0.024
+              ],
+              "op": "axial.opening",
+              "rim_radius_equals_requested_diameter": false
+            },
+            {
+              "code": "OK",
+              "datum": "bottom",
+              "diameter": "$shaft",
+              "diameter_vs_symbol": [
+                "equal"
+              ],
+              "id": "exit",
+              "observed_diameters_m": [
+                0.012
+              ],
+              "op": "axial.opening",
+              "rim_radius_equals_requested_diameter": false
+            },
+            {
+              "code": "OK",
+              "datum": "top",
+              "diameter": "$shaft",
+              "diameter_vs_symbol": [
+                "equal"
+              ],
+              "id": "shoulder",
+              "inset": "$recess",
+              "observed_diameters_m": [
+                0.012
+              ],
+              "op": "axial.opening",
+              "rim_radius_equals_requested_diameter": false
+            },
+            {
+              "code": "OK",
+              "id": "profile",
+              "op": "axial.profile",
+              "stock": "blank"
+            }
+          ],
+          "schema": "cad-drawing/1",
+          "status": "verified"
+        },
+        "geometry": {
+          "active": "seat",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "pump_seal_gland",
+        "checks": {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "3c2ac5baa45410313e27f5978532f1ae2ad06bf30a03bb33b24ae2903d0bae2f"
+    },
+    {
+      "work_order": "prusa_extruder_body",
+      "case_id": "4f7175f640d0fdd6c95e39a38634e3afd8f594f45e03b33e2dc041d2311f40b6",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "f8df7fa799976c3fd8ad7a8af72cf8e2ab5b1d50d924f9d3768903d8f921a445"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "fd82fa2e-8ef3-49f1-840e-e5d8062bb59b",
+          "request_sha256": "616ce4ab83cf0d977f0c80405042d29b0178dca277c5990cd0f08d7472bb5ab5",
+          "wire_sha256": "616ce4ab83cf0d977f0c80405042d29b0178dca277c5990cd0f08d7472bb5ab5",
+          "elapsed_s": 1.542397000001074,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1990,
+          "completion_tokens": 112
+        },
+        {
+          "purpose": "decision",
+          "api_id": "5c163f3a-03d3-46eb-a456-ac3103730542",
+          "request_sha256": "b5abebc520810be047abd5ca23df3c163d6915b5e0a7397711e51d4dd6ce7027",
+          "wire_sha256": "b5abebc520810be047abd5ca23df3c163d6915b5e0a7397711e51d4dd6ce7027",
+          "elapsed_s": 1.0704820999999356,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2147,
+          "completion_tokens": 68
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "36ed036f-7ef7-4ddc-a63c-485fa7f0b71e",
+          "request_sha256": "e5f461a77891e14bacc60aec3262c4a3b86088745c3cd6a4cf184f4a5a2310e5",
+          "wire_sha256": "e5f461a77891e14bacc60aec3262c4a3b86088745c3cd6a4cf184f4a5a2310e5",
+          "elapsed_s": 1.2035326000004716,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 674,
+          "completion_tokens": 90
+        },
+        {
+          "purpose": "decision",
+          "api_id": "2ffcdfab-6480-4c70-b3dc-182502513e04",
+          "request_sha256": "f7de7aebf618b0c291059861445c0884724fc81141ae0ae96222181046a0aa77",
+          "wire_sha256": "f7de7aebf618b0c291059861445c0884724fc81141ae0ae96222181046a0aa77",
+          "elapsed_s": 0.9307306999980938,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 681,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "03f32661-8c96-4b97-a808-d7f78e2bd1c3",
+          "request_sha256": "bd5287797cc590b04d1f53626858ebf688f4c3f3e1d1b8235c81a39756c9ed2f",
+          "wire_sha256": "bd5287797cc590b04d1f53626858ebf688f4c3f3e1d1b8235c81a39756c9ed2f",
+          "elapsed_s": 0.8733534999992116,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 294,
+          "completion_tokens": 6
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9d2b8d25-44be-48fa-92a9-09ce78381637",
+          "request_sha256": "122535db427bc3ccdcd1fcae3af0316587f3fcacb956f15b49cb43c4ead034a5",
+          "wire_sha256": "122535db427bc3ccdcd1fcae3af0316587f3fcacb956f15b49cb43c4ead034a5",
+          "elapsed_s": 0.9527727999993658,
+          "cache_hit_tokens": 4480,
+          "cache_miss_tokens": 217,
+          "completion_tokens": 39
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "bore",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "step_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "source_sha256": "2fb2879ee5e7993de2fe7c820cd297458d8a28d4b16f4812cb86dabf812446c7",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.3141210455166217
+        },
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "prusa_extruder_body",
+        "checks": {
+          "complete_original_STEP": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "1b127139a35ed57702c3e8f7cf60c051f2b1825e80a51f703d81820c4682b8d8"
+    },
+    {
+      "work_order": "prusa_y_motor_holder",
+      "case_id": "655010018350f8122cef10076cbc1cd2a9f900bf6e924c36d29c4c7035899e2f",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "f8df7fa799976c3fd8ad7a8af72cf8e2ab5b1d50d924f9d3768903d8f921a445"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "bc7c7a91-6ff9-4864-9446-ab9ba280adb0",
+          "request_sha256": "53682401bad046b8d8e901f8f1c8c3144e5e88e54f86db53d627e1b5e2138cd0",
+          "wire_sha256": "53682401bad046b8d8e901f8f1c8c3144e5e88e54f86db53d627e1b5e2138cd0",
+          "elapsed_s": 1.743207399998937,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 1699,
+          "completion_tokens": 98
+        },
+        {
+          "purpose": "decision",
+          "api_id": "52855ed1-4f9c-48cf-88b4-268e823e7649",
+          "request_sha256": "c399956b768c4f10b297102fb7f0149235c6a760d0bc4392728f881fa2daad13",
+          "wire_sha256": "c399956b768c4f10b297102fb7f0149235c6a760d0bc4392728f881fa2daad13",
+          "elapsed_s": 1.7319558000017423,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 1714,
+          "completion_tokens": 63
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e32a5c06-6c6f-43c7-add6-1f01165984eb",
+          "request_sha256": "8bdcc87d57b8f79a6758af48aab3f62558de38191db48f65d5e117f80fcb309e",
+          "wire_sha256": "8bdcc87d57b8f79a6758af48aab3f62558de38191db48f65d5e117f80fcb309e",
+          "elapsed_s": 1.5320724999983213,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 629,
+          "completion_tokens": 83
+        },
+        {
+          "purpose": "decision",
+          "api_id": "547cda6e-b100-4dc0-b6e7-dc36fd687368",
+          "request_sha256": "f5b2a45f96f5e842bde3866438eeca41dc8bea366166c1b706501bd64d73a87f",
+          "wire_sha256": "f5b2a45f96f5e842bde3866438eeca41dc8bea366166c1b706501bd64d73a87f",
+          "elapsed_s": 1.2358931999988272,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 757,
+          "completion_tokens": 46
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "bore",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "step_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "source_sha256": "96ef4a393e2539f1c1f1ccce5949967d10546beca5470e918371ba1ddbf0eb43",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.14895464013408824
+        },
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "prusa_y_motor_holder",
+        "checks": {
+          "complete_original_STEP": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "179d0afceb5785360562440361d5811bd71025bc92e73b9c918ab8a3501235f7"
+    },
+    {
+      "work_order": "rover_front_plate_standoff",
+      "case_id": "cd9ff8c88a6c143b504dae9e014bfec4bcb683df1e7548959842751bb4b8827b",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8a1ba4b1-eeea-4020-a24c-fed0a51b358c",
+          "request_sha256": "3fce6c7bcbbe55964ee812406fca0ec8da08760399028aa34b8e7cc6adb489ca",
+          "wire_sha256": "3fce6c7bcbbe55964ee812406fca0ec8da08760399028aa34b8e7cc6adb489ca",
+          "elapsed_s": 1.7920787999973982,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1827,
+          "completion_tokens": 111
+        },
+        {
+          "purpose": "decision",
+          "api_id": "aaf64000-ccde-4fad-b925-dafce3726329",
+          "request_sha256": "1a98853034a5702db40089c5484f458533de5264ae0e447ef3718415cc735010",
+          "wire_sha256": "1a98853034a5702db40089c5484f458533de5264ae0e447ef3718415cc735010",
+          "elapsed_s": 1.1988337000002502,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1983,
+          "completion_tokens": 101
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "63c0a0c2-8182-4f9a-a592-9432348c5dfa",
+          "request_sha256": "282dc7a508b915868debab7a31bfd7d07163946df91ca75c4e4ac6bd4663635e",
+          "wire_sha256": "282dc7a508b915868debab7a31bfd7d07163946df91ca75c4e4ac6bd4663635e",
+          "elapsed_s": 1.346973399999115,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 299,
+          "completion_tokens": 76
+        },
+        {
+          "purpose": "decision",
+          "api_id": "9ae28080-c233-4eee-87e9-457b71608c5c",
+          "request_sha256": "3fd27b0c8c508560f394220f0317973787bba84d5debe73f71da209f22f03c03",
+          "wire_sha256": "3fd27b0c8c508560f394220f0317973787bba84d5debe73f71da209f22f03c03",
+          "elapsed_s": 1.0455485000020417,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 292,
+          "completion_tokens": 69
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "9261db21-2b44-4c4c-9f49-98c5e90ddb0f",
+          "request_sha256": "44787263eb3b66f07cceaa933dbdad95540132f94b76172956875331df0426a0",
+          "wire_sha256": "44787263eb3b66f07cceaa933dbdad95540132f94b76172956875331df0426a0",
+          "elapsed_s": 1.1988698999994085,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 494,
+          "completion_tokens": 49
+        },
+        {
+          "purpose": "decision",
+          "api_id": "d24f7963-4428-4215-86c2-f6aabdca21ea",
+          "request_sha256": "6f652815d6bc9b5b134e8cdf56538f5692aeebaea8d9da07da76f88a024fce87",
+          "wire_sha256": "6f652815d6bc9b5b134e8cdf56538f5692aeebaea8d9da07da76f88a024fce87",
+          "elapsed_s": 1.0106150999999954,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 460,
+          "completion_tokens": 54
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "9d2d7ec2-ebbe-4032-90ef-0905597844fa",
+          "request_sha256": "bd2b473918577ec0cd1d2482666276751b51cfcf69d50a8b764e0cfb63474924",
+          "wire_sha256": "bd2b473918577ec0cd1d2482666276751b51cfcf69d50a8b764e0cfb63474924",
+          "elapsed_s": 0.8293859000004886,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 330,
+          "completion_tokens": 40
+        },
+        {
+          "purpose": "decision",
+          "api_id": "aa5ef74b-9d56-45e4-83fe-a9d4cfeca3d4",
+          "request_sha256": "5ba5fafce54803dc88761e4faccc28e6d45c5d5e18a1bd44ff00433bf7cfd0a4",
+          "wire_sha256": "5ba5fafce54803dc88761e4faccc28e6d45c5d5e18a1bd44ff00433bf7cfd0a4",
+          "elapsed_s": 0.6995040000001609,
+          "cache_hit_tokens": 4480,
+          "cache_miss_tokens": 287,
+          "completion_tokens": 33
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "mirror_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "rover_front_plate_standoff",
+        "checks": {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "be2411378e2f0e616672a3cd60b586abb480aa2065078fb6f3181060c00f2541"
+    },
+    {
+      "work_order": "gunnerus_frame_zero",
+      "case_id": "80629414fabe326488d79e6d72ba9275b367fef81d00eb8d100cb40b935bbd3f",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f80cd49a-a6da-4825-a82e-932d67d40829",
+          "request_sha256": "3d7335a131efe03a4b58e752aa3b5184806c192f2a76cf982b47a021de74b0db",
+          "wire_sha256": "3d7335a131efe03a4b58e752aa3b5184806c192f2a76cf982b47a021de74b0db",
+          "elapsed_s": 1.7573222000028181,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1743,
+          "completion_tokens": 103
+        },
+        {
+          "purpose": "decision",
+          "api_id": "52336b5f-7ded-412d-96fa-7c488aa07ff3",
+          "request_sha256": "7e46af045dd629f1d3318644bd8117f0a9e9ab59f33ff0070e2bf541e73c8c7b",
+          "wire_sha256": "7e46af045dd629f1d3318644bd8117f0a9e9ab59f33ff0070e2bf541e73c8c7b",
+          "elapsed_s": 0.9078847999990103,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1891,
+          "completion_tokens": 61
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f0a84764-41e3-43b9-98c1-35f7638d3b62",
+          "request_sha256": "327014d6f44df3eda3ca5966d298cdedacdfe5a7f1c0b4cfe1876ab8bb0e4ae4",
+          "wire_sha256": "327014d6f44df3eda3ca5966d298cdedacdfe5a7f1c0b4cfe1876ab8bb0e4ae4",
+          "elapsed_s": 0.7631392000002961,
+          "cache_hit_tokens": 3456,
+          "cache_miss_tokens": 451,
+          "completion_tokens": 51
+        },
+        {
+          "purpose": "decision",
+          "api_id": "138392a9-b333-420e-8dd9-8bcee72ab5f4",
+          "request_sha256": "54692428b4793fef0424d1e0e08beba9b1fa5c68cda1a2badf094959816aa5cd",
+          "wire_sha256": "54692428b4793fef0424d1e0e08beba9b1fa5c68cda1a2badf094959816aa5cd",
+          "elapsed_s": 0.9564685999976064,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 419,
+          "completion_tokens": 31
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "34351e80-b3ca-494e-9916-2a7271d92c04",
+          "request_sha256": "39be1015b00f2b176d44313173e170a88ee4b9809c4baab78fb7af5d65704d0a",
+          "wire_sha256": "39be1015b00f2b176d44313173e170a88ee4b9809c4baab78fb7af5d65704d0a",
+          "elapsed_s": 0.7425723999986076,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 396,
+          "completion_tokens": 6
+        },
+        {
+          "purpose": "decision",
+          "api_id": "14ad95ed-92bd-4a2b-b95c-c516f78ba6c3",
+          "request_sha256": "7d8e319ac416f76c18b00aede6b7518e236ae0419983b77db0d98efc959112bf",
+          "wire_sha256": "7d8e319ac416f76c18b00aede6b7518e236ae0419983b77db0d98efc959112bf",
+          "elapsed_s": 0.8861252000024251,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 319,
+          "completion_tokens": 6
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "stbd_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "gunnerus_frame_zero",
+        "checks": {
+          "both_centres_and_radii_match_withheld_DXF": true,
+          "exactly_two_closed_circles": true,
+          "no_extrusion": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "59f090eb0a786c6665ed323fb3a80a6a425b83c40a9e26af9ae9b90fda23c6b9"
+    },
+    {
+      "work_order": "rover_side_plate",
+      "case_id": "7815422c78e279349239a75942d2e8e00f7877a4906cd038b7333695e03ae5c4",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "59cef0e3-d5c9-4806-9a68-28515ccadefb",
+          "request_sha256": "a5d81556f2cdcc0e42624efbad20a32fa0418216813bcb8b185b2cfc2d0bd98c",
+          "wire_sha256": "a5d81556f2cdcc0e42624efbad20a32fa0418216813bcb8b185b2cfc2d0bd98c",
+          "elapsed_s": 1.5385179999975662,
+          "cache_hit_tokens": 2048,
+          "cache_miss_tokens": 1543,
+          "completion_tokens": 91
+        },
+        {
+          "purpose": "decision",
+          "api_id": "29df3482-cbac-4506-9a10-cc454a376baa",
+          "request_sha256": "5435806b612209f55c0caf154a28b4ce5f3f4b4f4742fb8b1c049c5d60c82032",
+          "wire_sha256": "5435806b612209f55c0caf154a28b4ce5f3f4b4f4742fb8b1c049c5d60c82032",
+          "elapsed_s": 1.16866459999801,
+          "cache_hit_tokens": 2176,
+          "cache_miss_tokens": 1551,
+          "completion_tokens": 109
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "5193d8b1-5e3f-4d61-991e-b79e92cfcde2",
+          "request_sha256": "4aeb06b35709bcd432f6f2d7ebb4b4828af990220ba289bbd01d5427b92ea88e",
+          "wire_sha256": "4aeb06b35709bcd432f6f2d7ebb4b4828af990220ba289bbd01d5427b92ea88e",
+          "elapsed_s": 1.1767515999999887,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 399,
+          "completion_tokens": 70
+        },
+        {
+          "purpose": "decision",
+          "api_id": "05b06b8f-78e6-47e6-b193-ee87401e31fc",
+          "request_sha256": "fb6bbc2c368a2aa4a0f398f9ae1d67c62088aebd3223ce3bb5039e16f671c062",
+          "wire_sha256": "fb6bbc2c368a2aa4a0f398f9ae1d67c62088aebd3223ce3bb5039e16f671c062",
+          "elapsed_s": 1.0087462000010419,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 386,
+          "completion_tokens": 50
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "ce956ed9-9c37-47f8-a9ef-a69160c1539f",
+          "request_sha256": "d4f0512599e383c28e19902f3a902036713a60cf0963a085ec4e88c27967cf96",
+          "wire_sha256": "d4f0512599e383c28e19902f3a902036713a60cf0963a085ec4e88c27967cf96",
+          "elapsed_s": 1.116882299997087,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 308,
+          "completion_tokens": 70
+        },
+        {
+          "purpose": "decision",
+          "api_id": "1a6c4ee1-c6fe-4017-b02a-a3f44475f50e",
+          "request_sha256": "66019472576c8cd06b8d15fdef64a257f6e6d5f0add9a0ae706c165f4773403c",
+          "wire_sha256": "66019472576c8cd06b8d15fdef64a257f6e6d5f0add9a0ae706c165f4773403c",
+          "elapsed_s": 0.7324950999973225,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 295,
+          "completion_tokens": 49
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "02538047-3143-4dbb-930b-23e1dcfbca17",
+          "request_sha256": "ef0ae0a2f16e5dfac978653753902aa60ab56b81bbcd057cf1c9e042ddf5b44c",
+          "wire_sha256": "ef0ae0a2f16e5dfac978653753902aa60ab56b81bbcd057cf1c9e042ddf5b44c",
+          "elapsed_s": 1.0699767000005522,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 344,
+          "completion_tokens": 88
+        },
+        {
+          "purpose": "decision",
+          "api_id": "543240ab-9aff-4242-a228-71f651988950",
+          "request_sha256": "d0ac494bb46d95e14d14f96290b29a900d6108449f20e6abefa2b20959d80139",
+          "wire_sha256": "d0ac494bb46d95e14d14f96290b29a900d6108449f20e6abefa2b20959d80139",
+          "elapsed_s": 1.4745847999984107,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 349,
+          "completion_tokens": 10
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d697c212-5f2e-4d2b-85b9-2fcde6d5c875",
+          "request_sha256": "3bfb08348b8e11cc9348e6ebc34451bd1add4ceac531176be9c8d62d03b0cb65",
+          "wire_sha256": "3bfb08348b8e11cc9348e6ebc34451bd1add4ceac531176be9c8d62d03b0cb65",
+          "elapsed_s": 1.1327185000009194,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 174,
+          "completion_tokens": 77
+        },
+        {
+          "purpose": "decision",
+          "api_id": "53788d8c-f857-4ddf-bc77-68d25c820239",
+          "request_sha256": "ff72c1f50bb6d860bf00dc0a6116904ec837206316fe470f5e9d5743b5cfb604",
+          "wire_sha256": "ff72c1f50bb6d860bf00dc0a6116904ec837206316fe470f5e9d5743b5cfb604",
+          "elapsed_s": 0.9297318999997515,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 296,
+          "completion_tokens": 49
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d27b63aa-d296-4826-9066-dd9b85c6256e",
+          "request_sha256": "daf249d084cf40dea6a6b42071d9272e756c30576956a9438dde62091209236e",
+          "wire_sha256": "daf249d084cf40dea6a6b42071d9272e756c30576956a9438dde62091209236e",
+          "elapsed_s": 0.5343063000000257,
+          "cache_hit_tokens": 4736,
+          "cache_miss_tokens": 345,
+          "completion_tokens": 24
+        },
+        {
+          "purpose": "decision",
+          "api_id": "54747454-3d5f-44c6-ae64-d4acf9d81e45",
+          "request_sha256": "4a4dfa74407dcdbddbc6364694f6e829edfc5bfc4866ca480d9a28ccbc03d1de",
+          "wire_sha256": "4a4dfa74407dcdbddbc6364694f6e829edfc5bfc4866ca480d9a28ccbc03d1de",
+          "elapsed_s": 0.8193720999988727,
+          "cache_hit_tokens": 4864,
+          "cache_miss_tokens": 286,
+          "completion_tokens": 87
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3403eb15-bdce-4d54-a25a-14a0057a5544",
+          "request_sha256": "5637e46a8d26e43562364add7ba1f7b908df6ea63b488c6cfe3112ee44773a95",
+          "wire_sha256": "5637e46a8d26e43562364add7ba1f7b908df6ea63b488c6cfe3112ee44773a95",
+          "elapsed_s": 1.4073979999993753,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 605,
+          "completion_tokens": 83
+        },
+        {
+          "purpose": "decision",
+          "api_id": "48718288-281b-4d92-accc-c19e08019e4f",
+          "request_sha256": "8f9e066fa8dd8489864bef7db45df77e7ce117817a0e06ad4ddb3f6bdb5297f4",
+          "wire_sha256": "8f9e066fa8dd8489864bef7db45df77e7ce117817a0e06ad4ddb3f6bdb5297f4",
+          "elapsed_s": 0.7978661000015563,
+          "cache_hit_tokens": 5120,
+          "cache_miss_tokens": 605,
+          "completion_tokens": 50
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "633039b5-1325-456f-b639-190cd66289f9",
+          "request_sha256": "51a82b3e7e2206c4e84e8c577473185b4714e377c770b7b849cbd52719d312c5",
+          "wire_sha256": "51a82b3e7e2206c4e84e8c577473185b4714e377c770b7b849cbd52719d312c5",
+          "elapsed_s": 1.1499797999967996,
+          "cache_hit_tokens": 5632,
+          "cache_miss_tokens": 271,
+          "completion_tokens": 13
+        },
+        {
+          "purpose": "decision",
+          "api_id": "71f9b3d8-0a14-4d5b-a5e9-1b340515daf0",
+          "request_sha256": "137dccf6ddadaba94c2dd60a004cf31b762aa687027d44fb2698839be9940f95",
+          "wire_sha256": "137dccf6ddadaba94c2dd60a004cf31b762aa687027d44fb2698839be9940f95",
+          "elapsed_s": 0.5879869000018516,
+          "cache_hit_tokens": 5760,
+          "cache_miss_tokens": 201,
+          "completion_tokens": 13
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f85a3635-aa66-4732-82de-556edbf7a276",
+          "request_sha256": "b60610303a0797aa248eec568e2ff9593272732164f4d19b85e2a1d8c75f636c",
+          "wire_sha256": "b60610303a0797aa248eec568e2ff9593272732164f4d19b85e2a1d8c75f636c",
+          "elapsed_s": 1.1879372999974294,
+          "cache_hit_tokens": 5888,
+          "cache_miss_tokens": 180,
+          "completion_tokens": 69
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f7e2883f-36ca-4f12-b0a7-76a272588fdc",
+          "request_sha256": "72a31a0542f5894ce71e556860c72259916faf4faf36eb7d041bf9400354e5ac",
+          "wire_sha256": "72a31a0542f5894ce71e556860c72259916faf4faf36eb7d041bf9400354e5ac",
+          "elapsed_s": 0.59941649999746,
+          "cache_hit_tokens": 5888,
+          "cache_miss_tokens": 294,
+          "completion_tokens": 52
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3ba8dd10-01eb-4777-8c8f-8b0777bfdd1b",
+          "request_sha256": "26dbcb2e257fe37dfa412417305b27bc701f2867e0672f46e8a5b83ab4c30234",
+          "wire_sha256": "26dbcb2e257fe37dfa412417305b27bc701f2867e0672f46e8a5b83ab4c30234",
+          "elapsed_s": 0.7463342000010016,
+          "cache_hit_tokens": 6016,
+          "cache_miss_tokens": 346,
+          "completion_tokens": 14
+        },
+        {
+          "purpose": "decision",
+          "api_id": "8254d259-51a9-44c6-aad2-e9754dca5b71",
+          "request_sha256": "70896152ecac16b70b117379d689bbb7758608fef65fd8e3e2a43e8e0c161cae",
+          "wire_sha256": "70896152ecac16b70b117379d689bbb7758608fef65fd8e3e2a43e8e0c161cae",
+          "elapsed_s": 1.0382704000003287,
+          "cache_hit_tokens": 6144,
+          "cache_miss_tokens": 277,
+          "completion_tokens": 13
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "58bfca75-9edb-4e85-9cb2-a323cb605200",
+          "request_sha256": "1caf5db37ab999b1f094b9a10226bc5102725f2a2e23ac3fe7a65a8e93576cda",
+          "wire_sha256": "1caf5db37ab999b1f094b9a10226bc5102725f2a2e23ac3fe7a65a8e93576cda",
+          "elapsed_s": 1.3252547999982198,
+          "cache_hit_tokens": 6272,
+          "cache_miss_tokens": 239,
+          "completion_tokens": 84
+        },
+        {
+          "purpose": "decision",
+          "api_id": "de5b11e7-755b-4bf9-af22-4baf94c91d7a",
+          "request_sha256": "afd83dc7f26f16f275110cef48088da37894d40dd65fa8e5b991b3168b31ce6a",
+          "wire_sha256": "afd83dc7f26f16f275110cef48088da37894d40dd65fa8e5b991b3168b31ce6a",
+          "elapsed_s": 1.0166944000011426,
+          "cache_hit_tokens": 6400,
+          "cache_miss_tokens": 240,
+          "completion_tokens": 46
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8d3f76a9-1649-40f7-9f06-bb33f34ba260",
+          "request_sha256": "673d34dca0b318683b428ce2f5260fb32367d96d007cb2df918ccb520b6b573f",
+          "wire_sha256": "673d34dca0b318683b428ce2f5260fb32367d96d007cb2df918ccb520b6b573f",
+          "elapsed_s": 1.0026221000007354,
+          "cache_hit_tokens": 6528,
+          "cache_miss_tokens": 286,
+          "completion_tokens": 98
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f944bbf3-fef8-403f-b15b-29a48fd899bc",
+          "request_sha256": "d234f48294b25a98ac055e979214014e61b0e4b2bd8851e515dcc02c0228773c",
+          "wire_sha256": "d234f48294b25a98ac055e979214014e61b0e4b2bd8851e515dcc02c0228773c",
+          "elapsed_s": 0.8361985999981698,
+          "cache_hit_tokens": 6656,
+          "cache_miss_tokens": 301,
+          "completion_tokens": 90
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "9bc7d85f-2b26-46a0-9bd0-c81cf74a7c2d",
+          "request_sha256": "9a4332ae5a227d1c318396d2824582b0b8d3bb8fdd75f7d67458760443c87875",
+          "wire_sha256": "9a4332ae5a227d1c318396d2824582b0b8d3bb8fdd75f7d67458760443c87875",
+          "elapsed_s": 0.6357962999973097,
+          "cache_hit_tokens": 6912,
+          "cache_miss_tokens": 423,
+          "completion_tokens": 62
+        },
+        {
+          "purpose": "decision",
+          "api_id": "0c8afdb2-0a42-42a4-8392-5895ec5bfe04",
+          "request_sha256": "91ce0d30a8c2c584ff4eb4b2ee7840f7006d739c6cf1c9a9f501dadd4b71e3b6",
+          "wire_sha256": "91ce0d30a8c2c584ff4eb4b2ee7840f7006d739c6cf1c9a9f501dadd4b71e3b6",
+          "elapsed_s": 0.7361751999997068,
+          "cache_hit_tokens": 7040,
+          "cache_miss_tokens": 402,
+          "completion_tokens": 14
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "98556045-1ce6-446a-a379-f02716358d9d",
+          "request_sha256": "2231340971430473e7112610f80431c425570dcce01ab14beab637912de7fbb8",
+          "wire_sha256": "2231340971430473e7112610f80431c425570dcce01ab14beab637912de7fbb8",
+          "elapsed_s": 0.8890019999998913,
+          "cache_hit_tokens": 7296,
+          "cache_miss_tokens": 278,
+          "completion_tokens": 74
+        },
+        {
+          "purpose": "decision",
+          "api_id": "257561f5-c147-4e71-8078-6242bd208b93",
+          "request_sha256": "23cac9dccb94f0a11a2b92cd27a830727c8903c0efb9c93114bbfe2882cbf2d2",
+          "wire_sha256": "23cac9dccb94f0a11a2b92cd27a830727c8903c0efb9c93114bbfe2882cbf2d2",
+          "elapsed_s": 0.5630977000000712,
+          "cache_hit_tokens": 7424,
+          "cache_miss_tokens": 269,
+          "completion_tokens": 58
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "2cb21a12-17a7-411d-87e1-6342fd2ade8e",
+          "request_sha256": "2e7fd3f766c037aa19bf60e95725fa6c8878dccfec69abbfd934de0c1feddc0b",
+          "wire_sha256": "2e7fd3f766c037aa19bf60e95725fa6c8878dccfec69abbfd934de0c1feddc0b",
+          "elapsed_s": 0.8548298999994586,
+          "cache_hit_tokens": 7552,
+          "cache_miss_tokens": 399,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "decision",
+          "api_id": "cc43ed7d-70ec-4f8a-86f3-4ac37d17a456",
+          "request_sha256": "0c5356bfef874b4cb8a7b23f01637b2a9c0e0b4efb4fc36ad8a85453ab45b21a",
+          "wire_sha256": "0c5356bfef874b4cb8a7b23f01637b2a9c0e0b4efb4fc36ad8a85453ab45b21a",
+          "elapsed_s": 0.8371628999993845,
+          "cache_hit_tokens": 7680,
+          "cache_miss_tokens": 373,
+          "completion_tokens": 43
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "mirror_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "rover_side_plate",
+        "checks": {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "60e2193d5aed17499810a01ed93502a495f8ee4baf2cbc3a4f86b25ad9d4aa7c"
+    },
+    {
+      "work_order": "rover_back_plate_standoff",
+      "case_id": "50c717e966024eae60b93a9b20fc780b2a0cbae5b0ff2dbf536102b2cc803641",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "9fd99c4c-db67-4f3f-bb39-a8d4a1f2cc8c",
+          "request_sha256": "dc48fed17ebca9873fcbb0238de6d21782d306ba37f74935f5d23924d759d736",
+          "wire_sha256": "dc48fed17ebca9873fcbb0238de6d21782d306ba37f74935f5d23924d759d736",
+          "elapsed_s": 2.022686500000418,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 783,
+          "completion_tokens": 132
+        },
+        {
+          "purpose": "decision",
+          "api_id": "d0766e98-890f-49b6-b1b5-988922fc4d51",
+          "request_sha256": "95c7cc6bd4d74ef3b917ae736def3e8c9ae3f8cfafd2b6f204248ed4f2ef5a06",
+          "wire_sha256": "95c7cc6bd4d74ef3b917ae736def3e8c9ae3f8cfafd2b6f204248ed4f2ef5a06",
+          "elapsed_s": 0.96140689999811,
+          "cache_hit_tokens": 2816,
+          "cache_miss_tokens": 960,
+          "completion_tokens": 89
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a2af17ee-68f7-4f76-adc2-4d84dda72402",
+          "request_sha256": "aa584269f77250972c48b007359a84052030e00eae284b7a9478dea365ac7464",
+          "wire_sha256": "aa584269f77250972c48b007359a84052030e00eae284b7a9478dea365ac7464",
+          "elapsed_s": 1.1415519999973185,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 303,
+          "completion_tokens": 70
+        },
+        {
+          "purpose": "decision",
+          "api_id": "03367bfb-31bf-47ea-a905-9d2593ec3108",
+          "request_sha256": "8d1918b54e820ff2dcea9eb9271693eafb32445119bf9096d4a3a26ee32c3efe",
+          "wire_sha256": "8d1918b54e820ff2dcea9eb9271693eafb32445119bf9096d4a3a26ee32c3efe",
+          "elapsed_s": 0.6364963999985775,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 290,
+          "completion_tokens": 49
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8f338e9e-38ad-42a8-b970-f5c6b4cee4ab",
+          "request_sha256": "f21839061d182f0b8e6bd8cbd770b519dd4d6fb318b625d36876f05939f9b7bb",
+          "wire_sha256": "f21839061d182f0b8e6bd8cbd770b519dd4d6fb318b625d36876f05939f9b7bb",
+          "elapsed_s": 0.9667870000012044,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 339,
+          "completion_tokens": 70
+        },
+        {
+          "purpose": "decision",
+          "api_id": "1bf0e57d-572e-41a4-affe-8c3c53bf5c85",
+          "request_sha256": "71ae6276eb82572b7668e9070e0d50f6f1f438f04ea4e1f3708fa120a728274e",
+          "wire_sha256": "71ae6276eb82572b7668e9070e0d50f6f1f438f04ea4e1f3708fa120a728274e",
+          "elapsed_s": 0.8820144999990589,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 326,
+          "completion_tokens": 53
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "08f2354c-84a9-45ae-9412-f1c49f517b6a",
+          "request_sha256": "9846c4c417a20554728abdf7934ed5ae728df83d08dd453326537aa2e12f7711",
+          "wire_sha256": "9846c4c417a20554728abdf7934ed5ae728df83d08dd453326537aa2e12f7711",
+          "elapsed_s": 0.8281353000020317,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 251,
+          "completion_tokens": 42
+        },
+        {
+          "purpose": "decision",
+          "api_id": "a532a0c4-3904-4f33-b73b-069e19e9dbcc",
+          "request_sha256": "ef60a64f1e9ae7e2610335cffd8accf1b3c5eae49d2e8bad2d452f522120cdcb",
+          "wire_sha256": "ef60a64f1e9ae7e2610335cffd8accf1b3c5eae49d2e8bad2d452f522120cdcb",
+          "elapsed_s": 1.3343697000018437,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 338,
+          "completion_tokens": 66
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "f1a5f438-71ff-42f0-b38f-81c4a93f5bf1",
+          "request_sha256": "cc01620382aa6f8ecfa9e64884bd73a3eef185cf55792e1106e07d3f60c5e274",
+          "wire_sha256": "cc01620382aa6f8ecfa9e64884bd73a3eef185cf55792e1106e07d3f60c5e274",
+          "elapsed_s": 0.9338973000012629,
+          "cache_hit_tokens": 4608,
+          "cache_miss_tokens": 403,
+          "completion_tokens": 54
+        },
+        {
+          "purpose": "decision",
+          "api_id": "e75ac551-a589-4b70-bea1-1d9592e32ac1",
+          "request_sha256": "e729069589cd428761212fe5534e7e7b95799b506c5ec98f678fd6ebf3c527f0",
+          "wire_sha256": "e729069589cd428761212fe5534e7e7b95799b506c5ec98f678fd6ebf3c527f0",
+          "elapsed_s": 0.9767331000002741,
+          "cache_hit_tokens": 4736,
+          "cache_miss_tokens": 374,
+          "completion_tokens": 61
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "9d3e1a98-7ad1-4cd8-ad11-c03fb934c105",
+          "request_sha256": "7418c339e174842dfa6788b8b774b6faea2672c8bc5baac6c4e248cc3448f60f",
+          "wire_sha256": "7418c339e174842dfa6788b8b774b6faea2672c8bc5baac6c4e248cc3448f60f",
+          "elapsed_s": 0.9160329999976966,
+          "cache_hit_tokens": 4992,
+          "cache_miss_tokens": 290,
+          "completion_tokens": 50
+        },
+        {
+          "purpose": "decision",
+          "api_id": "e736b580-2cf8-4b18-8b3b-9a71df5fd71e",
+          "request_sha256": "f0f63d0085e8aa8a51e5f18931519eaa6093a5419c3daa7515c5f787786a3a4c",
+          "wire_sha256": "f0f63d0085e8aa8a51e5f18931519eaa6093a5419c3daa7515c5f787786a3a4c",
+          "elapsed_s": 1.0769755000001169,
+          "cache_hit_tokens": 5120,
+          "cache_miss_tokens": 257,
+          "completion_tokens": 53
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "499314ed-f2a5-42af-9166-44de2d097e14",
+          "request_sha256": "f258c7d806a127b3aaa72725f504d0ecceae395d9cb62a92434828e3d1719164",
+          "wire_sha256": "f258c7d806a127b3aaa72725f504d0ecceae395d9cb62a92434828e3d1719164",
+          "elapsed_s": 1.0267058999997971,
+          "cache_hit_tokens": 5248,
+          "cache_miss_tokens": 382,
+          "completion_tokens": 53
+        },
+        {
+          "purpose": "decision",
+          "api_id": "967a1689-01f0-45a1-9bc6-1710f57451d3",
+          "request_sha256": "d6635d31354b4246e15d5d05c85bf8e8091f50201985f61bb4d21b396e0f9c46",
+          "wire_sha256": "d6635d31354b4246e15d5d05c85bf8e8091f50201985f61bb4d21b396e0f9c46",
+          "elapsed_s": 0.6500243000009505,
+          "cache_hit_tokens": 5376,
+          "cache_miss_tokens": 352,
+          "completion_tokens": 53
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "mirror_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "rover_back_plate_standoff",
+        "checks": {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      },
+      "accepted_steps": 3,
+      "reference_source_sha256": "4f81254cf3d8e84db6cbc1dd79e454ef66444d260175dfc1155ec8c22c76bf82"
+    },
+    {
+      "work_order": "rover_top_rear",
+      "case_id": "26d5f209f76cc350299a8633f8fff0c4909362e8bbf15a77ab2d258959ebc105",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3e923953-d607-4385-a805-306971732ec0",
+          "request_sha256": "a1d21da98f858aacff2b5548e72f2a9195eb1cfb905b85e356b5b13f1e6dc312",
+          "wire_sha256": "a1d21da98f858aacff2b5548e72f2a9195eb1cfb905b85e356b5b13f1e6dc312",
+          "elapsed_s": 1.4529707999972743,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 1872,
+          "completion_tokens": 109
+        },
+        {
+          "purpose": "decision",
+          "api_id": "30fdc2f1-5d30-46e7-85a9-b1a88cc2b57b",
+          "request_sha256": "afd1e55b4b6bf7fc96383c31850b0bfa31c7aae307d9c346dc456572d08becb0",
+          "wire_sha256": "afd1e55b4b6bf7fc96383c31850b0bfa31c7aae307d9c346dc456572d08becb0",
+          "elapsed_s": 0.6204133999999613,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 1898,
+          "completion_tokens": 67
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "3aaf272b-9307-43c2-a7e8-8f3b5f1e97c9",
+          "request_sha256": "1115026cc53b4da6fc245c8045f7dbfaee8381df7e5b88c824b3d1df4e7a2f0f",
+          "wire_sha256": "1115026cc53b4da6fc245c8045f7dbfaee8381df7e5b88c824b3d1df4e7a2f0f",
+          "elapsed_s": 1.1254523000025074,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 424,
+          "completion_tokens": 54
+        },
+        {
+          "purpose": "decision",
+          "api_id": "79a6a36c-48ad-420c-8f90-72c4fb85a30c",
+          "request_sha256": "008326cfe06f762ab261fe68363c77ebca42436017a2ef9b7fb8793d7d9ea22b",
+          "wire_sha256": "008326cfe06f762ab261fe68363c77ebca42436017a2ef9b7fb8793d7d9ea22b",
+          "elapsed_s": 0.895323599997937,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 395,
+          "completion_tokens": 48
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d53d6be1-99cc-4296-9ef4-c0e45da30bfc",
+          "request_sha256": "21327df9659138473d6700be0e6ba20a6fa23f223326fd27da070d4af4f15b08",
+          "wire_sha256": "21327df9659138473d6700be0e6ba20a6fa23f223326fd27da070d4af4f15b08",
+          "elapsed_s": 0.7878917999987607,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 501,
+          "completion_tokens": 41
+        },
+        {
+          "purpose": "decision",
+          "api_id": "12414142-c87a-495a-ab93-5acdf473025f",
+          "request_sha256": "6ac308f8067fe11ed180991808c4868b46fb46ad4b22d94c67b58961baa4d310",
+          "wire_sha256": "6ac308f8067fe11ed180991808c4868b46fb46ad4b22d94c67b58961baa4d310",
+          "elapsed_s": 0.8756726999999955,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 459,
+          "completion_tokens": 38
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "mirror_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "rover_top_rear",
+        "checks": {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "2f5073c007da8fd020383bac4f8da7aa107de6f18efe7b54622c6c39ff39d6ed"
+    },
+    {
+      "work_order": "rover_top_front",
+      "case_id": "12d23520041db7828a7e4bd6e42d3eee86dd3999748f4eba4b7c8a5a0c8f31e2",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "6ca2a890483bfb742d86fa0cef9a4c20057daa5ffc1efd27366f83b9fd2d06f9"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "581a6a1d-8758-440e-b6e6-a2d9f21fd30f",
+          "request_sha256": "34bb536301413f0e9009fc762128823699128644c13d71877d49b5c04320fc89",
+          "wire_sha256": "34bb536301413f0e9009fc762128823699128644c13d71877d49b5c04320fc89",
+          "elapsed_s": 1.5402396000026783,
+          "cache_hit_tokens": 2560,
+          "cache_miss_tokens": 1068,
+          "completion_tokens": 78
+        },
+        {
+          "purpose": "decision",
+          "api_id": "ce4caaa0-95d2-46bc-85ed-f355a59824ac",
+          "request_sha256": "e49f8384e9dc0456d70f903093e942f12ebac16e9d1dd07ac5ab7282b08c5222",
+          "wire_sha256": "e49f8384e9dc0456d70f903093e942f12ebac16e9d1dd07ac5ab7282b08c5222",
+          "elapsed_s": 1.0478160999991815,
+          "cache_hit_tokens": 2560,
+          "cache_miss_tokens": 1191,
+          "completion_tokens": 57
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e6f36f00-a2c5-455d-afbe-42914cf467a4",
+          "request_sha256": "fdf76523d6dcf63518b19fe8735f049fc5a28a23a6a680fdc9d431ca51216be4",
+          "wire_sha256": "fdf76523d6dcf63518b19fe8735f049fc5a28a23a6a680fdc9d431ca51216be4",
+          "elapsed_s": 0.9684245999997074,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 475,
+          "completion_tokens": 43
+        },
+        {
+          "purpose": "decision",
+          "api_id": "210655e9-627e-4cb7-b680-e237221a01e6",
+          "request_sha256": "6a6de15ec5fd2bb1d00f6221c8aa05258124673edd5179f7dc7ca97ed8cbc062",
+          "wire_sha256": "6a6de15ec5fd2bb1d00f6221c8aa05258124673edd5179f7dc7ca97ed8cbc062",
+          "elapsed_s": 0.8330494000001636,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 435,
+          "completion_tokens": 55
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "c2859685-d56c-4cab-b95a-c15acf775f14",
+          "request_sha256": "5e86d44a6dcfb9933c800eba258630c4bdac96f14a5a126698d80e536eeaa13c",
+          "wire_sha256": "5e86d44a6dcfb9933c800eba258630c4bdac96f14a5a126698d80e536eeaa13c",
+          "elapsed_s": 0.9355641000001924,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 420,
+          "completion_tokens": 30
+        },
+        {
+          "purpose": "decision",
+          "api_id": "f95c09af-e784-4cbb-b2ef-11baf753bb52",
+          "request_sha256": "3eaad5bdbd27e56e21cf19c5d2edbcb42911bdeb7d9b9603946024a36a71142c",
+          "wire_sha256": "3eaad5bdbd27e56e21cf19c5d2edbcb42911bdeb7d9b9603946024a36a71142c",
+          "elapsed_s": 0.8279035000014119,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 495,
+          "completion_tokens": 34
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "mirror_rims",
+          "solids": 0,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "rover_top_front",
+        "checks": {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      },
+      "accepted_steps": 2,
+      "reference_source_sha256": "e0c7c073bfe59365262124fba8575afd9bfab2653caebe05b0f05fdb5c891407"
+    },
+    {
+      "work_order": "brush_x_endstop",
+      "case_id": "dffb9887541fd62f9309af19eb7ccd0571dec4fff39109f3e3cda5cf2f0068b8",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "22848969-1065-4efe-9e28-d299e5c0ce98",
+          "request_sha256": "f744be2969766b39217297cd6558f943b66a5844a421300ac70e1183c02d7a61",
+          "wire_sha256": "f744be2969766b39217297cd6558f943b66a5844a421300ac70e1183c02d7a61",
+          "elapsed_s": 2.2218288000003668,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1880,
+          "completion_tokens": 271
+        },
+        {
+          "purpose": "decision",
+          "api_id": "0df0a54d-6d93-437c-b2c0-bc65edfe0db5",
+          "request_sha256": "64756b6a976d1fa089954fe25ffb50b4b5c28a3dfc83d6c8c004cfc5a78b11cd",
+          "wire_sha256": "64756b6a976d1fa089954fe25ffb50b4b5c28a3dfc83d6c8c004cfc5a78b11cd",
+          "elapsed_s": 0.9511597999990045,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 1940,
+          "completion_tokens": 5
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "a37cef13-ed4a-4806-af33-cd83e18b105e",
+          "request_sha256": "fa510ac71e255eb550cced3b4643d2f0da4380f39ce55eead84cde215f3b03d9",
+          "wire_sha256": "fa510ac71e255eb550cced3b4643d2f0da4380f39ce55eead84cde215f3b03d9",
+          "elapsed_s": 1.045592000002216,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 220,
+          "completion_tokens": 79
+        },
+        {
+          "purpose": "decision",
+          "api_id": "5a1a803b-e62a-4e8b-a3c6-e32f79beb1b2",
+          "request_sha256": "7e1d3fcf4573cb48edec506d5e88ab5588aca6c3eefda95337fb9bf4887a32df",
+          "wire_sha256": "7e1d3fcf4573cb48edec506d5e88ab5588aca6c3eefda95337fb9bf4887a32df",
+          "elapsed_s": 0.9823303000011947,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 215,
+          "completion_tokens": 64
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "8e2757c3-ad6d-4a57-a027-ff718d6d72ee",
+          "request_sha256": "19814870e1c5ba3d0d96d4efd2e4cbd9d5db6f90dc171d43585bf06803a16218",
+          "wire_sha256": "19814870e1c5ba3d0d96d4efd2e4cbd9d5db6f90dc171d43585bf06803a16218",
+          "elapsed_s": 0.9937334999995073,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 346,
+          "completion_tokens": 78
+        },
+        {
+          "purpose": "decision",
+          "api_id": "97f6a63c-de44-4b1b-900d-417bb3cb6b56",
+          "request_sha256": "25c346f9bf48bfdb84caf286bad80564b27e855fe3d164612f67491a69ab5286",
+          "wire_sha256": "25c346f9bf48bfdb84caf286bad80564b27e855fe3d164612f67491a69ab5286",
+          "elapsed_s": 0.6628646999997727,
+          "cache_hit_tokens": 4096,
+          "cache_miss_tokens": 213,
+          "completion_tokens": 64
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "b42d67df-d93e-46eb-970d-167a6105100e",
+          "request_sha256": "7170ccf96fed2ac24104fbefe1e318f1eb2a382dd277a7352e9999cd1ccf026b",
+          "wire_sha256": "7170ccf96fed2ac24104fbefe1e318f1eb2a382dd277a7352e9999cd1ccf026b",
+          "elapsed_s": 0.9937766000002739,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 703,
+          "completion_tokens": 113
+        },
+        {
+          "purpose": "decision",
+          "api_id": "a3b27693-aacc-4f04-8fb5-85d274470ab9",
+          "request_sha256": "fe59876c4b879e4a2f86912cf08ce3342902736e1e9d310bc9d6cb179116c017",
+          "wire_sha256": "fe59876c4b879e4a2f86912cf08ce3342902736e1e9d310bc9d6cb179116c017",
+          "elapsed_s": 0.8746262000022398,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 733,
+          "completion_tokens": 62
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "blend",
+          "solids": 1,
+          "valid": true
+        },
+        "history_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "original_result_faces": 27,
+          "predecessor_faces": 23,
+          "source_sha256": "e69b00f3743a40fec2373cbf7a0d17967f521c0f9e814078ddcb6b919339385c",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.04085174311394302
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "brush_x_endstop",
+        "checks": {
+          "complete_saved_successor": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "a1520750db361dcc1b9c64cfb09f9791742f8210ab83f0de562ab7e6be43ffbc"
+    },
+    {
+      "work_order": "brush_y_rail",
+      "case_id": "a07905aab07a03de8f825b3f0ba92cfbe947a3b90c73c824f60ab219d02aaebd",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "6d838e3f-d334-4d07-a4b5-16cc1a89cdc3",
+          "request_sha256": "59cb7598047945788c3dbc962ddfa978fdc67bff12242c51f239ea2b2c90a7ea",
+          "wire_sha256": "59cb7598047945788c3dbc962ddfa978fdc67bff12242c51f239ea2b2c90a7ea",
+          "elapsed_s": 1.1933850000023085,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 1938,
+          "completion_tokens": 50
+        },
+        {
+          "purpose": "decision",
+          "api_id": "d69b7611-bea4-4aaa-9974-bc5cf5c4df4d",
+          "request_sha256": "c8660ea2f16fb8487d806e99c09ac8d00cf09da7deb4c3f4ac906fff886f704f",
+          "wire_sha256": "c8660ea2f16fb8487d806e99c09ac8d00cf09da7deb4c3f4ac906fff886f704f",
+          "elapsed_s": 1.2984581000018807,
+          "cache_hit_tokens": 1664,
+          "cache_miss_tokens": 2033,
+          "completion_tokens": 71
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "1d1396a9-cd18-42a2-8393-760dee25d5d7",
+          "request_sha256": "9a07cfe2d5d73d313144bc9dd761e09704181d705d34170ea0e1c6620521ab90",
+          "wire_sha256": "9a07cfe2d5d73d313144bc9dd761e09704181d705d34170ea0e1c6620521ab90",
+          "elapsed_s": 1.0096186000009766,
+          "cache_hit_tokens": 3584,
+          "cache_miss_tokens": 689,
+          "completion_tokens": 36
+        },
+        {
+          "purpose": "decision",
+          "api_id": "19a432ca-8476-48e0-82fd-c752f2c2e8f7",
+          "request_sha256": "5ee35a53ad3a259632dfb0b2ae3ed9fe6390079c37d492c0551c2bb970338ee2",
+          "wire_sha256": "5ee35a53ad3a259632dfb0b2ae3ed9fe6390079c37d492c0551c2bb970338ee2",
+          "elapsed_s": 1.245857600002637,
+          "cache_hit_tokens": 3712,
+          "cache_miss_tokens": 642,
+          "completion_tokens": 64
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "1debd7bc-b80d-4ace-8f7f-a99202915355",
+          "request_sha256": "c9b310924ff3a2fbb154a75e063efd66bdd09450dcd635c8a6abc5fa588f3f53",
+          "wire_sha256": "c9b310924ff3a2fbb154a75e063efd66bdd09450dcd635c8a6abc5fa588f3f53",
+          "elapsed_s": 0.8086670999982744,
+          "cache_hit_tokens": 4224,
+          "cache_miss_tokens": 750,
+          "completion_tokens": 6
+        },
+        {
+          "purpose": "decision",
+          "api_id": "00eacb1b-ed73-4a70-8e02-86d05d028917",
+          "request_sha256": "e5ee73e182b6a0337716ad87b4ac5f0f3fc8678ac444d5d9158930bb705c4945",
+          "wire_sha256": "e5ee73e182b6a0337716ad87b4ac5f0f3fc8678ac444d5d9158930bb705c4945",
+          "elapsed_s": 0.8098668000020552,
+          "cache_hit_tokens": 4352,
+          "cache_miss_tokens": 673,
+          "completion_tokens": 53
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "blend",
+          "solids": 1,
+          "valid": true
+        },
+        "history_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "original_result_faces": 50,
+          "predecessor_faces": 42,
+          "source_sha256": "e69b00f3743a40fec2373cbf7a0d17967f521c0f9e814078ddcb6b919339385c",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.3019545699102784
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "brush_y_rail",
+        "checks": {
+          "complete_saved_successor": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "9c09f16f69da3fd3ae85ade4461c4e39ebc39adcebc44c27dcabc147388cd108"
+    },
+    {
+      "work_order": "brush_x_carriage",
+      "case_id": "24986c8b4939a3f67258a2851ec0552e19135568ea8e9896e4eb60695ce0c078",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "e49225a9-dc62-4d15-b05e-6ad8d96ba190",
+          "request_sha256": "57cb8b6a44815516e68cc0b6a9b761e765659cac26038eda4c2d24f2e1c305ff",
+          "wire_sha256": "57cb8b6a44815516e68cc0b6a9b761e765659cac26038eda4c2d24f2e1c305ff",
+          "elapsed_s": 1.543415100000857,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 1970,
+          "completion_tokens": 82
+        },
+        {
+          "purpose": "decision",
+          "api_id": "3f0d776e-dc7c-4e6d-a8a6-6f15aeed1626",
+          "request_sha256": "fbf050760ccd502494e4752d6289446488db64205137d4db5c3fb5f18158504c",
+          "wire_sha256": "fbf050760ccd502494e4752d6289446488db64205137d4db5c3fb5f18158504c",
+          "elapsed_s": 0.9911831000026723,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 1969,
+          "completion_tokens": 61
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "b4a3249e-7bb6-4605-8f1a-e710576e21a5",
+          "request_sha256": "92521e5e798af680ead1927445e9b482b1573d3a7db3033be613b20adea466e8",
+          "wire_sha256": "92521e5e798af680ead1927445e9b482b1573d3a7db3033be613b20adea466e8",
+          "elapsed_s": 1.000948500000959,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 628,
+          "completion_tokens": 70
+        },
+        {
+          "purpose": "decision",
+          "api_id": "3092ba7e-3449-4a02-801c-b1b5abdb2087",
+          "request_sha256": "ee7b880c410de05f919f25355125e65c570ff63371560d001cbecc3d971b13ff",
+          "wire_sha256": "ee7b880c410de05f919f25355125e65c570ff63371560d001cbecc3d971b13ff",
+          "elapsed_s": 0.9462585000001127,
+          "cache_hit_tokens": 3840,
+          "cache_miss_tokens": 743,
+          "completion_tokens": 44
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "blend",
+          "solids": 1,
+          "valid": true
+        },
+        "history_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "original_result_faces": 51,
+          "predecessor_faces": 50,
+          "source_sha256": "e69b00f3743a40fec2373cbf7a0d17967f521c0f9e814078ddcb6b919339385c",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.08441454977550396
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "brush_x_carriage",
+        "checks": {
+          "complete_saved_successor": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "e626142986b1b26862fe300b5fdf56cd5825a373090bf308b0df643a0b92738a"
+    },
+    {
+      "work_order": "brush_y_rack_fit",
+      "case_id": "dd53c16d2f47d1bf9306dccb7ef20465534985d2be4061803f1dda6c17928aea",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "8c82e6570471e2187efb5ceea6bc7ba7e5c97acc2a20e851e1183910a8ece20a"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "2558a852-1868-4497-827e-e261649c2042",
+          "request_sha256": "d743ec8ab513f5dc1121647d96be6df8a0973d1644629bddfba2b5320dc4aeae",
+          "wire_sha256": "d743ec8ab513f5dc1121647d96be6df8a0973d1644629bddfba2b5320dc4aeae",
+          "elapsed_s": 1.6069725999986986,
+          "cache_hit_tokens": 1792,
+          "cache_miss_tokens": 2095,
+          "completion_tokens": 101
+        },
+        {
+          "purpose": "decision",
+          "api_id": "3b3b5959-7115-4de9-b9d4-f2f267880056",
+          "request_sha256": "b772917b0908f0787ef0a75e707925f2828e513135c6ef5fd6d9b30a7201ca04",
+          "wire_sha256": "b772917b0908f0787ef0a75e707925f2828e513135c6ef5fd6d9b30a7201ca04",
+          "elapsed_s": 1.034307900001295,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 2113,
+          "completion_tokens": 51
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "b91d6199-cfdc-4fbb-8122-1382f21e2acc",
+          "request_sha256": "c129cf23de761a7e99493cd76144d63ba05d854bdfc5ecb4119244b8a8b8b60b",
+          "wire_sha256": "c129cf23de761a7e99493cd76144d63ba05d854bdfc5ecb4119244b8a8b8b60b",
+          "elapsed_s": 1.0808881999982987,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 599,
+          "completion_tokens": 61
+        },
+        {
+          "purpose": "decision",
+          "api_id": "36b4748a-f51f-421a-a317-47883867ae8a",
+          "request_sha256": "4d30d249de7150c8c9f7a516d0fbfb6f01b2d5a4870a675c804517ca77bc9322",
+          "wire_sha256": "4d30d249de7150c8c9f7a516d0fbfb6f01b2d5a4870a675c804517ca77bc9322",
+          "elapsed_s": 0.9036080000005313,
+          "cache_hit_tokens": 3968,
+          "cache_miss_tokens": 705,
+          "completion_tokens": 39
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "status": "not_configured"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "geometry": {
+          "active": "blend",
+          "solids": 1,
+          "valid": true
+        },
+        "history_reference": {
+          "excess_mm3": 0,
+          "missing_mm3": 0,
+          "original_result_faces": 12,
+          "predecessor_faces": 7,
+          "source_sha256": "e69b00f3743a40fec2373cbf7a0d17967f521c0f9e814078ddcb6b919339385c",
+          "status": "verified",
+          "volume_tolerance_mm3": 0.04842108218346572
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "brush_y_rack_fit",
+        "checks": {
+          "complete_saved_successor": true
+        }
+      },
+      "accepted_steps": 1,
+      "reference_source_sha256": "d0dbeaf4d14acfb3aea50020b3bbde669336b8017c3751b8fdfdb67390140b45"
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "case_id": "5624c259597f0552eb610ccd095517c1e761c47220960a4d8256e7851b4fd7b8",
+      "build": {
+        "packages": {
+          "cadquery": "2.8.0",
+          "cadquery-ocp": "7.9.3.1.1",
+          "slvs": "v3.3"
+        },
+        "source_sha256": "0420b850f102d4e10776f7b6c3cff0c6a8f1db4a8c8368c6ee1a9b55c42bc043"
+      },
+      "calls": [
+        {
+          "purpose": "environment_encoding",
+          "api_id": "71a4dc55-4971-4eca-91cb-3d147f8a2898",
+          "request_sha256": "a402fc4a12bfbea4a8bee17592da37c1d89466f118848258bf87a5de8f2c0a5e",
+          "wire_sha256": "a402fc4a12bfbea4a8bee17592da37c1d89466f118848258bf87a5de8f2c0a5e",
+          "elapsed_s": 2.5398685000000114,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 2582,
+          "completion_tokens": 292
+        },
+        {
+          "purpose": "decision",
+          "api_id": "2f409d66-5aae-42c0-9e49-93d4da0b1ff1",
+          "request_sha256": "bf5a797261da7fee018c2ba5d0f5d6383961b63da610ef137010fe707b3b7000",
+          "wire_sha256": "bf5a797261da7fee018c2ba5d0f5d6383961b63da610ef137010fe707b3b7000",
+          "elapsed_s": 1.1550676000006206,
+          "cache_hit_tokens": 1920,
+          "cache_miss_tokens": 2919,
+          "completion_tokens": 51
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "83fb9a7d-713f-469e-8904-c94929426602",
+          "request_sha256": "fa3c6724396abc6fbc06be45055db2e26f26bfb12fe3387275a8b4c3d682ad6e",
+          "wire_sha256": "fa3c6724396abc6fbc06be45055db2e26f26bfb12fe3387275a8b4c3d682ad6e",
+          "elapsed_s": 1.1945436999994854,
+          "cache_hit_tokens": 4736,
+          "cache_miss_tokens": 489,
+          "completion_tokens": 103
+        },
+        {
+          "purpose": "decision",
+          "api_id": "569f4259-016f-4ccc-a1fc-3c40f369ed7b",
+          "request_sha256": "4d367af8430a5a251ce7d6df8aec49bd45e8cebdf3b6df347a347121816080b9",
+          "wire_sha256": "4d367af8430a5a251ce7d6df8aec49bd45e8cebdf3b6df347a347121816080b9",
+          "elapsed_s": 0.653373900000588,
+          "cache_hit_tokens": 4864,
+          "cache_miss_tokens": 509,
+          "completion_tokens": 45
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "c265ce74-9c3e-4160-8e22-9304918bb2af",
+          "request_sha256": "34b5b7503c0cfa363d64cce0a83dfa1260b7c52f3d2669a8324c739c9789868e",
+          "wire_sha256": "34b5b7503c0cfa363d64cce0a83dfa1260b7c52f3d2669a8324c739c9789868e",
+          "elapsed_s": 1.0107927999997628,
+          "cache_hit_tokens": 5248,
+          "cache_miss_tokens": 484,
+          "completion_tokens": 60
+        },
+        {
+          "purpose": "decision",
+          "api_id": "7a9ecf34-740f-4e48-87a6-32e381dd53d2",
+          "request_sha256": "eaf09457ea5f44632a2ee5e4c94346b97fd5cca99aecdc76f178b7d74442e142",
+          "wire_sha256": "eaf09457ea5f44632a2ee5e4c94346b97fd5cca99aecdc76f178b7d74442e142",
+          "elapsed_s": 0.543595600000117,
+          "cache_hit_tokens": 5376,
+          "cache_miss_tokens": 461,
+          "completion_tokens": 32
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "d17fb245-a6a2-4338-981b-88b360bb5daa",
+          "request_sha256": "b8dda35efbe83ef0cb62b5ed21e17b8721a597b2d97f295b0a67921ca220ca52",
+          "wire_sha256": "b8dda35efbe83ef0cb62b5ed21e17b8721a597b2d97f295b0a67921ca220ca52",
+          "elapsed_s": 1.2721496000012849,
+          "cache_hit_tokens": 5760,
+          "cache_miss_tokens": 948,
+          "completion_tokens": 71
+        },
+        {
+          "purpose": "decision",
+          "api_id": "e1ef21b3-e149-41d4-be26-63fdf9cd1bbd",
+          "request_sha256": "7b6d057181f9676ca4ca824cd41a4e35b980027517cfea19cb1195cb582f5d2b",
+          "wire_sha256": "7b6d057181f9676ca4ca824cd41a4e35b980027517cfea19cb1195cb582f5d2b",
+          "elapsed_s": 0.4046302000024298,
+          "cache_hit_tokens": 5760,
+          "cache_miss_tokens": 1064,
+          "completion_tokens": 30
+        },
+        {
+          "purpose": "environment_encoding",
+          "api_id": "790c2e19-636a-4069-914c-0772e109b4ed",
+          "request_sha256": "2c9f3f5cb200f777efe663068d7344e8b9ffad714a8b4dfb6b60c283dfba67fb",
+          "wire_sha256": "2c9f3f5cb200f777efe663068d7344e8b9ffad714a8b4dfb6b60c283dfba67fb",
+          "elapsed_s": 0.8852194999999483,
+          "cache_hit_tokens": 6656,
+          "cache_miss_tokens": 448,
+          "completion_tokens": 28
+        },
+        {
+          "purpose": "decision",
+          "api_id": "0db65961-d2ed-4353-8070-f245981d27d5",
+          "request_sha256": "293fbf95552b510cd82d9f6a0851b4903147738eab061d93ef865e1423465d9b",
+          "wire_sha256": "293fbf95552b510cd82d9f6a0851b4903147738eab061d93ef865e1423465d9b",
+          "elapsed_s": 1.4549308000023302,
+          "cache_hit_tokens": 6784,
+          "cache_miss_tokens": 393,
+          "completion_tokens": 24
+        }
+      ],
+      "finish": {
+        "assembly": {
+          "clearance_check": "swept_pin_volumes_and_separating_plane",
+          "constraints": [
+            {
+              "op": "MatePlanes",
+              "refs": [
+                "part.seat",
+                "frame.seat"
+              ],
+              "sense": "opposed"
+            },
+            {
+              "op": "PinOnSlotCenterline",
+              "refs": [
+                "frame.axisA",
+                "part.slotA"
+              ]
+            },
+            {
+              "op": "PinOnSlotCenterline",
+              "refs": [
+                "frame.axisB",
+                "part.slotB"
+              ]
+            },
+            {
+              "op": "LimitTravel",
+              "refs": [
+                "part.slotA.ends",
+                "part.slotB.ends",
+                "frame.axisA",
+                "frame.axisB"
+              ]
+            }
+          ],
+          "pose_dof": 1,
+          "profile": "slots",
+          "required_travel_met": true,
+          "source": "SolveSpace + OCCT",
+          "status": "verified"
+        },
+        "cae": {
+          "status": "not_configured"
+        },
+        "drawing_checks": {
+          "checks": [
+            {
+              "code": "OK",
+              "expected_motion": "slide",
+              "id": "guided_pose",
+              "interface_status": "verified",
+              "observed_dof": 1,
+              "op": "assembly.mobility"
+            },
+            {
+              "code": "OK",
+              "id": "clearance",
+              "observed_widths_m": [
+                0.006,
+                0.006
+              ],
+              "op": "assembly.port_width",
+              "required_opening_width": "$diameter"
+            }
+          ],
+          "schema": "cad-drawing/1",
+          "status": "verified"
+        },
+        "geometry": {
+          "active": "slots",
+          "solids": 1,
+          "valid": true
+        },
+        "stage": null,
+        "through_bore": {
+          "status": "not_configured"
+        }
+      },
+      "ready_when_requested": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewer": "Codex-authored drawing and automated OCCT/SolveSpace acceptance",
+      "certificate": {
+        "schema": "cad-work-order/1",
+        "work_order": "bicycle_sliding_mount",
+        "checks": {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true,
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      },
+      "accepted_steps": 4,
+      "reference_source_sha256": "2755d53107e03696302d1290498c79b01f9f2ab34fa7f76f1b5ea0260953c8fe"
     }
   ]
 }

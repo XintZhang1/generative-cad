@@ -1,0 +1,1629 @@
+{
+  "schema": "cad-workshop/1",
+  "outcomes": {
+    "drawing_failed": 1,
+    "accepted": 31,
+    "needs_designer": 6,
+    "provider_error": 1,
+    "error": 1,
+    "round_limit": 3
+  },
+  "distinct_work_orders": 27,
+  "admitted_work_orders": 27,
+  "usage": {
+    "total": {
+      "calls": 581,
+      "metered_calls": 581,
+      "pending_receipts": 0,
+      "errors": 11,
+      "discarded_at_return": 3,
+      "delivered_to_caller": 150,
+      "delivery_unrecorded": 429,
+      "hit_tokens": 3191936,
+      "miss_tokens": 416775,
+      "output_tokens": 39196,
+      "input_hit_fraction": 0.8845086237163353,
+      "elapsed_samples": 581,
+      "p50_s": 0.8527228999992076,
+      "p95_s": 1.8917699000012362
+    },
+    "by_purpose": {
+      "decision": {
+        "calls": 289,
+        "metered_calls": 289,
+        "pending_receipts": 0,
+        "errors": 11,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 75,
+        "delivery_unrecorded": 214,
+        "hit_tokens": 1604736,
+        "miss_tokens": 211852,
+        "output_tokens": 14022,
+        "input_hit_fraction": 0.8833791701805803,
+        "elapsed_samples": 289,
+        "p50_s": 0.7841287000010198,
+        "p95_s": 1.4549308000023302
+      },
+      "environment_encoding": {
+        "calls": 292,
+        "metered_calls": 292,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 3,
+        "delivered_to_caller": 75,
+        "delivery_unrecorded": 215,
+        "hit_tokens": 1587200,
+        "miss_tokens": 204923,
+        "output_tokens": 25174,
+        "input_hit_fraction": 0.8856534958817001,
+        "elapsed_samples": 292,
+        "p50_s": 0.9613772999982757,
+        "p95_s": 2.2218288000003668
+      }
+    }
+  },
+  "attempts": [
+    {
+      "work_order": "pump_seal_gland",
+      "session": "d2d1dfcb4bce4ef79e36a003f1733dc1",
+      "started_utc": "2026-12-03T13:42:17.015850+00:00",
+      "status": "drawing_failed",
+      "elapsed_s": 25.919,
+      "case_id": null,
+      "checks": [
+        {
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        },
+        {
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        },
+        {
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 26,
+        "metered_calls": 26,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 26,
+        "hit_tokens": 166400,
+        "miss_tokens": 20601,
+        "output_tokens": 1438,
+        "input_hit_fraction": 0.8898348137175737,
+        "elapsed_samples": 26,
+        "p50_s": 0.7373520000001008,
+        "p95_s": 1.3092684999974153
+      }
+    },
+    {
+      "work_order": "napa_trim_transfer",
+      "session": "30e8977d5b1f46b3bfc19d441d9122f3",
+      "started_utc": "2026-12-03T13:42:26.937010+00:00",
+      "status": "accepted",
+      "elapsed_s": 11.579,
+      "case_id": "3172de13f52ec75dab3e4823d2d170944ea241cc6eeef9ad71767671cb8bf54d",
+      "checks": [
+        {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 10,
+        "metered_calls": 10,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 10,
+        "hit_tokens": 25600,
+        "miss_tokens": 7290,
+        "output_tokens": 435,
+        "input_hit_fraction": 0.7783520826999087,
+        "elapsed_samples": 10,
+        "p50_s": 0.4688595000006899,
+        "p95_s": 1.524918200000684
+      }
+    },
+    {
+      "work_order": "kcs_trim_transfer",
+      "session": "f87a657f713c49cc82f624ae6e2daca1",
+      "started_utc": "2026-12-03T13:42:38.518628+00:00",
+      "status": "accepted",
+      "elapsed_s": 30.978,
+      "case_id": "41d6a4d8f709808f756e1eb12f880aeee8f59b925f7bb76bb9bd09cf8f202be2",
+      "checks": [
+        {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 10,
+        "metered_calls": 10,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 10,
+        "hit_tokens": 29312,
+        "miss_tokens": 7787,
+        "output_tokens": 485,
+        "input_hit_fraction": 0.790102159087846,
+        "elapsed_samples": 10,
+        "p50_s": 0.5458546000008937,
+        "p95_s": 1.5606640999976662
+      }
+    },
+    {
+      "work_order": "cart_access_cover",
+      "session": "900fb31dad3545d7bd79d74577c70e46",
+      "started_utc": "2026-12-03T13:42:42.938177+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 18.627,
+      "case_id": null,
+      "checks": [
+        {
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        },
+        {
+          "status": "needs_designer",
+          "question": "The drawing inspection reports nominal_solid and dimension_intervention_solid failures. My history applies cskHole twice (csk then csk2) on the top face on top of the $pilot through hole. Which is intended: a single countersink flush at the top face with major diameter $head and included angle $included, or must the countersink depth/placement differ (e.g. not consuming the stock margins)? Also confirm the clearance $pilot should pass fully through.",
+          "revision": 4
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 16,
+        "metered_calls": 16,
+        "pending_receipts": 0,
+        "errors": 1,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 16,
+        "hit_tokens": 75648,
+        "miss_tokens": 11480,
+        "output_tokens": 1007,
+        "input_hit_fraction": 0.8682398310531632,
+        "elapsed_samples": 16,
+        "p50_s": 0.7415454999973008,
+        "p95_s": 1.746831000000384
+      }
+    },
+    {
+      "work_order": "robot_cable_saddle",
+      "session": "07f3a615e7654d9c8df614ca8b42e9d9",
+      "started_utc": "2026-12-03T13:43:01.567806+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.159,
+      "case_id": "c6852ee0de9cd4996cba7d225f621a9aebd8025f20b3b841a4b1cbabdac68dc8",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 18688,
+        "miss_tokens": 4879,
+        "output_tokens": 390,
+        "input_hit_fraction": 0.7929732252726269,
+        "elapsed_samples": 6,
+        "p50_s": 0.8604412000022421,
+        "p95_s": 1.221937700000126
+      }
+    },
+    {
+      "work_order": "kcs_accommodation_water",
+      "session": "aa93cc3020fd4cdc8bc3102b9e88b8f4",
+      "started_utc": "2026-12-03T13:43:09.498246+00:00",
+      "status": "accepted",
+      "elapsed_s": 36.751,
+      "case_id": "5a037b0b3b28cd7fbffd270cf659fa12692faaad7150542ec9e597d95fffb07d",
+      "checks": [
+        {
+          "selected_route": true,
+          "other_route_retained": true,
+          "four_native_interventions": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 10,
+        "metered_calls": 10,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 10,
+        "hit_tokens": 31744,
+        "miss_tokens": 7685,
+        "output_tokens": 400,
+        "input_hit_fraction": 0.8050926982677724,
+        "elapsed_samples": 10,
+        "p50_s": 0.6490216000020155,
+        "p95_s": 2.0765653000016755
+      }
+    },
+    {
+      "work_order": "inspection_port_gasket",
+      "session": "51d7887b65564c958acf8ee0fc001d06",
+      "started_utc": "2026-12-03T13:43:11.729416+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.872,
+      "case_id": "2a52a56a28a79396498c4b1ed3f2a5cc80d4d81fd359d088c46db2c2462dbc8c",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 18176,
+        "miss_tokens": 6048,
+        "output_tokens": 241,
+        "input_hit_fraction": 0.750330250990753,
+        "elapsed_samples": 6,
+        "p50_s": 0.6683069000027899,
+        "p95_s": 1.527819200000522
+      }
+    },
+    {
+      "work_order": "conveyor_return_roller",
+      "session": "ace6510ad3204dd783a01425529c311f",
+      "started_utc": "2026-12-03T13:43:22.605308+00:00",
+      "status": "accepted",
+      "elapsed_s": 8.515,
+      "case_id": "e163cae59b2cfd17b20a780776b9103bc6cca6225e9c1701f5bd7a8c2386596f",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 9856,
+        "miss_tokens": 5633,
+        "output_tokens": 338,
+        "input_hit_fraction": 0.6363225514881529,
+        "elapsed_samples": 4,
+        "p50_s": 0.9575282000005245,
+        "p95_s": 1.7402937000006204
+      }
+    },
+    {
+      "work_order": "camera_guide_collar",
+      "session": "8520c8d4cf354b5182ddaa32348e5144",
+      "started_utc": "2026-12-03T13:43:31.122740+00:00",
+      "status": "accepted",
+      "elapsed_s": 12.453,
+      "case_id": "c781aa9fc191f4e089f0ed55f0117f71a044cf362f294031a11d488135acf4c7",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 30848,
+        "miss_tokens": 9464,
+        "output_tokens": 760,
+        "input_hit_fraction": 0.7652311966660051,
+        "elapsed_samples": 8,
+        "p50_s": 0.7060633000000962,
+        "p95_s": 1.9583162999988417
+      }
+    },
+    {
+      "work_order": "ventilation_transition",
+      "session": "8752b5d1f0f3456f82ed4ea7c9c8d50d",
+      "started_utc": "2026-12-03T13:43:43.577496+00:00",
+      "status": "accepted",
+      "elapsed_s": 8.26,
+      "case_id": "9d9c36d487c3250804caf5214de9110987ce2063454f08f780365286b4e93671",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 10240,
+        "miss_tokens": 5570,
+        "output_tokens": 350,
+        "input_hit_fraction": 0.6476913345983555,
+        "elapsed_samples": 4,
+        "p50_s": 1.0532925000006799,
+        "p95_s": 1.7553245000017341
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "e1ceff298cb04a0d94bcb43c256bea8f",
+      "started_utc": "2026-12-03T13:43:46.252262+00:00",
+      "status": "provider_error",
+      "elapsed_s": 19.096,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "provider_error",
+          "error": "DeepSeek did not finish a valid JSON response.",
+          "revision": 1
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 20,
+        "metered_calls": 20,
+        "pending_receipts": 0,
+        "errors": 4,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 20,
+        "hit_tokens": 93696,
+        "miss_tokens": 12962,
+        "output_tokens": 1009,
+        "input_hit_fraction": 0.8784713757992837,
+        "elapsed_samples": 20,
+        "p50_s": 0.6624047000004794,
+        "p95_s": 1.3620949000032851
+      }
+    },
+    {
+      "work_order": "actuator_stepped_spindle",
+      "session": "51818a18316844b7acfe711f93c4512f",
+      "started_utc": "2026-12-03T13:43:51.839578+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.83,
+      "case_id": "05d3ce51a6f3dcfa9bf8a10202fced43c3cc02c83b145f6cdbb42ee58709ab7f",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 28928,
+        "miss_tokens": 8473,
+        "output_tokens": 497,
+        "input_hit_fraction": 0.77345525520708,
+        "elapsed_samples": 8,
+        "p50_s": 0.8392027000008966,
+        "p95_s": 1.1788482000010845
+      }
+    },
+    {
+      "work_order": "terminal_protection_cup",
+      "session": "2774994267054c1192b05155c4116fc5",
+      "started_utc": "2026-12-03T13:44:02.671847+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.287,
+      "case_id": "cc4c1c5db6e81ccd9843b2ffb6a6fa4dc7ac5585fce19a471c3bbf00e1b97f24",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 28928,
+        "miss_tokens": 6947,
+        "output_tokens": 431,
+        "input_hit_fraction": 0.8063554006968641,
+        "elapsed_samples": 8,
+        "p50_s": 0.7893495999996958,
+        "p95_s": 1.4689763000023959
+      }
+    },
+    {
+      "work_order": "robot_dowel_mount",
+      "session": "9fe49d1110934149b0637aeaaaa242e6",
+      "started_utc": "2026-12-03T13:44:05.350106+00:00",
+      "status": "accepted",
+      "elapsed_s": 16.405,
+      "case_id": "c845c3d30216c11d52c1daecac1cac7a8577ec45411c152c8a8ed7d800d52b7f",
+      "checks": [
+        {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 14,
+        "metered_calls": 14,
+        "pending_receipts": 0,
+        "errors": 1,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 14,
+        "hit_tokens": 73088,
+        "miss_tokens": 11967,
+        "output_tokens": 1152,
+        "input_hit_fraction": 0.859302804067956,
+        "elapsed_samples": 14,
+        "p50_s": 0.6503274999995483,
+        "p95_s": 2.7047771999968973
+      }
+    },
+    {
+      "work_order": "index_table_flange",
+      "session": "9a7e032913524636bd8bff9bd9ddb1bb",
+      "started_utc": "2026-12-03T13:44:12.961139+00:00",
+      "status": "accepted",
+      "elapsed_s": 19.297,
+      "case_id": "6d09c525e8456c06404f53764e9363e9b63d2542b6f7715e181c4436b843e6d7",
+      "checks": [
+        {
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        },
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 18,
+        "metered_calls": 18,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 18,
+        "hit_tokens": 94720,
+        "miss_tokens": 12234,
+        "output_tokens": 800,
+        "input_hit_fraction": 0.8856143762739122,
+        "elapsed_samples": 18,
+        "p50_s": 0.715474799999356,
+        "p95_s": 2.5444985999965866
+      }
+    },
+    {
+      "work_order": "pump_seal_gland",
+      "session": "31dbe42aeaad467884a14ae517a1400b",
+      "started_utc": "2026-12-03T13:53:53.554958+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 39.643,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 5,
+          "last_check": {
+            "source": "inspection",
+            "observation": {
+              "id": "recess_sketch",
+              "receiver_type": "Workplane",
+              "status": "measured",
+              "valid": true,
+              "solids": 1,
+              "edges": 3,
+              "face_types": {
+                "CYLINDER": 1,
+                "PLANE": 2
+              }
+            }
+          }
+        },
+        {
+          "status": "needs_designer",
+          "question": "Both the recess floor bore and the shoulder rim depend on how the $shaft pilot is opened. With the bearing face selected as the downward-facing annular face, the shoulder rim at inset $recess came back NO_AXIAL_RIM again and the top entry still reports OPENING_DIAMETER-unmet at 0.048 m (= $seat). Please confirm which feature detail governs the entry check (true opening diameter vs. needing a distinct thinner rim step) so I can target the correct face.",
+          "revision": 7
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 42,
+        "metered_calls": 42,
+        "pending_receipts": 0,
+        "errors": 2,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 42,
+        "hit_tokens": 344320,
+        "miss_tokens": 26911,
+        "output_tokens": 2357,
+        "input_hit_fraction": 0.9275087479224526,
+        "elapsed_samples": 42,
+        "p50_s": 0.6454897000003257,
+        "p95_s": 1.4384006999971461
+      }
+    },
+    {
+      "work_order": "cart_access_cover",
+      "session": "169a8fe91bdd46348aef8379cfc22ab0",
+      "started_utc": "2026-12-03T13:54:33.202958+00:00",
+      "status": "accepted",
+      "elapsed_s": 11.353,
+      "case_id": "ef890ffacdad7ce8e7aa2ff78f2511027ee0b4be37b907546320d2a192356a0d",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 11264,
+        "miss_tokens": 5618,
+        "output_tokens": 426,
+        "input_hit_fraction": 0.6672195237531098,
+        "elapsed_samples": 4,
+        "p50_s": 0.8429729000017687,
+        "p95_s": 2.017645600000833
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "301626533ab04689b86e915b937c97dd",
+      "started_utc": "2026-12-03T13:54:44.558531+00:00",
+      "status": "error",
+      "elapsed_s": 14.907,
+      "case_id": null,
+      "checks": [],
+      "detail": "TypeError: Object of type bool is not JSON serializable",
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 21632,
+        "miss_tokens": 8279,
+        "output_tokens": 679,
+        "input_hit_fraction": 0.7232121961820066,
+        "elapsed_samples": 6,
+        "p50_s": 0.7896727999977884,
+        "p95_s": 4.935983700001088
+      }
+    },
+    {
+      "work_order": "pump_seal_gland",
+      "session": "4588e63134144054b1e9d949f52a9506",
+      "started_utc": "2026-12-03T13:57:34.918183+00:00",
+      "status": "accepted",
+      "elapsed_s": 7.467,
+      "case_id": "96543cef0c4b3fecb354f168cf09de6fbb0aeb42fcc6bd38e2baed8a98dc1ba1",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 11392,
+        "miss_tokens": 6694,
+        "output_tokens": 440,
+        "input_hit_fraction": 0.6298794647793874,
+        "elapsed_samples": 4,
+        "p50_s": 0.8409156999987317,
+        "p95_s": 1.8552071999984037
+      }
+    },
+    {
+      "work_order": "cart_access_cover",
+      "session": "94f449fae3e6406bbeba3cea65eb9abb",
+      "started_utc": "2026-12-03T13:57:42.387731+00:00",
+      "status": "accepted",
+      "elapsed_s": 7.505,
+      "case_id": "888898a0818a8ff3ef6c162601967e8eeaffe453487a996c783037a73128b7ac",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 11520,
+        "miss_tokens": 5928,
+        "output_tokens": 282,
+        "input_hit_fraction": 0.6602475928473177,
+        "elapsed_samples": 4,
+        "p50_s": 0.5652291000005789,
+        "p95_s": 1.4246161999981268
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "f22453c558344a30b3787b0378cd1c73",
+      "started_utc": "2026-12-03T13:57:49.896709+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 22.515,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "needs_designer",
+          "question": "The assembly solver keeps rejecting mate proposals as not matching solved interface constraints. Current geometry: plate with two through slot openings (part_pitch = frame_pitch, slot_length = diameter + travel), profile 'openings', pose_dof not yet solvable for slide. Which exact constraint set should be committed to achieve continuous sliding with both frame pins engaged and no locking mate (e.g. MatePlanes + two PinOnSlotCenterline + LimitTravel)? Please confirm the intended constraint operations/refs.",
+          "revision": 4
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 22,
+        "metered_calls": 22,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 22,
+        "hit_tokens": 129280,
+        "miss_tokens": 15343,
+        "output_tokens": 1411,
+        "input_hit_fraction": 0.8939103738686102,
+        "elapsed_samples": 22,
+        "p50_s": 0.6941426999983378,
+        "p95_s": 1.2746156000030169
+      }
+    },
+    {
+      "work_order": "robot_dowel_mount",
+      "session": "017c3a70076b401aae774f35d35c731a",
+      "started_utc": "2026-12-03T13:58:12.414051+00:00",
+      "status": "accepted",
+      "elapsed_s": 17.327,
+      "case_id": "b40d699ba85d8d69de1c1a5f58a9065bcdb28482082db707fd1708490fceead2",
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "inspection",
+            "observation": {
+              "id": "blank",
+              "receiver_type": "Workplane",
+              "status": "measured",
+              "valid": true,
+              "solids": 1,
+              "edges": 12,
+              "face_types": {
+                "PLANE": 6
+              }
+            }
+          }
+        },
+        {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 22,
+        "metered_calls": 22,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 22,
+        "hit_tokens": 110208,
+        "miss_tokens": 11153,
+        "output_tokens": 1028,
+        "input_hit_fraction": 0.908100625406844,
+        "elapsed_samples": 22,
+        "p50_s": 0.5503022000011697,
+        "p95_s": 0.7628910000021278
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "f8f27c6c3044481caaf7c8291aac39d1",
+      "started_utc": "2026-12-03T14:04:49.035843+00:00",
+      "status": "round_limit",
+      "elapsed_s": 46.522,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 1,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Unknown operation or receiver at cut."
+          }
+        },
+        {
+          "designer_rejected": "This cut removes stock outside the two required mounting openings. Both opening centres are the two declared mount points. Keep the middle of the plate solid."
+        },
+        {
+          "status": "round_limit",
+          "revision": 6,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Inspect an existing feature ID."
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 6,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Inspect an existing feature ID."
+          }
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 47,
+        "metered_calls": 47,
+        "pending_receipts": 0,
+        "errors": 2,
+        "discarded_at_return": 1,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 47,
+        "hit_tokens": 375936,
+        "miss_tokens": 19085,
+        "output_tokens": 2434,
+        "input_hit_fraction": 0.9516861128902008,
+        "elapsed_samples": 47,
+        "p50_s": 0.6514720000013767,
+        "p95_s": 1.6105511999994633
+      }
+    },
+    {
+      "work_order": "gunnerus_frame_zero",
+      "session": "9dc656a211c34e338ef5dad12ff49ade",
+      "started_utc": "2026-12-03T14:28:44.713177+00:00",
+      "status": "round_limit",
+      "elapsed_s": 58.951,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Inspect an existing feature ID."
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "inspection",
+            "observation": {
+              "id": "sheet",
+              "receiver_type": "Workplane",
+              "status": "no_shape"
+            }
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Inspect an existing feature ID."
+          }
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 30,
+        "metered_calls": 30,
+        "pending_receipts": 0,
+        "errors": 1,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 30,
+        "hit_tokens": 177536,
+        "miss_tokens": 13289,
+        "output_tokens": 5167,
+        "input_hit_fraction": 0.9303602777413861,
+        "elapsed_samples": 30,
+        "p50_s": 1.2327031999993778,
+        "p95_s": 4.49332140000115
+      }
+    },
+    {
+      "work_order": "prusa_extruder_body",
+      "session": "69ece0a922674130a94b8b248074de38",
+      "started_utc": "2026-12-03T14:29:43.667760+00:00",
+      "status": "accepted",
+      "elapsed_s": 17.721,
+      "case_id": "4f7175f640d0fdd6c95e39a38634e3afd8f594f45e03b33e2dc041d2311f40b6",
+      "checks": [
+        {
+          "complete_original_STEP": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 19712,
+        "miss_tokens": 6003,
+        "output_tokens": 325,
+        "input_hit_fraction": 0.766556484542096,
+        "elapsed_samples": 6,
+        "p50_s": 0.9527727999993658,
+        "p95_s": 1.542397000001074
+      }
+    },
+    {
+      "work_order": "prusa_y_motor_holder",
+      "session": "69c63cabee07492cb51f06e1b1b3dd45",
+      "started_utc": "2026-12-03T14:30:01.391034+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.845,
+      "case_id": "655010018350f8122cef10076cbc1cd2a9f900bf6e924c36d29c4c7035899e2f",
+      "checks": [
+        {
+          "complete_original_STEP": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 4,
+        "hit_tokens": 10880,
+        "miss_tokens": 4799,
+        "output_tokens": 290,
+        "input_hit_fraction": 0.6939218062376427,
+        "elapsed_samples": 4,
+        "p50_s": 1.5320724999983213,
+        "p95_s": 1.743207399998937
+      }
+    },
+    {
+      "work_order": "rover_front_plate_standoff",
+      "session": "973a1bac157d443d8e7192e8c7d269b9",
+      "started_utc": "2026-12-03T14:38:43.147328+00:00",
+      "status": "accepted",
+      "elapsed_s": 12.726,
+      "case_id": "cd9ff8c88a6c143b504dae9e014bfec4bcb683df1e7548959842751bb4b8827b",
+      "checks": [
+        {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 8,
+        "hit_tokens": 27264,
+        "miss_tokens": 5972,
+        "output_tokens": 533,
+        "input_hit_fraction": 0.8203153207365508,
+        "elapsed_samples": 8,
+        "p50_s": 1.0455485000020417,
+        "p95_s": 1.7920787999973982
+      }
+    },
+    {
+      "work_order": "gunnerus_frame_zero",
+      "session": "4513cd788c6544e9a51bbcdb280ce510",
+      "started_utc": "2026-12-03T14:38:43.155342+00:00",
+      "status": "accepted",
+      "elapsed_s": 12.572,
+      "case_id": "80629414fabe326488d79e6d72ba9275b367fef81d00eb8d100cb40b935bbd3f",
+      "checks": [
+        {
+          "both_centres_and_radii_match_withheld_DXF": true,
+          "exactly_two_closed_circles": true,
+          "no_extrusion": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 18176,
+        "miss_tokens": 5219,
+        "output_tokens": 258,
+        "input_hit_fraction": 0.776918144902757,
+        "elapsed_samples": 6,
+        "p50_s": 0.8861252000024251,
+        "p95_s": 1.7573222000028181
+      }
+    },
+    {
+      "work_order": "rover_side_plate",
+      "session": "ed87b0ff766941df8c71325312b80b37",
+      "started_utc": "2026-12-03T14:38:55.729969+00:00",
+      "status": "accepted",
+      "elapsed_s": 33.393,
+      "case_id": "7815422c78e279349239a75942d2e8e00f7877a4906cd038b7333695e03ae5c4",
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "cad_compiler",
+            "code": "CAD_UNBOUND_RECEIVER",
+            "detail": "A failed feature does not exist. Repair its construction before using it.",
+            "receiver": "mirror_centres",
+            "available_receivers": [
+              "sheet",
+              "source_centres",
+              "source_rims"
+            ]
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 0,
+          "last_check": {
+            "source": "inspection",
+            "observation": {
+              "id": "source_centres",
+              "receiver_type": "Workplane",
+              "status": "no_shape"
+            }
+          }
+        },
+        {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 30,
+        "metered_calls": 30,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 30,
+        "hit_tokens": 162176,
+        "miss_tokens": 12265,
+        "output_tokens": 1707,
+        "input_hit_fraction": 0.9296896945098916,
+        "elapsed_samples": 30,
+        "p50_s": 0.9297318999997515,
+        "p95_s": 1.4745847999984107
+      }
+    },
+    {
+      "work_order": "rover_back_plate_standoff",
+      "session": "3f2e8bf45fe648058ede44e493cd4011",
+      "started_utc": "2026-12-03T14:38:55.876375+00:00",
+      "status": "accepted",
+      "elapsed_s": 18.706,
+      "case_id": "50c717e966024eae60b93a9b20fc780b2a0cbae5b0ff2dbf536102b2cc803641",
+      "checks": [
+        {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 14,
+        "metered_calls": 14,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 14,
+        "hit_tokens": 60032,
+        "miss_tokens": 5648,
+        "output_tokens": 895,
+        "input_hit_fraction": 0.9140073081607796,
+        "elapsed_samples": 14,
+        "p50_s": 0.96140689999811,
+        "p95_s": 2.022686500000418
+      }
+    },
+    {
+      "work_order": "rover_top_rear",
+      "session": "c8d65a48111d4e35b393ddb52607404e",
+      "started_utc": "2026-12-03T14:39:14.585056+00:00",
+      "status": "accepted",
+      "elapsed_s": 9.08,
+      "case_id": "26d5f209f76cc350299a8633f8fff0c4909362e8bbf15a77ab2d258959ebc105",
+      "checks": [
+        {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 19584,
+        "miss_tokens": 5549,
+        "output_tokens": 357,
+        "input_hit_fraction": 0.7792145784426849,
+        "elapsed_samples": 6,
+        "p50_s": 0.8756726999999955,
+        "p95_s": 1.4529707999972743
+      }
+    },
+    {
+      "work_order": "rover_top_front",
+      "session": "cc494366802548a6a3023ef504e3d2d0",
+      "started_utc": "2026-12-03T14:39:29.126278+00:00",
+      "status": "accepted",
+      "elapsed_s": 9.429,
+      "case_id": "12d23520041db7828a7e4bd6e42d3eee86dd3999748f4eba4b7c8a5a0c8f31e2",
+      "checks": [
+        {
+          "all_held_out_DXF_circles": true,
+          "no_extra_curves": true,
+          "original_plane": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 0,
+        "delivery_unrecorded": 6,
+        "hit_tokens": 20608,
+        "miss_tokens": 4084,
+        "output_tokens": 297,
+        "input_hit_fraction": 0.8346023003401911,
+        "elapsed_samples": 6,
+        "p50_s": 0.9355641000001924,
+        "p95_s": 1.5402396000026783
+      }
+    },
+    {
+      "work_order": "brush_x_endstop",
+      "session": "510916c3d8474f6692b69ce500baef5b",
+      "started_utc": "2026-12-03T14:55:46.565309+00:00",
+      "status": "accepted",
+      "elapsed_s": 15.248,
+      "case_id": "dffb9887541fd62f9309af19eb7ccd0571dec4fff39109f3e3cda5cf2f0068b8",
+      "checks": [
+        {
+          "complete_saved_successor": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 8,
+        "metered_calls": 8,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 8,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 27648,
+        "miss_tokens": 6250,
+        "output_tokens": 736,
+        "input_hit_fraction": 0.8156233406100655,
+        "elapsed_samples": 8,
+        "p50_s": 0.9823303000011947,
+        "p95_s": 2.2218288000003668
+      }
+    },
+    {
+      "work_order": "brush_y_rail",
+      "session": "a8c68ec3cfa244ebb97dc649b205f0aa",
+      "started_utc": "2026-12-03T14:55:46.579776+00:00",
+      "status": "accepted",
+      "elapsed_s": 13.027,
+      "case_id": "a07905aab07a03de8f825b3f0ba92cfbe947a3b90c73c824f60ab219d02aaebd",
+      "checks": [
+        {
+          "complete_saved_successor": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 6,
+        "metered_calls": 6,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 6,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 19200,
+        "miss_tokens": 6725,
+        "output_tokens": 280,
+        "input_hit_fraction": 0.7405978784956606,
+        "elapsed_samples": 6,
+        "p50_s": 1.0096186000009766,
+        "p95_s": 1.2984581000018807
+      }
+    },
+    {
+      "work_order": "pump_seal_gland",
+      "session": "4c1faeba487a4961bac5a45cdf8f2165",
+      "started_utc": "2026-12-03T14:55:46.599841+00:00",
+      "status": "accepted",
+      "elapsed_s": 9.553,
+      "case_id": "c5e3d6d7cdd045f4f74d8b3d1406b6faf98d23770875393d081319af37c2f255",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 4,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 11904,
+        "miss_tokens": 7207,
+        "output_tokens": 375,
+        "input_hit_fraction": 0.6228873423682696,
+        "elapsed_samples": 4,
+        "p50_s": 1.0206928999978118,
+        "p95_s": 1.9075902000004135
+      }
+    },
+    {
+      "work_order": "cart_access_cover",
+      "session": "75988d584e614b7cafd6b939c1a413d1",
+      "started_utc": "2026-12-03T14:55:56.155231+00:00",
+      "status": "accepted",
+      "elapsed_s": 8.916,
+      "case_id": "4dfc5d5e984459738f271283089bbd7da8d8718d8da3a8fb4bfd8d0fd59ba207",
+      "checks": [
+        {
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 4,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 11776,
+        "miss_tokens": 6275,
+        "output_tokens": 244,
+        "input_hit_fraction": 0.6523738297047255,
+        "elapsed_samples": 4,
+        "p50_s": 0.9621901999998954,
+        "p95_s": 1.8952377000023262
+      }
+    },
+    {
+      "work_order": "brush_x_carriage",
+      "session": "a6c4303d7adc4a9086f9eb11b565effa",
+      "started_utc": "2026-12-03T14:55:59.609631+00:00",
+      "status": "accepted",
+      "elapsed_s": 10.059,
+      "case_id": "24986c8b4939a3f67258a2851ec0552e19135568ea8e9896e4eb60695ce0c078",
+      "checks": [
+        {
+          "complete_saved_successor": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 4,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 11392,
+        "miss_tokens": 5310,
+        "output_tokens": 257,
+        "input_hit_fraction": 0.6820740031133996,
+        "elapsed_samples": 4,
+        "p50_s": 0.9911831000026723,
+        "p95_s": 1.543415100000857
+      }
+    },
+    {
+      "work_order": "brush_y_rack_fit",
+      "session": "c7f8b743f6434836ab6f44de738a5498",
+      "started_utc": "2026-12-03T14:56:01.816578+00:00",
+      "status": "accepted",
+      "elapsed_s": 8.832,
+      "case_id": "dd53c16d2f47d1bf9306dccb7ef20465534985d2be4061803f1dda6c17928aea",
+      "checks": [
+        {
+          "complete_saved_successor": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 4,
+        "metered_calls": 4,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 4,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 11648,
+        "miss_tokens": 5512,
+        "output_tokens": 252,
+        "input_hit_fraction": 0.6787878787878788,
+        "elapsed_samples": 4,
+        "p50_s": 1.034307900001295,
+        "p95_s": 1.6069725999986986
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "dbf3bfdd03134e829e20a340eab2e35b",
+      "started_utc": "2026-12-03T14:56:05.072769+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 34.469,
+      "case_id": null,
+      "checks": [
+        {
+          "designer_rejected": "This cut removes stock outside the two required mounting openings. Both opening centres are the two declared mount points. Keep the middle of the plate solid."
+        },
+        {
+          "status": "needs_designer",
+          "question": "Committed mate state is still empty (assembly solved-in-memory: pose_dof 1, profile slots, constraints MatePlanes + PinOnSlotCenterline A/B + LimitTravel). I sent exactly that four-constraint set and it was rejected as 'must match the solved interface constraints'. Which literal constraint list should I submit — the PinOnSlotCenterline pair, or a Coaxial/AlignBaseline form?",
+          "revision": 6
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 23,
+        "metered_calls": 23,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 1,
+        "delivered_to_caller": 22,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 159616,
+        "miss_tokens": 18936,
+        "output_tokens": 2219,
+        "input_hit_fraction": 0.8939468614185223,
+        "elapsed_samples": 23,
+        "p50_s": 1.0997382999994443,
+        "p95_s": 2.0050719999999274
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "d6871a9f1c7f4d1787d5dd478179f889",
+      "started_utc": "2026-12-03T14:58:25.411046+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 27.925,
+      "case_id": null,
+      "checks": [
+        {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true,
+          "nominal_solid": false,
+          "dimension_intervention_solid": false
+        },
+        {
+          "status": "needs_designer",
+          "question": "Please confirm which driving dimensions define the sliding openings: presently I used length=$slot_length (diameter+travel) and width=$pin_diameter cut through the full $thickness stock. The drawing check flagged nominal_solid and dimension_intervention_solid — should the opening width instead be $diameter, or should travel be provided by separate means?",
+          "revision": 5
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 18,
+        "metered_calls": 18,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 18,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 102528,
+        "miss_tokens": 13735,
+        "output_tokens": 1188,
+        "input_hit_fraction": 0.8818626734214668,
+        "elapsed_samples": 18,
+        "p50_s": 1.0260510000007343,
+        "p95_s": 3.0474981000006665
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "dfdb6e8b910e487ca0721557cf46a356",
+      "started_utc": "2026-12-03T15:01:19.383723+00:00",
+      "status": "round_limit",
+      "elapsed_s": 54.073,
+      "case_id": null,
+      "checks": [
+        {
+          "status": "round_limit",
+          "revision": 1,
+          "last_check": {
+            "source": "environment",
+            "code": "invalid_decision",
+            "detail": "Use topology/feature/collection/nonnegative_offset."
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 1,
+          "last_check": {
+            "source": "inspection",
+            "observation": {
+              "feature": "blank",
+              "collection": "faces",
+              "units": "m",
+              "bounds_m": [
+                -0.059,
+                -0.013,
+                0.0,
+                0.059,
+                0.013,
+                0.004
+              ],
+              "count": 6,
+              "rows": [
+                {
+                  "id": 1,
+                  "tolerance_m": 1e-05
+                },
+                {
+                  "id": 2,
+                  "tolerance_m": 1e-05
+                },
+                {
+                  "id": 3,
+                  "tolerance_m": 1e-05
+                },
+                {
+                  "id": 4,
+                  "tolerance_m": 1e-05
+                },
+                {
+                  "id": 5,
+                  "tolerance_m": 1e-05
+                },
+                {
+                  "id": 6,
+                  "tolerance_m": 1e-05
+                }
+              ],
+              "next_offset": null
+            }
+          }
+        },
+        {
+          "status": "round_limit",
+          "revision": 4,
+          "last_check": {
+            "source": "cad_compiler",
+            "code": "CAD_UNBOUND_RECEIVER",
+            "detail": "Inspect a committed feature or repair its failed construction.",
+            "receiver": "mount_inputs",
+            "available_receivers": [
+              "xy",
+              "outline",
+              "blank",
+              "top",
+              "layout",
+              "ptlayout",
+              "bores",
+              "slots",
+              "cut"
+            ]
+          }
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 44,
+        "metered_calls": 44,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 44,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 342272,
+        "miss_tokens": 21194,
+        "output_tokens": 2601,
+        "input_hit_fraction": 0.9416891813814772,
+        "elapsed_samples": 44,
+        "p50_s": 1.0397647999998298,
+        "p95_s": 1.4189105999976164
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "69bbd4f7f479433399d8fc0167fe6433",
+      "started_utc": "2026-12-03T15:02:50.996362+00:00",
+      "status": "needs_designer",
+      "elapsed_s": 35.078,
+      "case_id": null,
+      "checks": [
+        {
+          "designer_rejected": "This cut removes stock outside the two required mounting openings. Both opening centres are the two declared mount points. Keep the middle of the plate solid."
+        },
+        {
+          "status": "needs_designer",
+          "question": "The slots are cut and the assembly shows a verified 1-DOF sliding state with travel, but my mate commits keep returning uncommitted (committed_mates stays empty), so finish is blocked. How should I commit the sliding mates for the trial-fit interface, or is a different mate form required?",
+          "revision": 5
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 27,
+        "metered_calls": 27,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 1,
+        "delivered_to_caller": 26,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 177536,
+        "miss_tokens": 14475,
+        "output_tokens": 1689,
+        "input_hit_fraction": 0.9246136940071141,
+        "elapsed_samples": 27,
+        "p50_s": 0.9256676999975753,
+        "p95_s": 2.2084547000013117
+      }
+    },
+    {
+      "work_order": "bicycle_sliding_mount",
+      "session": "b130a4c1dd4041b689ad72fbf799018d",
+      "started_utc": "2026-12-03T15:04:39.411952+00:00",
+      "status": "accepted",
+      "elapsed_s": 16.905,
+      "case_id": "5624c259597f0552eb610ccd095517c1e761c47220960a4d8256e7851b4fd7b8",
+      "checks": [
+        {
+          "verified_mates": true,
+          "required_travel": true,
+          "drawing_mobility": true,
+          "nominal_solid": true,
+          "dimension_intervention_solid": true
+        }
+      ],
+      "detail": null,
+      "usage": {
+        "calls": 10,
+        "metered_calls": 10,
+        "pending_receipts": 0,
+        "errors": 0,
+        "discarded_at_return": 0,
+        "delivered_to_caller": 10,
+        "delivery_unrecorded": 0,
+        "hit_tokens": 49024,
+        "miss_tokens": 10297,
+        "output_tokens": 736,
+        "input_hit_fraction": 0.8264189747307025,
+        "elapsed_samples": 10,
+        "p50_s": 1.0107927999997628,
+        "p95_s": 2.5398685000000114
+      }
+    }
+  ]
+}

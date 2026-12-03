@@ -44,13 +44,21 @@ def initial(instruction, observation):
 
 
 def delta(before, after):
-    patch = {"set": {}, "append": {}, "remove": sorted(before.keys() - after.keys())}
+    patch = {"set": {}, "append": {}, "map_patch": {}, "remove": sorted(before.keys() - after.keys())}
     for key, new in after.items():
         old = before.get(key)
         if key in before and old == new:
             continue
         if isinstance(old, list) and isinstance(new, list) and new[: len(old)] == old:
             patch["append"][key] = new[len(old) :]
+        elif key in {"symbols", "kernel", "kernel_symbol_aliases"} and isinstance(old, dict) and isinstance(new, dict):
+            changes = {k: v for k, v in new.items() if k not in old or v != old[k]}
+            removed = sorted(old.keys() - new.keys())
+            change = {k: v for k, v in {"update": changes, "remove": removed}.items() if v}
+            if len(encode(change)) < len(encode(new)):
+                patch["map_patch"][key] = change
+            else:
+                patch["set"][key] = new
         else:
             patch["set"][key] = new
     return {k: v for k, v in patch.items() if v}

@@ -9,6 +9,13 @@ from scene_arguments import leaves, material_witnesses, normalize_args, remember
 from symbolic import ARITY
 
 
+class CommandError(DesignError):
+    def __init__(self, code, detail, **facts):
+        self.diagnostic = {"source": "cad_compiler", "code": code, "detail": detail, **facts}
+        self.rewind = None
+        super().__init__(detail)
+
+
 CONSTANTS = {
     "zero": ("length", 0),
     "axis_zero": ("scalar", 0),
@@ -140,6 +147,13 @@ def compile_proposal(doc, proposal, *, prefix_has_solid=None, incremental=False)
         kwargs = kw[0] if kw else {}
         if not isinstance(name, str) or not NAME.fullmatch(name) or name in known:
             raise DesignError(f"Invalid or reused feature ID {name!r}.")
+        if isinstance(on, str) and on not in known:
+            raise CommandError("CAD_UNBOUND_RECEIVER", "A failed feature does not exist. Repair its construction before using it.",
+                               receiver=on, available_receivers=sorted(known))
+        if op == "pushPoints" and isinstance(args, list) and len(args) > 1:
+            raise CommandError("CAD_POINT_LIST_ARITY", "pushPoints takes one list of points as its only argument.",
+                               argument_shape="[[[x, y], [x, y], ...]]",
+                               operands="Use $symbol or -$symbol directly in coordinates. Define equations in relations.")
         if (
             not isinstance(op, str)
             or op not in allowed

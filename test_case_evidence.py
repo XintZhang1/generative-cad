@@ -47,6 +47,10 @@ class PublishedEvidenceTests(unittest.TestCase):
                         self.assertEqual(row["input_encoding_link"], last)
                     calls.append((receipt["id"], row["request_sha256"]))
             published = next(r for r in report["runs"] if r["case_id"] == record["id"])
+            if published["work_order"] not in {"bicycle_pivot_sleeve", "napa_wash_water"}:
+                self.assertEqual(record["certification"], published["certificate"])
+                self.assertEqual(record["certification"]["work_order"], published["work_order"])
+                self.assertTrue(all(record["certification"]["checks"].values()))
             self.assertEqual(
                 calls, [(r["api_id"], r["request_sha256"]) for r in published["calls"]]
             )
@@ -59,6 +63,24 @@ class PublishedEvidenceTests(unittest.TestCase):
             sha256(manifest.read_bytes()).hexdigest(),
             napa["source_geometry"][manifest.name],
         )
+
+    def test_known_work_order_cannot_lose_its_certificate_or_change_its_id(self):
+        cases = (ROOT / "examples/verified_cases.jsonl").read_text("utf8").splitlines()
+        case = next(r for r in map(json.loads, cases) if "certification" in r)
+        del case["certification"]
+        with self.assertRaisesRegex(ValueError, "certificate"):
+            verify_case(case)
+        case["id"] = "0"*64
+        with self.assertRaisesRegex(ValueError, "identity"):
+            verify_case(case)
+        from case_store import case_identity
+
+        case["build"]["label"] = "renamed"
+        case["id"] = case_identity(case)
+        with self.assertRaisesRegex(ValueError, "certificate"):
+            verify_case(case)
+        with self.assertRaisesRegex(ValueError, "registry"):
+            verify_case(case, published=True)
 
     def test_public_sleeve_replays_without_api_or_hull_download(self):
         for line in (

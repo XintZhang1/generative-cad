@@ -319,5 +319,15 @@
       "local_trace_decoder"
     ],
     "reason": "Sequence decisions in the product belong to DeepSeek."
+  },
+  {
+    "id": "CAD-SLIDING-JSON",
+    "check": "rejected_statement",
+    "files": [
+      "cad_observations.py"
+    ],
+    "digest": "27431f5db55830a62a1f6668db7ea109ecaf5fa0dcd552f480919ba4ccefe67b",
+    "rejected_commit": "bb42b72be870c39338ea0d5d921c5255d5f9c6f6",
+    "reason": "Sliding travel from SolveSpace/NumPy yielded a numpy.bool_ that prevented the real bicycle mount check from entering its JSON feedback and case record. Export the comparison as a native bool."
   }
 ]

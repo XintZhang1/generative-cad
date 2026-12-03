@@ -264,6 +264,12 @@ def _execute(document, positions=None, trigger=None):
     import cadquery as cq
     from collections import Counter
 
+    sources = {"source_transition", "step_stock"}.intersection(document)
+    if sources:
+        prefix = next(iter(document["history"]), {})
+        if (len(sources) != 1 or prefix.get("op") != "Workplane" or prefix.get("on") is not None
+                or prefix.get("args") or prefix.get("kwargs") or not isinstance(document[next(iter(sources))], str)):
+            raise DesignError("A native source requires one source identifier and an initial Workplane without arguments.")
     objects = {}
     histories = {}
     prepared = set()
@@ -317,7 +323,16 @@ def _execute(document, positions=None, trigger=None):
 
                 action = partial(local_tolerance, consume(step["on"]))
             elif op in CONSTRUCT and "on" not in step:
-                if "." in op:
+                if op == "Workplane" and i == 0 and ("step_stock" in document or "source_transition" in document):
+                    from functools import partial
+
+                    if "source_transition" in document:
+                        from source_history import workplane
+                        action = partial(workplane, document["source_transition"])
+                    else:
+                        from source_stock import workplane
+                        action = partial(workplane, document["step_stock"])
+                elif "." in op:
                     cls, method = op.split(".")
                     action = getattr(getattr(cq, cls), method)
                 else:

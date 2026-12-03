@@ -25,6 +25,8 @@ def summarize(calls):
         "pending_receipts": sum(c["receipt"] is None for c in calls),
         "errors": sum(bool(c.get("error")) for c in calls),
         "discarded_at_return": sum(bool(c.get("discarded")) for c in calls),
+        "delivered_to_caller": sum(c.get("consumed") == 1 for c in calls),
+        "delivery_unrecorded": sum(c.get("consumed") is None for c in calls),
         "hit_tokens": hits, "miss_tokens": misses, "output_tokens": completions,
         "input_hit_fraction": hits / (hits + misses) if hits + misses else None,
         "elapsed_samples": len(elapsed),

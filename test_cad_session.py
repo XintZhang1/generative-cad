@@ -172,6 +172,19 @@ class SessionTests(unittest.TestCase):
             search.requests[0], search.requests[1][: len(search.requests[0])]
         )
 
+    def test_named_reference_drawing_is_checked_before_closing_ticket(self):
+        from quality.work_orders import source as reference_source
+
+        cut = {"kind": "cad", "step": ["wrong", "plane", "hole", ["$pocket_width", "$depth"]]}
+        session = self.session(Script(cut, FINISH), reference_source("robot_cable_saddle"), ahead=0)
+        session.accept(session.next(10)["ticket"])
+        ticket = session.next(10)["ticket"]
+        with self.assertRaisesRegex(ValueError, "Independent reference drawing failed"):
+            session.accept(ticket)
+        self.assertFalse(session.loop.closed)
+        self.assertFalse(list(self.store.cases()))
+        self.assertEqual(session.reject(ticket, "The pocket must have straight sides and rounded ends.")["status"], "rejected")
+
     def test_edit_discards_inflight_descendant_and_ticket(self):
         entered, release = Event(), Event()
         self.addCleanup(release.set)
@@ -260,6 +273,7 @@ class SessionTests(unittest.TestCase):
         physical = self.store.provider_calls(session.id)
         self.assertEqual([c["purpose"] for c in physical], ["environment_encoding", "decision"])
         self.assertTrue(physical[-1]["discarded"])
+        self.assertEqual([c["consumed"] for c in physical], [1, 0])
         self.assertIsNotNone(physical[-1]["receipt"])
         self.assertFalse(session.worker.is_alive())
         self.assertFalse(session.path)

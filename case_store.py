@@ -29,6 +29,30 @@ def build_identity():
     return {"source_sha256": source.hexdigest(), "packages": packages}
 
 
+def case_identity(case):
+    history, proof = case["events"], case["proof"]
+    identity = [
+        case["source"],
+        case["build"],
+        [
+            [
+                e["kind"],
+                {
+                    k: v
+                    for k, v in e.get("decision", {}).items()
+                    if k not in {"reason", "label"}
+                },
+                e.get("changes"),
+                e.get("note"),
+            ]
+            for e in history
+            if e["kind"] in {"accepted", "designer_edit", "rejected"}
+        ],
+        proof,
+    ]
+    return sha256(encode(identity).encode()).hexdigest()
+
+
 def words(text):
     result = []
     for word in re.findall(r"[a-z0-9_]+|[\u3400-\u9fff]+", text.casefold()):
@@ -72,6 +96,9 @@ class CaseStore:
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(SCHEMA)
+            db.execute("BEGIN IMMEDIATE")
+            if "consumed" not in {r[1] for r in db.execute("PRAGMA table_info(provider_calls)")}:
+                db.execute("ALTER TABLE provider_calls ADD COLUMN consumed INTEGER")
 
     @contextmanager
     def connection(self):
@@ -103,7 +130,7 @@ class CaseStore:
     def start_call(self, session, purpose):
         with self.connection() as db:
             return db.execute(
-                "INSERT INTO provider_calls(session,purpose) VALUES(?,?)",
+                "INSERT INTO provider_calls(session,purpose,consumed) VALUES(?,?,0)",
                 (session, purpose),
             ).lastrowid
 
@@ -115,7 +142,7 @@ class CaseStore:
             )
 
     def provider_calls(self, session=None):
-        sql = "SELECT session,purpose,receipt,discarded,error FROM provider_calls"
+        sql = "SELECT session,purpose,receipt,discarded,error,consumed FROM provider_calls"
         with self.connection() as db:
             rows = db.execute(
                 sql + (" WHERE session=?" if session else "") + " ORDER BY id",
@@ -125,6 +152,10 @@ class CaseStore:
                 {**dict(row), "receipt": json.loads(row["receipt"]) if row["receipt"] is not None else None}
                 for row in rows
             ]
+
+    def consume_call(self, call_id):
+        with self.connection() as db:
+            db.execute("UPDATE provider_calls SET consumed=1 WHERE id=?", (call_id,))
 
     def fault(self, session, component, code, witness):
         action = witness.get("action", {})
@@ -230,7 +261,7 @@ class CaseStore:
                 for r in rows
             ]
 
-    def record_finish(self, session, revision, final, proof, decision):
+    def record_finish(self, session, revision, final, proof, decision, *, certificate=None):
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
@@ -260,55 +291,63 @@ class CaseStore:
                 review="designer_accepted_and_native_checked",
                 effective_revisions=[e["revision"] for e in edits],
             )
-            identity = [
-                case["source"],
-                case["build"],
-                [
-                    [
-                        e["kind"],
-                        {
-                            k: v
-                            for k, v in e.get("decision", {}).items()
-                            if k not in {"reason", "label"}
-                        },
-                        e.get("changes"),
-                        e.get("note"),
-                    ]
-                    for e in history
-                    if e["kind"] in {"accepted", "designer_edit", "rejected"}
-                ],
-                proof,
-            ]
-            key = sha256(encode(identity).encode()).hexdigest()
-            if not db.execute(
-                "INSERT OR IGNORE INTO cases VALUES(?,?,?)",
-                (key, session, encode(case)),
-            ).rowcount:
-                return key
-            whole_scope = not any(
-                e["kind"] == "designer_edit" for e in history
-            ) and len(edits) == sum(e["kind"] == "accepted" for e in history)
-            for summary, evidence in process_facts(final, proof, edits, whole_scope):
-                cur = db.execute(
-                    "INSERT INTO knowledge(case_id,dialect,summary,evidence) VALUES(?,?,?,?)",
-                    (key, final["dialect"], summary, encode(evidence)),
-                )
-                db.execute(
-                    "INSERT INTO knowledge_index(rowid,terms) VALUES(?,?)",
-                    (
-                        cur.lastrowid,
-                        " ".join(
-                            words(
-                                summary
-                                + " "
-                                + encode(evidence["work_order_scope"])
-                                + " "
-                                + encode(evidence["equations"])
-                            )
-                        ),
-                    ),
-                )
+            if certificate is not None:
+                case["certification"] = certificate
+            return self._insert_case(db, case, edits)
+
+    def import_case(self, record):
+        from case_replay import verify_case
+
+        verify_case(record)
+        edits = surviving_decisions(record["events"], record["final"], record["proof"])
+        if not edits or [r["revision"] for r in edits] != record["effective_revisions"]:
+            raise ValueError("Published decisions do not match the effective native history.")
+        with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
+            return self._insert_case(db, record, edits)
+
+    @staticmethod
+    def _insert_case(db, case, edits):
+        history, final, proof = case["events"], case["final"], case["proof"]
+        key = case_identity(case)
+        if "id" in case and case["id"] != key:
+            raise ValueError("Case content does not match its published identity.")
+        if not db.execute(
+            "INSERT OR IGNORE INTO cases VALUES(?,?,?)",
+            (key, case["session"], encode({k: v for k, v in case.items() if k != "id"})),
+        ).rowcount:
+            if "certification" in case:
+                stored = db.execute("SELECT json_extract(data,'$.certification') FROM cases WHERE id=?", (key,)).fetchone()[0]
+                if stored is not None and json.loads(stored) != case["certification"]:
+                    raise ValueError("Conflicting independent certificates for the same case.")
+                if stored is None:
+                    db.execute("UPDATE cases SET data=json_set(data,'$.certification',json(?)) WHERE id=?",
+                               (encode(case["certification"]), key))
             return key
+        whole_scope = not any(
+            e["kind"] == "designer_edit" for e in history
+        ) and len(edits) == sum(e["kind"] == "accepted" for e in history)
+        for summary, evidence in process_facts(final, proof, edits, whole_scope):
+            cur = db.execute(
+                "INSERT INTO knowledge(case_id,dialect,summary,evidence) VALUES(?,?,?,?)",
+                (key, final["dialect"], summary, encode(evidence)),
+            )
+            db.execute(
+                "INSERT INTO knowledge_index(rowid,terms) VALUES(?,?)",
+                (
+                    cur.lastrowid,
+                    " ".join(
+                        words(
+                            summary
+                            + " "
+                            + encode(evidence["work_order_scope"])
+                            + " "
+                            + encode(evidence["equations"])
+                        )
+                    ),
+                ),
+            )
+        return key
 
     def cases(self):
         with self.connection() as db:

@@ -199,8 +199,9 @@ def mount_observation(current, mount):
             "profile": proof["profile"],
             "constraints": proof["constraints"],
             "clearance_check": proof["clearance_check"],
-            "required_travel_met": (travel[1] - travel[0]) * MM_PER_M + GEOMETRIC_MM
-            >= required_travel(doc, mount),
+            "required_travel_met": bool(
+                (travel[1] - travel[0]) * MM_PER_M + GEOMETRIC_MM >= required_travel(doc, mount)
+            ),
         }
     except (
         InterfaceError,

@@ -17,8 +17,14 @@ jobs:
       - run: python -m pip install -r requirements.txt
       - uses: actions/cache@v4
         with:
-          path: data/ship-kcs/NAPA-OHCM_MID-SHIP-V286.zip
-          key: napa-source-${{ hashFiles('naval_data/NAPA-OHCM.source.json') }}
+          path: |
+            data/ship-kcs/NAPA-OHCM_MID-SHIP-V286.zip
+            data/ship-kcs/KCS_hull_SVA.igs
+            data/engineering
+            data/gunnerus/extended
+          key: cad-sources-${{ hashFiles('naval_data/NAPA-OHCM.source.json', 'naval_hull.py', 'quality/engineering_sources.json') }}
       - run: python cad_next_step.py fetch-hull napa
+      - run: python cad_next_step.py fetch-hull kcs
+      - run: python cad_next_step.py fetch-sources
       - run: python -m unittest discover -v
       - run: python cad_next_step.py verify --cases examples/verified_cases.jsonl

@@ -14,7 +14,7 @@ from deepseek_api import (
     TransientProviderError,
 )
 from design_context import model_context
-from environment_codec import authored_frame, decision_input, feedback_request, digest
+from environment_codec import authored_frame, decision_input, feedback_request, digest, wire_messages
 from environment_trace import check_frame, checkpoint, delta, frame, initial, references
 from history import DesignError
 from native_faults import BackendFault
@@ -32,7 +32,7 @@ An encoding_checkpoint carries your own previous code after context compaction. 
 In decision mode you are the only sequence decision maker in an interactive CAD editor. Study the
 current task, observations, history and designer feedback. Choose ONE next decision in JSON with
 kind and optionally the string field "reason" for a short evidence-based description. Read the initial snapshot and the ordered environment events.
-An accepted event supplies a delta: set replaces fields, append extends lists, remove drops fields.
+An accepted event supplies a delta: set replaces fields, append extends lists, remove drops fields. map_patch updates or removes the named keys inside an existing map.
 A check_failed or inspection event leaves the committed state intact. Use the latest revision. Finish when the requested work/stage is complete. Ask the designer if
 intent or driving data are missing. You may inspect a symbol, feature, service or CAD operation
 signature using {"kind":"inspect","target":"name"}. Use {"kind":"ask","question":"..."} or
@@ -46,7 +46,7 @@ to correct the arguments of a previous generated operation while replaying its d
 Use named constants listed by the environment. Dimensions and coordinates must be symbolic.
 Existing unbound driving dimensions can be defined by {"kind":"relate","symbol":"...","expression":
 ["operator","operand",...]}. Do not edit operator bindings. When a two-pin mount is verified,
-you can propose {"kind":"mate","constraints":[...]} using the interface facts and mate vocabulary. Select mates
+you can propose {"kind":"mate","constraints":"@solved"} to adopt this revision's verified constraint set, or supply its full records. Select mates
 and motion consistent with the task. For the passage dialect only, use {"kind":"passage","tokens":
 ["OP.name","symbol",...]}. Exactly one OP token; supply only its operands. Wait for its result.
 All tokens are individual strings in one flat array. REL.sum is one literal string.
@@ -140,6 +140,9 @@ class DecisionLoop:
         self.usage.append(receipt)
         if not self.journal:
             return
+        model_link = loads(messages[-1]["content"]).get("link") if event == "decision" else None
+        if "wire_sha256" in receipt:
+            messages = wire_messages(messages)
         keep = 0
         for previous, current in zip(self.last_logged_request, messages):
             if previous != current:
@@ -153,9 +156,7 @@ class DecisionLoop:
             thinking=receipt.get("thinking"),
             receipt=receipt,
             request_sha256=digest(messages),
-            input_encoding_link=loads(messages[-1]["content"]).get("link")
-            if event == "decision"
-            else None,
+            input_encoding_link=model_link,
             request_delta={"keep": keep, "append": messages[keep:]},
             **details,
         )

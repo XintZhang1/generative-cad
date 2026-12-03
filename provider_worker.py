@@ -34,12 +34,14 @@ class ProviderWorker:
                         call_id, getattr(exc, "receipt", None) or {}, epoch.is_set(),
                         type(exc).__name__,
                     )
-                    raise
-                self.store.finish_call(call_id, value.receipt, epoch.is_set(), None)
+                    result = (call_id, None, exc)
+                else:
+                    self.store.finish_call(call_id, value.receipt, epoch.is_set(), None)
+                    result = (call_id, value, None)
             except Exception as exc:
                 future.set_exception(exc)
             else:
-                future.set_result(value)
+                future.set_result(result)
 
     def call(self, epoch, purpose, method, *args):
         future = Future()
@@ -52,10 +54,18 @@ class ProviderWorker:
             self.condition.notify()
         while not epoch.is_set():
             try:
-                return future.result(timeout=0.05)
+                call_id, result, error = future.result(timeout=0.05)
             except TimeoutError:
-                if future.done():
-                    return future.result()
+                if not future.done():
+                    continue
+                call_id, result, error = future.result()
+            if epoch.is_set():
+                break
+            # This caller now owns the reply. The independent CAD ticket still controls adoption.
+            self.store.consume_call(call_id)
+            if error is not None:
+                raise error
+            return result
         raise CancelledError()
 
     def close(self):

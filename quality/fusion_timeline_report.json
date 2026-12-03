@@ -1,0 +1,28 @@
+{
+  "source": "https://fusion-360-gallery-dataset.s3-us-west-2.amazonaws.com/reconstruction/r1.0.1/r1.0.1.zip",
+  "sha256": "485601de3d23e25a5d63a75588ca780fa7881d7a0bea1ab6c24dbcefa57ad5c9",
+  "archive_bytes": 2103449157,
+  "designs": 8625,
+  "sequence_rows": 172789,
+  "with_paired_final_STEP": 8625,
+  "split": {
+    "train": {
+      "designs": 6900,
+      "passed_all_reference_checks": 6900
+    },
+    "test": {
+      "designs": 1725,
+      "passed_all_reference_checks": 1725
+    }
+  },
+  "extrude_operations": {
+    "NewBodyFeatureOperation": 10304,
+    "JoinFeatureOperation": 4711,
+    "CutFeatureOperation": 4299,
+    "IntersectFeatureOperation": 19
+  },
+  "reference_findings": {},
+  "first_example_per_finding": {},
+  "provider_calls": 0,
+  "scope": "Static original reference and timeline checks. No OCCT replay or generated completions in these counts."
+}

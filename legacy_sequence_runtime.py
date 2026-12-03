@@ -261,7 +261,9 @@ class SequenceService:
                     "prefix": view,
                     "choices": choices,
                     "label": answer,
-                    "source": FAMILY + "/non-thinking" if isinstance(self.provider, DeepSeek) else type(self.provider).__name__,
+                    "source": FAMILY + "/non-thinking"
+                    if isinstance(self.provider, DeepSeek)
+                    else type(self.provider).__name__,
                 },
                 sort_keys=True,
             )
@@ -285,7 +287,10 @@ def rollout_evidence_options(service, record):
         except (AttributeError, ValueError, TypeError):
             break
         option = parameters.get("record_failures")
-        if option is not None and option.kind in (Parameter.KEYWORD_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
+        if option is not None and option.kind in (
+            Parameter.KEYWORD_ONLY,
+            Parameter.POSITIONAL_OR_KEYWORD,
+        ):
             return {"record_failures": record}
         if not any(p.kind == Parameter.VAR_KEYWORD for p in parameters.values()):
             break
@@ -293,10 +298,19 @@ def rollout_evidence_options(service, record):
     return {}
 
 
-def checked_rollout(service, initial, mode="local", horizon=None, *, stage=None):
+def checked_rollout(
+    service, initial, mode="local", horizon=None, *, stage=None, evidence_target=None
+):
+    """A caller can identify the inner service of an existing transparent adapter.
+
+    Pass evidence_target=adapter.service only if the adapter forwards keywords
+    unchanged. Recommendations continue to be invoked on the original adapter.
+    """
     budget = step_budget(horizon)
     record = mode != "local"
-    evidence_options = rollout_evidence_options(service, record)
+    evidence_options = rollout_evidence_options(
+        service if evidence_target is None else evidence_target, record
+    )
     stage = stage_contract(
         stage if stage is not None else initial.document.get("process_stage")
     )
@@ -384,6 +398,7 @@ def predict(
     kernel_candidate=False,
     *,
     stage=None,
+    evidence_target=None,
 ):
     from kernel import write_step
 
@@ -609,7 +624,7 @@ def predict(
 
         return predict_mount(working, service, mode, directory)
     working, selected, first, trace, stop = checked_rollout(
-        service, working, mode, horizon, stage=stage
+        service, working, mode, horizon, stage=stage, evidence_target=evidence_target
     )
     if working.shape is not None and not completed_before_relation:
         if stop in ("finish", "horizon", "safety_limit", "stage_complete"):

@@ -142,20 +142,26 @@ class KernelStateTests(unittest.TestCase):
 
         class OriginalService:
             def recommend(self, current, mode, *, verified, rejected):
-                return [{"op":STOP, "status":"finish"}]
+                return [{"op": STOP, "status": "finish"}]
 
         class RequiresPolicy(OriginalService):
             def recommend(self, current, mode, *, verified, rejected, record_failures):
                 self.policy = record_failures
-                return super().recommend(current, mode, verified=verified, rejected=rejected)
+                return super().recommend(
+                    current, mode, verified=verified, rejected=rejected
+                )
 
-        class Forward:
+        class LegacyForward:
             def __init__(self, service):
                 self.service = service
-                self.__wrapped__ = service
 
             def recommend(self, *args, **kwargs):
                 return self.service.recommend(*args, **kwargs)
+
+        class Forward(LegacyForward):
+            def __init__(self, service):
+                super().__init__(service)
+                self.__wrapped__ = service
 
         class PrivatePolicy:
             def __init__(self, service):
@@ -188,37 +194,68 @@ class KernelStateTests(unittest.TestCase):
             parse_program("import cadquery as cq\nresult=cq.Workplane().box(12,10,8)")
         )
         for mode in ("local", "assist"):
-            self.assertEqual(checked_rollout(OriginalService(), initial, mode, 2)[-1], "finish")
-            self.assertEqual(checked_rollout(Forward(OriginalService()), initial, mode, 2)[-1], "finish")
+            self.assertEqual(
+                checked_rollout(OriginalService(), initial, mode, 2)[-1], "finish"
+            )
+            self.assertEqual(
+                checked_rollout(Forward(OriginalService()), initial, mode, 2)[-1],
+                "finish",
+            )
             explicit = RequiresPolicy()
             self.assertEqual(checked_rollout(explicit, initial, mode, 2)[-1], "finish")
             self.assertEqual(explicit.policy, mode != "local")
             wrapped = RequiresPolicy()
-            self.assertEqual(checked_rollout(Forward(wrapped), initial, mode, 2)[-1], "finish")
+            self.assertEqual(
+                checked_rollout(Forward(wrapped), initial, mode, 2)[-1], "finish"
+            )
             self.assertEqual(wrapped.policy, mode != "local")
+            legacy_wrapper = LegacyForward(RequiresPolicy())
+            self.assertEqual(
+                checked_rollout(
+                    legacy_wrapper,
+                    initial,
+                    mode,
+                    2,
+                    evidence_target=legacy_wrapper.service,
+                )[-1],
+                "finish",
+            )
+            self.assertEqual(legacy_wrapper.service.policy, mode != "local")
             private = RequiresPolicy()
-            self.assertEqual(checked_rollout(PrivatePolicy(private), initial, mode, 2)[-1], "finish")
+            self.assertEqual(
+                checked_rollout(PrivatePolicy(private), initial, mode, 2)[-1], "finish"
+            )
             self.assertFalse(private.policy)
         with tempfile.TemporaryDirectory() as tmp:
             svc = SequenceService(
                 evidence=Evidence(state_dir=tmp), policy=FixturePolicy()
             )
             out, sequence, _, trace, reason = checked_rollout(svc, initial, "local", 2)
+
         class FirstChoice:
             def __init__(self):
                 self.calls = 0
 
             def generate(self, *args):
                 self.calls += 1
-                return {"choice":"C0", "relations":{}}
+                return {"choice": "C0", "relations": {}}
 
         with tempfile.TemporaryDirectory() as tmp:
             teacher = FirstChoice()
-            svc = SequenceService(evidence=Evidence(state_dir=tmp, version="unversioned"),
-                                  policy=FixturePolicy(), provider=teacher)
-            _, _, _, assisted_trace, _ = checked_rollout(Forward(svc), initial, "assist", 2)
-            suffix_failures = [failure for row in assisted_trace if row.get("depth", 0) > 0
-                               for failure in row.get("rejected", [])]
+            svc = SequenceService(
+                evidence=Evidence(state_dir=tmp, version="unversioned"),
+                policy=FixturePolicy(),
+                provider=teacher,
+            )
+            _, _, _, assisted_trace, _ = checked_rollout(
+                Forward(svc), initial, "assist", 2
+            )
+            suffix_failures = [
+                failure
+                for row in assisted_trace
+                if row.get("depth", 0) > 0
+                for failure in row.get("rejected", [])
+            ]
             self.assertTrue(suffix_failures)
             self.assertTrue(all(item["case"] for item in suffix_failures))
             self.assertEqual(teacher.calls, 1)

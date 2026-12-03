@@ -49,6 +49,8 @@
 
 ## 复现实验
 
+旧版推荐器仍可用于历史对照。已有的第三方适配器如果通过 `.service` 原样转发参数，且内部实现必须接收 `record_failures`，调用归档版 `predict` 或 `checked_rollout` 时可传 `evidence_target=adapter.service`，无需修改适配器源码。公开 `__wrapped__` 的透明适配器会自动沿用内层签名。自行决定是否记录的适配器保留对该参数的控制。
+
 ```powershell
 .\.venv\Scripts\python.exe environment_study.py --out out/mcp-study-new
 Copy-Item out/mcp-study-new/report.json out/mcp-study-new-live-manifest.json

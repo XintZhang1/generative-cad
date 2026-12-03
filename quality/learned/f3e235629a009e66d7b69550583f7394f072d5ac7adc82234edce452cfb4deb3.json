@@ -1,0 +1,10 @@
+{
+  "id": "CAD-f3e235629a00",
+  "check": "rejected_statement",
+  "files": [
+    "cad_decision_loop.py"
+  ],
+  "digest": "f3e235629a009e66d7b69550583f7394f072d5ac7adc82234edce452cfb4deb3",
+  "rejected_commit": "adc240bc9220a091b8ac65dc7121794ddd88db5a",
+  "reason": "cad_decision_loop.py:136 \u2014 When a provider call returns truncated or invalid JSON and a later retry succeeds, the failed call is absent from `decisions`. The study therefore undercounts calls and API latency, omits any cache usage from those responses, and cannot reconstruct their requests from the journal. Record every attempt with its request delta and available receipt, then compute usage from all recorded attempts."
+}

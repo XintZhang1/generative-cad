@@ -109,13 +109,30 @@ def score(job, folder, live, expected_digest=None):
             "Archived request or receipt differs from the trusted journal."
         )
     rows = [json.loads(line) for line in raw.decode("utf8").splitlines()]
-    decisions = [r for r in rows if r["event"] == "decision"]
+    attempts = [
+        r
+        for r in rows
+        if r["event"] in {"decision", "provider_error", "stale_response"}
+    ]
     previous = []
-    for decision in decisions:
-        previous = recorded_request(previous, decision)
-    receipts = [r["receipt"] for r in decisions]
-    if any(r["model"] != FAMILY or r["thinking"] != "disabled" for r in receipts):
+    for attempt in attempts:
+        if "request" in attempt or "request_delta" in attempt:
+            previous = recorded_request(previous, attempt)
+    receipts = [r["receipt"] for r in attempts if "receipt" in r]
+    if any(
+        r["receipt"].get("model") != FAMILY
+        or r["receipt"].get("thinking") != "disabled"
+        for r in attempts
+        if r["event"] == "decision"
+    ):
         raise ValueError("Different provider contract in the evidence.")
+    requested = [
+        r.get("receipt", {}).get(
+            "completion_requested",
+            True if r["event"] in {"decision", "stale_response"} else None,
+        )
+        for r in attempts
+    ]
     accepted = [r["decision"] for r in rows if r["event"] == "accepted"]
     complete = bool(accepted and accepted[-1]["kind"] == "finish")
     measured = [
@@ -132,8 +149,11 @@ def score(job, folder, live, expected_digest=None):
         "case": key,
         "journal_sha256": digest,
         "verified_finish": complete,
-        "calls": len(receipts),
-        "api_seconds": round(sum(r["elapsed_s"] for r in receipts), 3),
+        "calls": sum(flag is True for flag in requested),
+        "provider_attempts": len(attempts),
+        "unknown_call_count": requested.count(None),
+        "attempts_without_receipts": len(attempts) - len(receipts),
+        "api_seconds": round(sum(r.get("elapsed_s", 0) for r in receipts), 3),
         "cache_measured_calls": len(measured),
         "prompt_cache_hit_tokens": sum(r["prompt_cache_hit_tokens"] for r in measured),
         "prompt_cache_miss_tokens": sum(

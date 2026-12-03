@@ -4,6 +4,7 @@ from copy import deepcopy
 from secrets import token_urlsafe
 from json import JSONDecodeError
 from threading import RLock
+from time import perf_counter
 
 from deepseek_api import (
     DeepSeek,
@@ -105,6 +106,27 @@ class DecisionLoop:
         if self.journal:
             self.journal({"event": event, "revision": self.revision, **data})
 
+    def record_call(self, event, messages, receipt, **details):
+        self.usage.append(receipt)
+        if not self.journal:
+            return
+        keep = 0
+        for previous, current in zip(self.last_logged_request, messages):
+            if previous != current:
+                break
+            keep += 1
+        if keep < 2:
+            keep = 0
+        self.log(
+            event,
+            model=self.family,
+            thinking=receipt.get("thinking"),
+            receipt=receipt,
+            request_delta={"keep": keep, "append": messages[keep:]},
+            **details,
+        )
+        self.last_logged_request = messages
+
     def observe(self):
         with self.lock:
             return {
@@ -114,7 +136,7 @@ class DecisionLoop:
                 **self.env.observe(self.current),
             }
 
-    def suggest(self):
+    def suggest(self, *, allow_edits=True):
         with self.lock:
             if self.mode == "local" or self.closed:
                 return {
@@ -126,15 +148,32 @@ class DecisionLoop:
             messages = list(checkpoint(self.messages, INSTRUCTION, observation))
         exchange = []
         for attempt in range(self.rounds):
+            started = perf_counter()
             try:
                 turn = self.provider.generate_turn(self.mode, messages)
                 action = turn.action
-            except (JSONDecodeError, IncompleteResponse, TransientProviderError) as exc:
+            except (ProviderError, ValueError) as exc:
                 with self.lock:
+                    receipt = getattr(exc, "receipt", None) or {
+                        "model": self.family,
+                        "elapsed_s": perf_counter() - started,
+                    }
+                    self.record_call(
+                        "provider_error",
+                        messages,
+                        receipt,
+                        request_revision=revision,
+                        error=str(exc),
+                    )
                     if self.revision != revision:
                         return {"status": "stale"}
-                    self.log("provider_error", model=self.family, error=str(exc))
-                if attempt + 1 == self.rounds:
+                if (
+                    not isinstance(
+                        exc,
+                        (JSONDecodeError, IncompleteResponse, TransientProviderError),
+                    )
+                    or attempt + 1 == self.rounds
+                ):
                     return {"status": "provider_error", "error": str(exc)}
                 messages = [
                     *messages,
@@ -147,40 +186,16 @@ class DecisionLoop:
                     ),
                 ]
                 continue
-            except (ProviderError, ValueError) as exc:
-                with self.lock:
-                    if self.revision != revision:
-                        return {"status": "stale"}
-                    self.log("provider_error", model=self.family, error=str(exc))
-                return {"status": "provider_error", "error": str(exc)}
             with self.lock:
-                self.usage.append(turn.receipt)
                 if self.revision != revision:
-                    self.log(
+                    self.record_call(
                         "stale_response",
+                        messages,
+                        turn.receipt,
                         request_revision=revision,
-                        receipt=turn.receipt,
                     )
                     return {"status": "stale"}
-                if self.journal:
-                    keep = 0
-                    for previous, current in zip(self.last_logged_request, messages):
-                        if previous != current:
-                            break
-                        keep += 1
-                    if keep < 2:
-                        keep = (
-                            0  # A new snapshot starts a self-contained journal segment.
-                        )
-                    self.log(
-                        "decision",
-                        model=self.family,
-                        thinking=turn.receipt.get("thinking"),
-                        request_delta={"keep": keep, "append": messages[keep:]},
-                        receipt=turn.receipt,
-                        decision=action,
-                    )
-                    self.last_logged_request = messages
+                self.record_call("decision", messages, turn.receipt, decision=action)
                 messages = [*messages, {"role": "assistant", "content": turn.content}]
                 try:
                     if not isinstance(action, dict) or not isinstance(
@@ -188,6 +203,8 @@ class DecisionLoop:
                     ):
                         raise DesignError("Return a single decision with a kind.")
                     kind = action["kind"]
+                    if not allow_edits and kind not in {"inspect", "ask", "finish"}:
+                        return {"status": "edit_limit"}
                     if kind == "inspect":
                         response = {
                             "source": "inspection",

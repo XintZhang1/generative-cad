@@ -1,0 +1,10 @@
+{
+  "id": "CAD-2c02b32a1c79",
+  "check": "rejected_statement",
+  "files": [
+    "legacy_sequence_runtime.py"
+  ],
+  "digest": "2c02b32a1c795a710864c1b1df0be28ec22295d09a07b4405bac360208750fd8",
+  "rejected_commit": "adc240bc9220a091b8ac65dc7121794ddd88db5a",
+  "reason": "legacy_sequence_runtime.py:252 \u2014 When the archived sequence adviser runs in teacher mode with the default provider, it writes a new record labeled `DeepSeek-V4.1-Flash/max`, although the shared API now disables thinking for that call. This mislabels new evidence as belonging to the historical configuration. Record the actual provider configuration and preserve existing archival labels."
+}

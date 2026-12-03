@@ -3,7 +3,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from cad_sequence import DIALECT, context, replay, symbolic_view
-from deepseek_api import DeepSeek
+from deepseek_api import DeepSeek, FAMILY
 from evidence import Evidence, ROOT
 from history import DesignError
 from process_stage import stage_contract, stage_observation
@@ -249,7 +249,7 @@ class SequenceService:
                     "prefix": view,
                     "choices": choices,
                     "label": answer,
-                    "source": "DeepSeek-V4.1-Flash/max",
+                    "source": FAMILY + "/non-thinking" if isinstance(self.provider, DeepSeek) else type(self.provider).__name__,
                 },
                 sort_keys=True,
             )

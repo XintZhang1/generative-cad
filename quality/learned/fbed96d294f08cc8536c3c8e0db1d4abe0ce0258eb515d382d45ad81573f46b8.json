@@ -1,0 +1,10 @@
+{
+  "id": "CAD-fbed96d294f0",
+  "check": "rejected_statement",
+  "files": [
+    "sequence_runtime.py"
+  ],
+  "digest": "fbed96d294f08cc8536c3c8e0db1d4abe0ce0258eb515d382d45ad81573f46b8",
+  "rejected_commit": "adc240bc9220a091b8ac65dc7121794ddd88db5a",
+  "reason": "sequence_runtime.py:147 \u2014 When a model uses exactly the requested number of edits, the rollout ends before it can ask for a finish decision. For example, a one-hole job with `horizon=1` reports `user_limit` even when the next decision would pass every completion check. Allow a finish check at the edit limit while rejecting further edits. The same boundary applies to the `cad_next_step.py` rollout."
+}

@@ -120,8 +120,11 @@ def main():
         if args.rollout is None:
             serve(loop, sys.stdin, sys.stdout)
             return 0
-        for _ in range(step_budget(args.rollout)):
-            row = loop.suggest()
+        budget = step_budget(args.rollout)
+        for index in range(budget + 1):
+            row = loop.suggest(allow_edits=index < budget)
+            if row["status"] == "edit_limit":
+                break
             print(json.dumps(row, ensure_ascii=False), flush=True)
             if row["status"] != "verified":
                 return 0 if row["status"] in {"observed", "needs_designer"} else 1

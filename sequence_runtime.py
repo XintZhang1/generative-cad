@@ -62,50 +62,51 @@ class SequenceService:
 
     def environment(self, doc, mode, *, stage=None):
         from plate_import import import_plate, is_plate
-        from process_stage import stage_contract, stage_identity, stage_observation
+        from process_stage import stage_contract, stage_observation
+        from stage_planning import create_plan
 
         if is_plate(doc):
             doc = import_plate(doc)
         automatic = doc.get("process_planning") == "auto"
         previous = doc.get("stage_plan") if automatic else None
+        if previous is not None and (
+            not isinstance(previous, dict) or not previous.get("process_stage")
+        ):
+            raise DesignError(
+                "A saved stage plan must contain a process_stage contract."
+            )
         saved = stage_contract(previous["process_stage"]) if previous else None
         active = stage if stage is not None else saved
         if active is not None:
             doc = {**doc, "process_stage": active}
-        env = CadEnvironment(doc, self.evidence, maintain_authored=mode != "local")
-        if not automatic:
-            return env
-        from stage_planning import create_plan
 
+        def next_stage(state):
+            plan = create_plan(
+                state.execution, self.provider, mode=mode, previous=previous
+            )
+            return state.with_plan(plan, stage)
+
+        online = mode != "local"
+        env = CadEnvironment(
+            doc,
+            self.evidence,
+            maintain_authored=online,
+            plan_after_binding=next_stage
+            if automatic and online and not previous
+            else None,
+        )
+        if not saved:
+            return env
         current = env.initial.execution
-        if saved and (
+        if (
             current is None
-            or mode == "local"
+            or not online
             or not stage_observation(saved, current)["complete"]
         ):
-            plan = previous
-        elif current is None or mode == "local":
-            return env
+            env.initial = env.initial.with_plan(previous, stage)
         else:
-            plan = create_plan(current, self.provider, mode=mode, previous=previous)
-        planned = stage_contract(plan["process_stage"])
-        if planned is None or (
-            stage is not None and stage_identity(stage) != stage_identity(planned)
-        ):
-            raise DesignError(
-                "The process plan must match the explicitly requested stage."
-            )
-        if plan is previous:
-            return env
-        return CadEnvironment(
-            {
-                **env.initial.document,
-                "stage_plan": plan,
-                "process_stage": stage if stage is not None else planned,
-            },
-            self.evidence,
-            maintain_authored=mode != "local",
-        )
+            env.initial = next_stage(env.initial)
+        return env
 
 
 def predict(
@@ -144,11 +145,12 @@ def predict(
             dump(folder / "simplified.json", canonical(first))
             dump(folder / "authored.json", first)
             loop = DecisionLoop(env, service.provider, mode=mode, journal=journal)
-            for _ in range(budget):
-                proposal = loop.suggest()
+            for index in range(budget + 1):
+                proposal = loop.suggest(allow_edits=index < budget)
                 status = proposal["status"]
                 if status != "verified":
-                    result.update(stop=status)
+                    limit = "user_limit" if horizon is not None else "safety_limit"
+                    result.update(stop=limit if status == "edit_limit" else status)
                     for k in ("error", "question", "dialogue"):
                         if k in proposal:
                             result[k] = proposal[k]

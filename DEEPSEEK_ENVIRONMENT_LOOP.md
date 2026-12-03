@@ -28,6 +28,8 @@
 
 ## 本地 MCP
 
+决策调用返回截断或无效 JSON 时，日志保留该次请求、耗时和可取得的服务端计数，再追加下一轮诊断。API 统计分别列出发出的补全请求数、总尝试数和缺少收据的次数。批量模式的步数上限只计已采用的编辑。达到上限仍可请求结束、查询或询问设计师。若模型继续提出编辑，环境在试执行前停止。
+
 ```powershell
 .\.venv\Scripts\python.exe cad_next_step.py --mcp --document examples/bicycle_pivot_sleeve.json --rollout 8
 .\.venv\Scripts\python.exe cad_next_step.py --mcp --fixture napa --work-order window-2 --journal out/shift-session.jsonl

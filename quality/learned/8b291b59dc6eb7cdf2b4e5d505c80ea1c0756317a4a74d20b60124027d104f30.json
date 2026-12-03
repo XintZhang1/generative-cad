@@ -1,0 +1,10 @@
+{
+  "id": "CAD-8b291b59dc6e",
+  "check": "rejected_statement",
+  "files": [
+    "cad_environment.py"
+  ],
+  "digest": "8b291b59dc6eb7cdf2b4e5d505c80ea1c0756317a4a74d20b60124027d104f30",
+  "rejected_commit": "adc240bc9220a091b8ac65dc7121794ddd88db5a",
+  "reason": "cad_environment.py:425 \u2014 When an authored solid cannot replay because a dimension is unbound, initialization sets `self.anchored` to false. A later `relate` decision can recover the original solid, but the anchor flag never changes. The model can then switch to an unrelated solid and finish without passing the material-retention check. Establish the anchor when the authored prefix first replays successfully, and test replacement after symbolic recovery."
+}

@@ -42,6 +42,33 @@ class Transport(DeepSeek):
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_malformed_provider_response_preserves_cache_receipt_and_exact_retry_input(
+        self,
+    ):
+        class RetryTransport(Transport):
+            def request(self, method, endpoint, **kwargs):
+                envelope = super().request(method, endpoint, **kwargs)
+                if method == "POST":
+                    envelope["choices"][0]["message"]["content"] = (
+                        "{"
+                        if len(self.requests) == 1
+                        else '{"kind":"ask","question":"Confirm?"}'
+                    )
+                return envelope
+
+        api, rows = RetryTransport(), []
+        loop = DecisionLoop(CadEnvironment(sleeve()), api, journal=rows.append)
+        self.assertEqual(loop.suggest()["status"], "needs_designer")
+        attempts = [r for r in rows if r["event"] in ("provider_error", "decision")]
+        self.assertEqual([r["event"] for r in attempts], ["provider_error", "decision"])
+        self.assertEqual(sum(r["prompt_cache_hit_tokens"] for r in loop.usage), 256)
+        previous = []
+        for i, row in enumerate(attempts):
+            previous = recorded_request(previous, row)
+            self.assertEqual(previous, api.requests[i]["messages"])
+            self.assertTrue(row["receipt"]["completion_requested"])
+            self.assertGreater(row["receipt"]["elapsed_s"], 0)
+
     def test_study_replay_requires_pinned_receipts_and_a_reconstructible_request(self):
         with TemporaryDirectory() as temp:
             folder = Path(temp)

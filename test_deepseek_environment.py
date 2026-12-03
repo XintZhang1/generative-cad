@@ -246,6 +246,15 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(loop.current.symbols["bore"]["state"], "resolved")
         self.assertEqual(loop.current.document["relations"]["bore"]["kind"], "half")
         self.assertNotIn("bore", loop.current.document["bindings"])
+        detached = loop.env.apply(
+            loop.current,
+            {
+                "kind": "cad",
+                "step": ["unrelated", None, "Solid.makeSphere", ["$outside"]],
+            },
+        )
+        with self.assertRaisesRegex(DesignError, "retain material"):
+            loop.env.finish(detached)
 
     def test_saved_stage_constrains_a_prefix_after_its_symbol_is_resolved(self):
         doc = sleeve()
@@ -275,6 +284,32 @@ class EnvironmentTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(DesignError, "stage"):
                 env.finish(current)
+
+            class Planner:
+                def generate(self, *args):
+                    return {
+                        "process_stage": stage,
+                        "relation_focus": {
+                            "target_symbols": [],
+                            "source_roles": [],
+                            "operators": [],
+                        },
+                    }
+
+            del doc["stage_plan"]
+            pending = SequenceService(db, Planner()).environment(doc, "assist")
+            self.assertIsNone(pending.initial.execution)
+            recovered = pending.apply(
+                pending.initial,
+                {"kind": "relate", "symbol": "bore", "expression": ["half", "outside"]},
+            )
+            self.assertEqual(recovered.document["process_stage"]["id"], stage["id"])
+            self.assertEqual(
+                recovered.execution.document["stage_plan"],
+                recovered.document["stage_plan"],
+            )
+            with self.assertRaisesRegex(DesignError, "stage"):
+                pending.finish(recovered)
 
     def test_process_finish_and_detached_intermediates(self):
         doc = sleeve()
@@ -361,7 +396,7 @@ class EnvironmentTests(unittest.TestCase):
                 version="unversioned",
             )
             service = SequenceService(db, Scripted(bore(), {"kind": "finish"}))
-            result = predict(sleeve(), tmp, service=service)
+            result = predict(sleeve(), tmp, service=service, horizon=1)
             self.assertEqual(
                 (result["stop"], result["executed_actions"]), ("model_finish", 1)
             )
@@ -381,3 +416,14 @@ class EnvironmentTests(unittest.TestCase):
             self.assertTrue((folder / "predicted.step").exists())
             self.assertTrue((folder / "interaction.jsonl").exists())
             self.assertEqual(original["dialect"], DIALECT)
+            extra = SequenceService(
+                db,
+                Scripted(
+                    bore(), {"kind": "cad", "step": ["more", "bored", "faces", [">Z"]]}
+                ),
+            )
+            capped = predict(sleeve(), tmp, service=extra, horizon=1)
+            self.assertEqual(
+                (capped["stop"], capped["executed_actions"]), ("user_limit", 1)
+            )
+            self.assertEqual(capped["document"]["result"], "bored")

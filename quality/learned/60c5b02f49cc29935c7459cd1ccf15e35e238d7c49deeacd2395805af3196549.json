@@ -1,0 +1,10 @@
+{
+  "id": "CAD-60c5b02f49cc",
+  "check": "rejected_statement",
+  "files": [
+    "sequence_runtime.py"
+  ],
+  "digest": "60c5b02f49cc29935c7459cd1ccf15e35e238d7c49deeacd2395805af3196549",
+  "rejected_commit": "adc240bc9220a091b8ac65dc7121794ddd88db5a",
+  "reason": "sequence_runtime.py:87 \u2014 When an online document requests automatic planning, has no saved plan, and needs a binding to replay, the service returns an environment without creating a plan. If the decision loop resolves the binding, it can proceed and finish without ever installing a stage contract. Defer stage planning until replay succeeds and require the resulting contract before accepting stage operations or finish."
+}

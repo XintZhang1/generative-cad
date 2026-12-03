@@ -31,7 +31,9 @@ def settings(budget):
 
 
 class ProviderError(RuntimeError):
-    pass
+    def __init__(self, message, *, receipt=None):
+        super().__init__(message)
+        self.receipt = receipt
 
 
 class IncompleteResponse(ProviderError):
@@ -102,11 +104,46 @@ class DeepSeek:
         if task not in EFFORT:
             raise ValueError("Unknown DeepSeek task.")
         start = perf_counter()
-        self.verify()
         budget = self.completion_budget or (16384 if task == "maintenance" else 4096)
-        envelope = self.request(
-            "POST", "/chat/completions", json={**settings(budget), "messages": messages}
-        )
+        receipt = {
+            "model": FAMILY,
+            "thinking": "disabled",
+            "completion_requested": False,
+        }
+        try:
+            self.verify()
+            receipt["completion_requested"] = True
+            envelope = self.request(
+                "POST",
+                "/chat/completions",
+                json={**settings(budget), "messages": messages},
+            )
+            obj, content = self.decode(envelope, receipt)
+        except (ValueError, KeyError, TypeError) as exc:
+            raise IncompleteResponse(
+                "DeepSeek did not finish a valid JSON response.", receipt=receipt
+            ) from exc
+        except ProviderError as exc:
+            exc.receipt = receipt
+            raise
+        finally:
+            receipt["elapsed_s"] = perf_counter() - start
+        return ProviderTurn(obj, content, receipt)
+
+    @staticmethod
+    def decode(envelope, receipt):
+        if not isinstance(envelope, dict):
+            raise ProviderError("Invalid DeepSeek response envelope.")
+        receipt.update(id=envelope.get("id"), provider_model=envelope.get("model"))
+        usage = envelope.get("usage") or {}
+        for key in (
+            "prompt_tokens",
+            "completion_tokens",
+            "prompt_cache_hit_tokens",
+            "prompt_cache_miss_tokens",
+        ):
+            if isinstance(usage, dict) and type(usage.get(key)) is int:
+                receipt[key] = usage[key]
         if envelope.get("model") != MODEL:
             raise ProviderError("DeepSeek response model mismatch.")
         choices = envelope.get("choices", [])
@@ -122,25 +159,4 @@ class DeepSeek:
         obj = json.loads(content)
         if not isinstance(obj, dict):
             raise ProviderError("Expected a JSON object.")
-        usage = envelope.get("usage") or {}
-        receipt = {
-            k: usage[k]
-            for k in (
-                "prompt_tokens",
-                "completion_tokens",
-                "prompt_cache_hit_tokens",
-                "prompt_cache_miss_tokens",
-            )
-            if type(usage.get(k)) is int
-        }
-        return ProviderTurn(
-            obj,
-            content,
-            {
-                **receipt,
-                "model": FAMILY,
-                "thinking": "disabled",
-                "id": envelope.get("id"),
-                "elapsed_s": perf_counter() - start,
-            },
-        )
+        return obj, content

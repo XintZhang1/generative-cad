@@ -1,7 +1,7 @@
 """The CAD environment compiles a model's decisions and observes their effects."""
 
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from inspect import signature
 import json
@@ -28,7 +28,7 @@ from cad_sequence import (
 )
 from history import DesignError
 from design_context import model_context
-from process_stage import stage_contract, stage_observation
+from process_stage import stage_contract, stage_identity, stage_observation
 from scene_arguments import material_witnesses
 from scene_brief import prepare_brief
 from scene_generation import compile_proposal, constants, extend_dimensions
@@ -95,6 +95,25 @@ class CadState:
             return stage_observation(stage, self.execution)
         return {"complete": False, "unbound": self.missing} if stage else None
 
+    def with_plan(self, plan, explicit):
+        stage = stage_contract(plan["process_stage"])
+        if stage is None or (
+            explicit is not None and stage_identity(explicit) != stage_identity(stage)
+        ):
+            raise DesignError(
+                "The process plan must match the explicitly requested stage."
+            )
+        metadata = {
+            "stage_plan": plan,
+            "process_stage": explicit if explicit is not None else stage,
+        }
+        execution = self.execution
+        if execution is not None:
+            execution = replace(execution, document={**execution.document, **metadata})
+        return replace(
+            self, document={**self.document, **metadata}, execution=execution
+        )
+
 
 def fields(action, required, optional=()):
     allowed = required | set(optional) | {"kind", "reason", "label"}
@@ -115,8 +134,16 @@ def matching_mates(proposed, verified):
 
 
 class CadEnvironment:
-    def __init__(self, document, evidence=None, *, maintain_authored=True):
+    def __init__(
+        self,
+        document,
+        evidence=None,
+        *,
+        maintain_authored=True,
+        plan_after_binding=None,
+    ):
         self.maintain_authored = maintain_authored
+        self.plan_after_binding = plan_after_binding
         self.evidence = evidence
         self.initial = self.load(document, designer_input=True)
         history = canonical(self.initial.document)["history"]
@@ -148,7 +175,10 @@ class CadEnvironment:
         finally:
             if marker:
                 marker.unlink(missing_ok=True)
-        return CadState(authored, task, execution, ())
+        state = CadState(authored, task, execution, ())
+        if self.plan_after_binding is not None and not authored.get("stage_plan"):
+            return self.plan_after_binding(state)
+        return state
 
     def observe(self, state):
         doc = state.document
@@ -422,7 +452,12 @@ class CadEnvironment:
             raise DesignError(
                 "The task has no measured geometry or explicit completed stage."
             )
-        if self.anchored and (not stage or state.execution.volume > 0):
+        anchored = self.anchored or (
+            self.initial.execution is None
+            and self.anchor is not None
+            and geometry(state.execution.objects[self.anchor])[1] > 0
+        )
+        if anchored and (not stage or state.execution.volume > 0):
             result = state.execution
             active = (
                 result.document.get("result") or result.document["history"][-1]["id"]

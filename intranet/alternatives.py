@@ -225,7 +225,9 @@ class AlternativeRound:
                 "verified": ready,
                 "retries": sum(max(0, r.get("http_attempts", 1) - 1) for r in evidence),
                 "cached_tokens": sum(
-                    r.get("prompt_cache_hit_tokens", 0) for r in success
+                    r.get("prompt_cache_hit_tokens", 0)
+                    + r.get("truncated_encoding", {}).get("prompt_cache_hit_tokens", 0)
+                    for r in evidence
                 ),
                 "provider_model": next(
                     (r["provider_model"] for r in success if r.get("provider_model")),
@@ -283,6 +285,7 @@ class AlternativeRound:
                 "round": self.id,
                 "statuses": self.feedback(),
                 "attempts": deepcopy(self.attempts),
+                "failed_receipts": deepcopy(self.failed_receipts),
                 "encoding": None
                 if self.encoding is None
                 else {"content": self.encoding.content, "receipt": self.enc_receipt},

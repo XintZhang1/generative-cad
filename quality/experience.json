@@ -365,5 +365,15 @@
     "digest": "7860c64604f95de3fedb6b5dced2b67f68dbb61cef492d1f00abd145c54b4506",
     "rejected_commit": "79cf03ffefd8415d1d3e286255c90395fa66fb69",
     "reason": "In a live CPU-model session the cylinder argument half passed the response grammar and failed compilation. Restrict arithmetic operators to the derive signature and advertise typed body and length references."
+  },
+  {
+    "id": "CAD-a62a371caaa6",
+    "check": "rejected_statement",
+    "files": [
+      "intranet/alternatives.py"
+    ],
+    "digest": "a62a371caaa6b449d84c7d6eaa24780f33c6b91894118d0b8175dbf4c2de55fd",
+    "rejected_commit": "af26c39625a71097a346e2606bb387c6231d4e84",
+    "reason": "The bicycle environment encoder hit its output limit and the exported project contained no failed request receipt. Keep failure usage and retry evidence with the archived round."
   }
 ]

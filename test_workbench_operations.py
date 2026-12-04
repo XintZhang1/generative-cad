@@ -8,6 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from intranet.compiler import Rejection
+from intranet.chat_types import IncompleteResponse
 from intranet.decision_contract import response_format
 from intranet.planning import decode_batch
 from intranet.providers import ChatCompletions
@@ -303,6 +304,58 @@ class WorkbenchOperationTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join()
+
+    def test_encoding_length_retry_preserves_prefix_and_metering(self):
+        requests = []
+        finish_reasons = iter(("length", "stop", "length", "length"))
+
+        class Route(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                requests.append(body)
+                reason = next(finish_reasons)
+                count = body["max_tokens"] if reason == "length" else 5
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "choices": [{"finish_reason": reason, "message": {"content": "cad/e1"}}],
+                    "usage": {"prompt_tokens": 1200, "completion_tokens": count,
+                              "prompt_tokens_details": {"cached_tokens": 1150}},
+                }).encode())
+
+            def log_message(self, *args):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Route) as server:
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            try:
+                model = ChatCompletions(f"http://127.0.0.1:{server.server_port}/v1", "site", max_tokens=1536)
+                messages = [{"role": "user", "content": "encoded environment"}]
+                reply = model.encode_feedback(messages)
+                with self.assertRaises(IncompleteResponse) as error:
+                    model.encode_feedback(messages)
+            finally:
+                server.shutdown()
+                worker.join()
+        self.assertEqual([r["max_tokens"] for r in requests], [384, 1536, 384, 1536])
+        self.assertTrue(all(r["messages"] == messages for r in requests))
+        self.assertEqual(reply.receipt["truncated_encoding"]["completion_tokens"], 384)
+        self.assertEqual(reply.receipt["completion_tokens"], 5)
+        self.assertEqual(error.exception.receipt["prompt_cache_hit_tokens"], 1150)
+        self.assertEqual(error.exception.receipt["finish_reason"], "length")
+
+    def test_dimension_labels_and_diameter_scaling_belong_to_the_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            work = Workbench(TestKernel, Path(folder))
+            try:
+                self.assertEqual(work.state()["dimension_display"]["outer_r"], ["法兰外径", 2])
+                bike = work.create({"name": "Bicycle", "brief": "Rear wheel",
+                                    "bindings": {"outer_r": 0.343}})
+                self.assertEqual(bike["dimension_display"], {})
+                self.assertEqual(bike["bindings"]["outer_r"], 0.343)
+            finally:
+                work.close()
 
     @unittest.skipUnless(os.name == "nt", "Windows DPAPI")
     def test_protected_key_is_bound_to_site_and_can_be_forgotten(self):

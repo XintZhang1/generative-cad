@@ -16,7 +16,7 @@ from intranet.chat_types import ProviderError, ProviderTurn
 from intranet.compiler import Rejection, name
 from intranet.providers import ChatCompletions, SolverRegistry
 from intranet.session import EngineeringSession
-from .flange import verify_interface
+from .flange import DIMENSION_DISPLAY, verify_interface
 from . import operations
 from .picking import inspect_pick
 
@@ -601,6 +601,9 @@ class Workbench:
                 "tools": tools,
                 "history": s.history,
                 "bindings": s.job["bindings"],
+                "dimension_display": p.get(
+                    "dimension_display", DIMENSION_DISPLAY if self.sample else {}
+                ),
                 "annotations": p.get("annotations", []),
                 "activity": self._activity(),
                 "installation": dict(self.installation),

@@ -15,6 +15,16 @@ from .compiler import GEOMETRY_M, Rejection, length, name
 from .decision_contract import response_format
 
 
+def response_usage(body):
+    usage = body.get("usage") or {}
+    fields = ("prompt_tokens", "completion_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens")
+    measured = {key: usage[key] for key in fields if type(usage.get(key)) is int}
+    cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+    if type(cached) is int:
+        measured["prompt_cache_hit_tokens"] = cached
+    return measured
+
+
 class ChatCompletions:
     def __init__(self, base_url, model, *, api_key=None, json_mode=False, max_tokens=4096, timeout=180,
                  thinking_control="server", structured=False):
@@ -68,6 +78,14 @@ class ChatCompletions:
                     else:
                         receipt["http_status"] = result.status_code
                         if result.status_code == 200:
+                            body = result.json()
+                            row = body["choices"][0]
+                            usage = response_usage(body)
+                            if (encoding and row.get("finish_reason") == "length"
+                                    and data["max_tokens"] < self.max_tokens):
+                                receipt["truncated_encoding"] = dict(usage, max_tokens=data["max_tokens"])
+                                data["max_tokens"] = self.max_tokens
+                                continue
                             break
                         fmt = data.get("response_format", {}).get("type")
                         if self.structured and fmt and result.status_code in (400, 422, 501) and any(
@@ -88,27 +106,20 @@ class ChatCompletions:
                             raise TransientProviderError(f"Model HTTP {result.status_code} · 已重试，请检查服务负载", receipt=receipt)
                     transient += 1
                     time.sleep(0.5)
-                body = result.json()
                 if data.get("response_format"):
                     receipt["response_format"] = data["response_format"]["type"]
-            row = body["choices"][0]
+            receipt.update(usage, provider_model=body.get("model"), max_tokens=data["max_tokens"])
             content = row["message"]["content"]
             if row.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
                 reason = row.get("finish_reason")
                 detail = reason if reason in ("length", "content_filter", "tool_calls") else "empty or unfinished"
+                receipt["finish_reason"] = detail
                 raise IncompleteResponse("Incomplete model response: " + detail, receipt=receipt)
             usage = body.get("usage") or {}
             reasoning_tokens = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)
             if (any(row["message"].get(k) for k in ("reasoning","reasoning_content","reasoning_details","analysis"))
                     or reasoning_tokens or re.search(r"</?(?:think|thinking|analysis)(?:\s|>)", content, re.I)):
                 raise ProviderError("MODEL_REASONING_ENABLED: configure the endpoint for non-thinking responses", receipt=receipt)
-            receipt["provider_model"] = body.get("model")
-            for k in ("prompt_tokens", "completion_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
-                if type(usage.get(k)) is int:
-                    receipt[k] = usage[k]
-            cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
-            if type(cached) is int:
-                receipt["prompt_cache_hit_tokens"] = cached
             action = None if encoding else parse_decision(content)
             return ProviderTurn(action, content, receipt)
         except requests.RequestException as exc:

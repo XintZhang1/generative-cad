@@ -3,6 +3,16 @@
 from intranet.compiler import Rejection
 
 
+DIMENSION_DISPLAY = {
+    "outer_r": ["法兰外径", 2],
+    "bore_r": ["中心孔径", 2],
+    "hub_r": ["轴肩外径", 2],
+    "top_z": ["总高度", 1],
+    "stock_h": ["底板厚度", 1],
+    "bore_radius": ["孔半径", 1],
+}
+
+
 def verify_interface(geometry, program, parts, job):
     original = program.bodies[job["presentation"]["roots"][0]]
     final = parts["flange"]

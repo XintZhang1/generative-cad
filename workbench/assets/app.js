@@ -231,22 +231,19 @@ function tree() {
   });
   const dims = $("#dims");
   dims.replaceChildren();
-  const mapping = {
-    outer_r: ["法兰外径", 2],
-    bore_r: ["中心孔径", 2],
-    hub_r: ["轴肩外径", 2],
-    top_z: ["总高度", 1],
-    stock_h: ["底板厚度", 1],
-    bore_radius: ["孔半径", 1],
-  };
+  const mapping = state.dimension_display || {};
   const entries = Object.keys(state.bindings).sort(
-    (a, b) => Number(b in mapping) - Number(a in mapping),
+    (a, b) => Number(Object.hasOwn(mapping, b)) - Number(Object.hasOwn(mapping, a)),
   );
   const more = el("details"),
     summary = el("summary", null, "其余工单尺寸");
   more.append(summary);
   entries.forEach((key, i) => {
-    const [label, factor] = mapping[key] || [key, 1];
+    const display = Object.hasOwn(mapping, key) && mapping[key];
+    const [label, factor] =
+      Array.isArray(display) && typeof display[0] === "string" && [1, 2].includes(display[1])
+        ? display
+        : [key, 1];
     const row = el("button", "dim-row dim-edit");
     row.type = "button";
     const b = el("b", null, formatMm(state.bindings[key] * factor));

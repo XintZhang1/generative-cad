@@ -206,6 +206,10 @@ class SggcsContractTests(unittest.TestCase):
         self.assertEqual(session.history, [step])
         with self.assertRaisesRegex(Rejection, "INTERFACE_REBUILD_REQUIRED"):
             session.require_current_interfaces()
+        with tempfile.TemporaryDirectory() as export_dir:
+            with self.assertRaisesRegex(Rejection, "INTERFACE_REBUILD_REQUIRED"):
+                session.export(export_dir)
+            self.assertEqual(list(Path(export_dir).iterdir()), [])
         w.disabled = {}
         session.update_interfaces(registry)
         self.assertEqual(session.continuation()["status"], "ready")

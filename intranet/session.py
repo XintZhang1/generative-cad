@@ -386,6 +386,7 @@ class EngineeringSession:
 
     def export(self, directory):
         with self._lock:
+            self.require_current_interfaces()
             if self._closed or not self.finished:
                 raise Rejection("UNFINISHED_DOCUMENT")
             directory = Path(directory)

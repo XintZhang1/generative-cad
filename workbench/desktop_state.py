@@ -163,7 +163,15 @@ class Workbench:
             )
         except Rejection as exc:
             if payload is None or not (
-                exc.code.startswith("SOLVER_") or exc.code == "UNSUPPORTED_CONSTRAINT"
+                exc.code.startswith("SOLVER_")
+                or exc.code
+                in {
+                    "UNSUPPORTED_CONSTRAINT",
+                    "CONSTRAINTS_UNSOLVED",
+                    "UNCERTIFIED_SOLUTION",
+                    "UNDERCONSTRAINED",
+                    "UNSUPPORTED_KERNEL_OPERATION",
+                }
             ):
                 raise
             recovery = self.storage / ("recovery-" + digest(payload)[:16] + ".cadproj")

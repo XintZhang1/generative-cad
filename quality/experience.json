@@ -1,38 +1,359 @@
 [
-  {"id":"CAD001","check":"foreign_write","reason":"Fix the defining algorithm instead of replacing an imported object's state at runtime."},
-  {"id":"CAD002","check":"call","values":["setattr","delattr","builtins.setattr","builtins.delattr","unittest.mock.patch","unittest.mock.patch.object","pytest.MonkeyPatch","monkeypatch.setattr"],"reason":"Use an explicit interface or dependency injection instead of a runtime monkey patch."},
-  {"id":"CAD003","check":"literal_in_function","files":["kernel.py"],"function":"difference","values":[0.00001],"reason":"The absolute cubic-mm floor accepted two disjoint 0.012 mm cubes at revision 99dbe7e. Derive the volume error from length precision and boundary area."},
-  {"id":"CAD004","check":"call","files":["local_topology.py"],"values":["OCP.BRepLib.BRepLib.UpdateTolerances_s"],"reason":"Global tolerance propagation enlarged all eight vertices of a box during a one-edge edit. Update the selected edge and its incident vertices only."},
-  {"id":"CAD005","check":"rejected_statement","files":["cad_sequence.py"],"digest":"b10fb248beff02842ae6473dbbc76db2c0126f06e46aef56b45faf62750b702f","reason":"Copying the active single-use sketch splits selected vertex identities from the owning face in CadQuery. The four-radius profile lost analytic faces in two public holdout parts."},
-  {"id":"CAD006","check":"rejected_statement","files":["recommendation_audit.py"],"digest":"f372f5cbfdae3737fc663f8278535766dcac0611134e97b8aee5001f8b48bd05","rejected_commit":"645456a0e5c9087bd1fe2b3ce71766b16836fcd2","reason":"Using the part identifier as the scoring-method loop variable collapsed 120 held-out parts into one bootstrap block. Keep the method and part signature separate."},
-  {"id":"CAD007","check":"rejected_statement","files":["assembly_constraints.py"],"digest":"ff3018c4a523e3a7113507600b1810790c202c4d5e828cf541956da1fb527404","rejected_commit":"698d2ae840457ff96fc977844a2966efdb67bf61","reason":"A remote rail extension hid a thin blind floor when tolerance scaled with the complete pin probes. Bound obstruction per pin to its cross-section and the length precision."},
-  {"id":"CAD008","check":"rejected_statement","files":["design_context.py"],"digest":"99527d78e2cd9e08c0b71ad04b6f111da7bcf713874ce3252aca2ed84cca6a3d","rejected_commit":"698d2ae840457ff96fc977844a2966efdb67bf61","reason":"Separate positive and negative phrase lists misread a negated request to adjust along the tube. Apply polarity to each matched motion phrase."},
-  {"id":"CAD009","check":"rejected_statement","files":["design_context.py"],"digest":"a215cd6fdfd3f91e6ff776b22c770be9843b613b8883a18326e7779f8b657421","rejected_commit":"698d2ae840457ff96fc977844a2966efdb67bf61","reason":"A verbatim quote about a stationary bracket was accepted as evidence of sliding. Check that the quote supports the proposed direction."},
-  {"id":"CAD010","check":"rejected_statement","files":["assembly_recommend.py"],"digest":"fd95ec9461a83d8d5d69fc57b27f6838036d3013f30ea727d4c21bd578773a06","rejected_commit":"a0b32644699137432ac9c97086353948dc544bb0","reason":"An undersized slot was offered for adoption when mobility was unspecified and then rejected after adoption. Check the required travel on every eligible slot candidate."},
-  {"id":"CAD011","check":"rejected_statement","files":["design_context.py"],"digest":"3e9b3b3acc688e67ae31aedfa15906e14a162831f41fb0097dc6a95f5a1fc4b6","rejected_commit":"a0b32644699137432ac9c97086353948dc544bb0","reason":"Checking only the immediately preceding word lost the polarity of coordinated requirements such as must not move or slide. Carry negation across coordinated verbs and defer ambiguous requests."},
-  {"id":"CAD012","check":"rejected_statement","files":["design_context.py"],"digest":"48b4720cf2d0b8288136c8632fc53305884b93820494e6bbeb72ad1e17744cf0","rejected_commit":"88a1a6c61770038ad26f2cdccf346371dfb039d0","reason":"The restriction on rotating governed a later independent requirement to slide. Scope polarity to the current predicate and its coordination."},
-  {"id":"CAD013","check":"rejected_statement","files":["assembly_recommend.py"],"digest":"fd711d5522f7745641c3d63827ae694102546c1b079c495dc79b43be0069d1a0","rejected_commit":"88a1a6c61770038ad26f2cdccf346371dfb039d0","reason":"A negative declared travel escaped validation when no geometric slot could be verified. Validate the declared sliding requirement independently of proposal feasibility."},
-  {"id":"CAD014","check":"rejected_statement","files":["design_context.py"],"digest":"83d4d0a544f2f6d5d4f5c986d09f452cf175e1b0c599988ce2f85bae612a70b0","rejected_commit":"b9b6552cda32af754bbb1e18d7bed38d00cf377d","reason":"A preceding negation of another predicate excluded sliding in must not be prevented from sliding. Defer unresolved grammatical scope."},
-  {"id":"CAD015","check":"rejected_statement","files":["assembly_recommend.py"],"digest":"3b8617ea39ca5a9c07cd47664e199ea9f9e9b2150c45cf9e20604796e5f0df20","rejected_commit":"b9b6552cda32af754bbb1e18d7bed38d00cf377d","reason":"An invalid optional sliding requirement must not invalidate an independently feasible fixed candidate when the operator has not selected a motion."},
-  {"id":"CAD016","check":"rejected_statement","files":["design_context.py"],"digest":"228666d59e07276f6f260ae7c9ece83c976029a753ffda1dec3778886313ef0c","rejected_commit":"c0e48ed0349c798a66a2cdd0e9ed37b499479ef4","reason":"Neutral adverbs in direct prohibitions, such as must not ever slide, should preserve the prohibition. Keep intervening predicates and focus adverbs during scope validation."},
-  {"id":"CAD017","check":"rejected_statement","files":["design_context.py"],"digest":"422df00a1c67e6d4f66b395fca55724c6d24d64b6a1ce1f39898e29a16750556","rejected_commit":"200bbd3579f70fcb38c086ccde8798a308fce0c4","reason":"Prohibiting free or continuous sliding can permit constrained or intermittent travel. Preserve restrictions on the manner of motion when interpreting negation."},
-  {"id":"CAD018","check":"rejected_statement","files":["design_context.py"],"digest":"93b76d1420162e902f50cb7425e266a4a608b4f1d607b0d1c9ae552c3a9c0bab","rejected_commit":"6a25d42a684bb92ffc4d7c4fc8c25f2b426bcbb4","reason":"Standalone even intensifies a direct prohibition. Verify must not even slide together with qualified and unresolved counterexamples."},
-  {"id":"CAD019","check":"rejected_statement","files":["design_context.py"],"digest":"a6e640ce86167b02fa8f7e2e418207a88be73d1d29e52ce91374596673399961","rejected_commit":"e0c9e043c9274a70e1845e67cfc9fc2a3bcb82f4","reason":"The scope of a prohibition includes the complement after the motion verb. Continuous, bounded or free sliding is qualified whether that qualifier occurs before or after slide."},
-  {"id":"CAD020","check":"rejected_statement","files":["design_context.py"],"digest":"3cb7bbdc876a1ee30486ce35b113b1b3f901f3561895d28685254c0856038204","rejected_commit":"c7f7be32ba6db04616a8474228f51344ca52eb18","reason":"A leading decimal point ended the clause and masked an explicit travel limit. Preserve decimal separators inside the complement."},
-  {"id":"CAD021","check":"rejected_statement","files":["design_context.py"],"digest":"878b15ba1e290fe2b5b676a1547914be40a626723c644ade274e7920cb886ef0","rejected_commit":"c7f7be32ba6db04616a8474228f51344ca52eb18","reason":"A named guide rail was rejected by a closed list of exact datum names. Accept a directional reference while preserving manner, bounds and conditions."},
-  {"id":"CAD022","check":"rejected_statement","files":["design_context.py"],"digest":"2ed87350e629e4787840a4da6a0eed831f551a5699b76051248cf9f4fd295282","rejected_commit":"78ce851572d1188535073334b4db56d0cb4fa517","reason":"The complete 78ce851 datum recognizer accepted a trailing directional qualifier as part of the reference. A common qualifier filter can also be used after a separate directional check."},
-  {"id":"CAD023","check":"rejected_statement","files":["design_context.py"],"digest":"7d3be6dad3e15d1544bd257b81f641ee38a173be86018805e5e5033f8114c36b","rejected_commit":"78ce851572d1188535073334b4db56d0cb4fa517","reason":"Cutting the complement at punctuation discarded a following exception. Check the following clause for conditions before treating a prohibition as unconditional."},
-  {"id":"CAD024","check":"rejected_statement","files":["design_context.py"],"digest":"b07b7b6060ea090362a2d955c17b208fcb699fcc7f656a7e113106fa5e3ceb4c","rejected_commit":"44deae349b101544387b57ab4b9a9bf258a00e12","reason":"An independent inspection sentence beginning After assembly was treated as an exception to an earlier motion prohibition. Distinguish sentence endings from clause boundaries."},
-  {"id":"CAD025","check":"rejected_statement","files":["design_context.py"],"digest":"32651123132f96752aef17fc7df5609d1ac23cb0e7b358a3eef6b8c6bd93f892","rejected_commit":"44deae349b101544387b57ab4b9a9bf258a00e12","reason":"A closed list of noun heads excluded a lower flange in older designs. Preserve customary datum names and recognize terminal motion or state qualifiers."},
-  {"id":"CAD026","check":"rejected_statement","files":["design_context.py"],"digest":"c8d31781f13793d7780f31e4d71c375b605808389ad1aa808bfcf5176869c39d","rejected_commit":"fa95cea9c24652a57d1de99151be6d7d0d95084c","reason":"A sentence-initial transition hid an explicit exception to a motion prohibition. Preserve the exception after a transition."},
-  {"id":"CAD027","check":"rejected_statement","files":["design_context.py"],"digest":"d90d1db478104f7c0ba1e80945e5afb58bb327ea822c89c4d640fd3ac211f174","rejected_commit":"fa95cea9c24652a57d1de99151be6d7d0d95084c","reason":"A terminal inboard or outboard qualifier was treated as the name of the datum. Preserve qualified motion in both directions."},
-  {"id":"CAD028","check":"rejected_statement","files":["design_context.py"],"digest":"699e96ff343d314e68dafb68968e291534a6f9d0831a6fcef03da3e872e1c3d5","rejected_commit":"579a9f20e3f32a6de26aa013a28602380cf11752","reason":"A fronted exception on an independent inspection instruction changed the preceding joint constraint. Recognize the scope of the new instruction."},
-  {"id":"CAD029","check":"rejected_statement","files":["relation_runtime.py"],"digest":"c74cc7201fd84b792ea1f3bf063adea17f0627ae2d73e102baa3d49e33d2505d","rejected_commit":"d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1","reason":"A named component in free text and geometric feasibility do not establish affirmative dimensional linking intent. Require grounded intent before admission."},
-  {"id":"CAD030","check":"rejected_statement","files":["relation_runtime.py"],"digest":"dd876c4dfe57098dd497c526bc246b7f3e9747444db43d2b64a560e2b82fe1f9","rejected_commit":"d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1","reason":"An unobstructed probe can leave through the side wall. Certify a corresponding circular exit on the opposite face."},
-  {"id":"CAD031","check":"rejected_statement","files":["relation_runtime.py"],"digest":"d4869e7e83770cf486e7b6283839a9c5b004c163aceb901945382ecf52ed9aee","rejected_commit":"d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1","reason":"Opening every slot dimension for prediction discarded user constraints on an already fixed width or length. Preserve existing definitions and infer the open dimension."},
-  {"id":"CAD032","check":"rejected_statement","files":["symbol_pointer.py"],"digest":"4a5ecf87d4befe0f87775a9e3f94fb727f8435b364cce2a32c2c122cf55c2a3f","rejected_commit":"d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1","reason":"The cross product of every bore with every travel dimension produced quadratic work and structurally meaningless hypotheses. Enumerate eligible operands within the feature and role."},
-  {"id":"CAD033","check":"rejected_statement","files":["relation_runtime.py"],"digest":"0c411a5496ae1c4eb96412bb90decb0395d185db4ab854e93a6085c17d2f5545","rejected_commit":"f047c11eb99d412c9d1ea23bf6161fb4d151ecc8","reason":"A through hole can exit a shelf before reaching the global bottom plane. Find a matching opposite circular boundary across opposing faces."},
-  {"id":"CAD034","check":"rejected_statement","files":["quality_gate.py"],"digest":"aefb54ab814a692d36a1f3d98d899d025a799f632d92af325f1b7b91dd4777da","rejected_commit":"f047c11eb99d412c9d1ea23bf6161fb4d151ecc8","reason":"A changing activity marker is not completed work. Bound worker retries using the number of recorded cases."},
-  {"id":"CAD035","check":"rejected_statement","files":["relation_runtime.py"],"digest":"4c3e87e1e1c1805ba74e50e8699c6719e0063b23d96a2f46a18942d092b18867","rejected_commit":"88cc0dab0320e3b66e3bb4ff392d8c4ca722d554","reason":"A separate coaxial rim across an air gap cannot certify a through bore. Trace shared B-rep edges along the cylindrical wall between entrance and exit."},
-  {"id":"CAD036","check":"rejected_statement","files":["relation_runtime.py"],"digest":"e67657c48ab686a5a7a5f0efcb5d4f64e0a87b10ac6517c623593039b31a00f1","rejected_commit":"d62b9844d8f4e9fdb360b9652531c67b77d0ef50","reason":"Checking membership of the two end rims can miss a lateral vent in a long cylinder. Count oriented edge uses and require exactly the two rims as the boundary of the supporting wall."}
+  {
+    "id": "CAD001",
+    "check": "foreign_write",
+    "reason": "Fix the defining algorithm instead of replacing an imported object's state at runtime."
+  },
+  {
+    "id": "CAD002",
+    "check": "call",
+    "values": [
+      "setattr",
+      "delattr",
+      "builtins.setattr",
+      "builtins.delattr",
+      "unittest.mock.patch",
+      "unittest.mock.patch.object",
+      "pytest.MonkeyPatch",
+      "monkeypatch.setattr"
+    ],
+    "reason": "Use an explicit interface or dependency injection instead of a runtime monkey patch."
+  },
+  {
+    "id": "CAD003",
+    "check": "literal_in_function",
+    "files": [
+      "kernel.py"
+    ],
+    "function": "difference",
+    "values": [
+      1e-05
+    ],
+    "reason": "The absolute cubic-mm floor accepted two disjoint 0.012 mm cubes at revision 99dbe7e. Derive the volume error from length precision and boundary area."
+  },
+  {
+    "id": "CAD004",
+    "check": "call",
+    "files": [
+      "local_topology.py"
+    ],
+    "values": [
+      "OCP.BRepLib.BRepLib.UpdateTolerances_s"
+    ],
+    "reason": "Global tolerance propagation enlarged all eight vertices of a box during a one-edge edit. Update the selected edge and its incident vertices only."
+  },
+  {
+    "id": "CAD005",
+    "check": "rejected_statement",
+    "files": [
+      "cad_sequence.py"
+    ],
+    "digest": "b10fb248beff02842ae6473dbbc76db2c0126f06e46aef56b45faf62750b702f",
+    "reason": "Copying the active single-use sketch splits selected vertex identities from the owning face in CadQuery. The four-radius profile lost analytic faces in two public holdout parts."
+  },
+  {
+    "id": "CAD007",
+    "check": "rejected_statement",
+    "files": [
+      "assembly_constraints.py"
+    ],
+    "digest": "ff3018c4a523e3a7113507600b1810790c202c4d5e828cf541956da1fb527404",
+    "rejected_commit": "698d2ae840457ff96fc977844a2966efdb67bf61",
+    "reason": "A remote rail extension hid a thin blind floor when tolerance scaled with the complete pin probes. Bound obstruction per pin to its cross-section and the length precision."
+  },
+  {
+    "id": "CAD008",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "99527d78e2cd9e08c0b71ad04b6f111da7bcf713874ce3252aca2ed84cca6a3d",
+    "rejected_commit": "698d2ae840457ff96fc977844a2966efdb67bf61",
+    "reason": "Separate positive and negative phrase lists misread a negated request to adjust along the tube. Apply polarity to each matched motion phrase."
+  },
+  {
+    "id": "CAD009",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "a215cd6fdfd3f91e6ff776b22c770be9843b613b8883a18326e7779f8b657421",
+    "rejected_commit": "698d2ae840457ff96fc977844a2966efdb67bf61",
+    "reason": "A verbatim quote about a stationary bracket was accepted as evidence of sliding. Check that the quote supports the proposed direction."
+  },
+  {
+    "id": "CAD011",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "3e9b3b3acc688e67ae31aedfa15906e14a162831f41fb0097dc6a95f5a1fc4b6",
+    "rejected_commit": "a0b32644699137432ac9c97086353948dc544bb0",
+    "reason": "Checking only the immediately preceding word lost the polarity of coordinated requirements such as must not move or slide. Carry negation across coordinated verbs and defer ambiguous requests."
+  },
+  {
+    "id": "CAD012",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "48b4720cf2d0b8288136c8632fc53305884b93820494e6bbeb72ad1e17744cf0",
+    "rejected_commit": "88a1a6c61770038ad26f2cdccf346371dfb039d0",
+    "reason": "The restriction on rotating governed a later independent requirement to slide. Scope polarity to the current predicate and its coordination."
+  },
+  {
+    "id": "CAD014",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "83d4d0a544f2f6d5d4f5c986d09f452cf175e1b0c599988ce2f85bae612a70b0",
+    "rejected_commit": "b9b6552cda32af754bbb1e18d7bed38d00cf377d",
+    "reason": "A preceding negation of another predicate excluded sliding in must not be prevented from sliding. Defer unresolved grammatical scope."
+  },
+  {
+    "id": "CAD016",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "228666d59e07276f6f260ae7c9ece83c976029a753ffda1dec3778886313ef0c",
+    "rejected_commit": "c0e48ed0349c798a66a2cdd0e9ed37b499479ef4",
+    "reason": "Neutral adverbs in direct prohibitions, such as must not ever slide, should preserve the prohibition. Keep intervening predicates and focus adverbs during scope validation."
+  },
+  {
+    "id": "CAD017",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "422df00a1c67e6d4f66b395fca55724c6d24d64b6a1ce1f39898e29a16750556",
+    "rejected_commit": "200bbd3579f70fcb38c086ccde8798a308fce0c4",
+    "reason": "Prohibiting free or continuous sliding can permit constrained or intermittent travel. Preserve restrictions on the manner of motion when interpreting negation."
+  },
+  {
+    "id": "CAD018",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "93b76d1420162e902f50cb7425e266a4a608b4f1d607b0d1c9ae552c3a9c0bab",
+    "rejected_commit": "6a25d42a684bb92ffc4d7c4fc8c25f2b426bcbb4",
+    "reason": "Standalone even intensifies a direct prohibition. Verify must not even slide together with qualified and unresolved counterexamples."
+  },
+  {
+    "id": "CAD019",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "a6e640ce86167b02fa8f7e2e418207a88be73d1d29e52ce91374596673399961",
+    "rejected_commit": "e0c9e043c9274a70e1845e67cfc9fc2a3bcb82f4",
+    "reason": "The scope of a prohibition includes the complement after the motion verb. Continuous, bounded or free sliding is qualified whether that qualifier occurs before or after slide."
+  },
+  {
+    "id": "CAD020",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "3cb7bbdc876a1ee30486ce35b113b1b3f901f3561895d28685254c0856038204",
+    "rejected_commit": "c7f7be32ba6db04616a8474228f51344ca52eb18",
+    "reason": "A leading decimal point ended the clause and masked an explicit travel limit. Preserve decimal separators inside the complement."
+  },
+  {
+    "id": "CAD021",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "878b15ba1e290fe2b5b676a1547914be40a626723c644ade274e7920cb886ef0",
+    "rejected_commit": "c7f7be32ba6db04616a8474228f51344ca52eb18",
+    "reason": "A named guide rail was rejected by a closed list of exact datum names. Accept a directional reference while preserving manner, bounds and conditions."
+  },
+  {
+    "id": "CAD022",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "2ed87350e629e4787840a4da6a0eed831f551a5699b76051248cf9f4fd295282",
+    "rejected_commit": "78ce851572d1188535073334b4db56d0cb4fa517",
+    "reason": "The complete 78ce851 datum recognizer accepted a trailing directional qualifier as part of the reference. A common qualifier filter can also be used after a separate directional check."
+  },
+  {
+    "id": "CAD023",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "7d3be6dad3e15d1544bd257b81f641ee38a173be86018805e5e5033f8114c36b",
+    "rejected_commit": "78ce851572d1188535073334b4db56d0cb4fa517",
+    "reason": "Cutting the complement at punctuation discarded a following exception. Check the following clause for conditions before treating a prohibition as unconditional."
+  },
+  {
+    "id": "CAD024",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "b07b7b6060ea090362a2d955c17b208fcb699fcc7f656a7e113106fa5e3ceb4c",
+    "rejected_commit": "44deae349b101544387b57ab4b9a9bf258a00e12",
+    "reason": "An independent inspection sentence beginning After assembly was treated as an exception to an earlier motion prohibition. Distinguish sentence endings from clause boundaries."
+  },
+  {
+    "id": "CAD025",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "32651123132f96752aef17fc7df5609d1ac23cb0e7b358a3eef6b8c6bd93f892",
+    "rejected_commit": "44deae349b101544387b57ab4b9a9bf258a00e12",
+    "reason": "A closed list of noun heads excluded a lower flange in older designs. Preserve customary datum names and recognize terminal motion or state qualifiers."
+  },
+  {
+    "id": "CAD026",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "c8d31781f13793d7780f31e4d71c375b605808389ad1aa808bfcf5176869c39d",
+    "rejected_commit": "fa95cea9c24652a57d1de99151be6d7d0d95084c",
+    "reason": "A sentence-initial transition hid an explicit exception to a motion prohibition. Preserve the exception after a transition."
+  },
+  {
+    "id": "CAD027",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "d90d1db478104f7c0ba1e80945e5afb58bb327ea822c89c4d640fd3ac211f174",
+    "rejected_commit": "fa95cea9c24652a57d1de99151be6d7d0d95084c",
+    "reason": "A terminal inboard or outboard qualifier was treated as the name of the datum. Preserve qualified motion in both directions."
+  },
+  {
+    "id": "CAD028",
+    "check": "rejected_statement",
+    "files": [
+      "design_context.py"
+    ],
+    "digest": "699e96ff343d314e68dafb68968e291534a6f9d0831a6fcef03da3e872e1c3d5",
+    "rejected_commit": "579a9f20e3f32a6de26aa013a28602380cf11752",
+    "reason": "A fronted exception on an independent inspection instruction changed the preceding joint constraint. Recognize the scope of the new instruction."
+  },
+  {
+    "id": "CAD029",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "c74cc7201fd84b792ea1f3bf063adea17f0627ae2d73e102baa3d49e33d2505d",
+    "rejected_commit": "d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1",
+    "reason": "A named component in free text and geometric feasibility do not establish affirmative dimensional linking intent. Require grounded intent before admission."
+  },
+  {
+    "id": "CAD030",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "dd876c4dfe57098dd497c526bc246b7f3e9747444db43d2b64a560e2b82fe1f9",
+    "rejected_commit": "d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1",
+    "reason": "An unobstructed probe can leave through the side wall. Certify a corresponding circular exit on the opposite face."
+  },
+  {
+    "id": "CAD031",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "d4869e7e83770cf486e7b6283839a9c5b004c163aceb901945382ecf52ed9aee",
+    "rejected_commit": "d3c175cb06a07c4f70b8c8ca93a4a6eef98abbd1",
+    "reason": "Opening every slot dimension for prediction discarded user constraints on an already fixed width or length. Preserve existing definitions and infer the open dimension."
+  },
+  {
+    "id": "CAD033",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "0c411a5496ae1c4eb96412bb90decb0395d185db4ab854e93a6085c17d2f5545",
+    "rejected_commit": "f047c11eb99d412c9d1ea23bf6161fb4d151ecc8",
+    "reason": "A through hole can exit a shelf before reaching the global bottom plane. Find a matching opposite circular boundary across opposing faces."
+  },
+  {
+    "id": "CAD035",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "4c3e87e1e1c1805ba74e50e8699c6719e0063b23d96a2f46a18942d092b18867",
+    "rejected_commit": "88cc0dab0320e3b66e3bb4ff392d8c4ca722d554",
+    "reason": "A separate coaxial rim across an air gap cannot certify a through bore. Trace shared B-rep edges along the cylindrical wall between entrance and exit."
+  },
+  {
+    "id": "CAD036",
+    "check": "rejected_statement",
+    "files": [
+      "relation_runtime.py"
+    ],
+    "digest": "e67657c48ab686a5a7a5f0efcb5d4f64e0a87b10ac6517c623593039b31a00f1",
+    "rejected_commit": "d62b9844d8f4e9fdb360b9652531c67b77d0ef50",
+    "reason": "Checking membership of the two end rims can miss a lateral vent in a long cylinder. Count oriented edge uses and require exactly the two rims as the boundary of the supporting wall."
+  },
+  {
+    "id": "CAD-ENV",
+    "check": "deepseek_environment_only",
+    "files": [
+      "deepseek_api.py"
+    ],
+    "reason": "Both decision and environment encoding calls use non-thinking Flash and measured feedback."
+  },
+  {
+    "id": "CAD-PROVIDER",
+    "check": "archived_policy_import",
+    "values": [
+      "torch",
+      "transformers",
+      "workflow_decoder",
+      "local_trace_decoder"
+    ],
+    "reason": "Sequence policy belongs to the configured language-model endpoint."
+  },
+  {
+    "id": "CAD-SLIDING-JSON",
+    "check": "rejected_statement",
+    "files": [
+      "cad_observations.py"
+    ],
+    "digest": "27431f5db55830a62a1f6668db7ea109ecaf5fa0dcd552f480919ba4ccefe67b",
+    "rejected_commit": "bb42b72be870c39338ea0d5d921c5255d5f9c6f6",
+    "reason": "Sliding travel from SolveSpace/NumPy yielded a numpy.bool_ that prevented the real bicycle mount check from entering its JSON feedback and case record. Export the comparison as a native bool."
+  },
+  {
+    "id": "CAD-INTRANET-BINDINGS",
+    "check": "archived_policy_import",
+    "files": [
+      "intranet/__init__.py",
+      "intranet/chat_types.py",
+      "intranet/compiler.py",
+      "intranet/providers.py",
+      "intranet/replay.py",
+      "intranet/server.py",
+      "intranet/session.py",
+      "intranet/sgk.py",
+      "intranet/site.py"
+    ],
+    "values": [
+      "deepseek_api",
+      "cadquery",
+      "OCP",
+      "slvs",
+      "cad_environment",
+      "native_host",
+      "torch",
+      "transformers"
+    ],
+    "reason": "The site profile binds its own model, kernel and optional constraint solver without loading public providers or the research stack."
+  }
 ]

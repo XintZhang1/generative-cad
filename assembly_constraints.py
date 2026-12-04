@@ -6,6 +6,7 @@ from math import pi
 import cadquery as cq
 import numpy as np
 import slvs
+from native_faults import component, BackendFault
 from OCP.gp import gp_Trsf
 
 from kernel import _sketch_lock
@@ -120,7 +121,7 @@ def selected_pair(body, selector, direction, moving=False):
 
 
 def planar_solve(fixed, part, offset=None):
-    with _sketch_lock:
+    with component("constraints"), _sketch_lock:
         slvs.clear_sketch()
         plane = slvs.add_base_2d(1)
         anchors = [
@@ -147,6 +148,8 @@ def planar_solve(fixed, part, offset=None):
         solved = np.array(
             [[slvs.get_param_value(h) for h in point["param"][:2]] for point in pts]
         )
+        if not np.isfinite(solved).all():
+            raise BackendFault("constraints", "nonfinite_solution", "SolveSpace reported success with nonfinite pin coordinates.")
         if solved[1, 0] <= solved[0, 0] or np.max(abs(solved[:, 1])) > EPS:
             raise InterfaceError(
                 "The solved pin correspondence is reversed or off the datum"

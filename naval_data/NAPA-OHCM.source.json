@@ -1,0 +1,15 @@
+{
+  "source_page": "https://3docx.org/en/napa-designer",
+  "download": "https://3docx.org/fileadmin/ocx_schema/3Docx_Models/NAPA/V286/NAPA-OHCM_MID-SHIP-V286.zip",
+  "sha256": "7f64eff2ef7bf5a20ec27d3d49437daa1daf5b2930508e325599bdca161b5416",
+  "archive_bytes": 229031,
+  "xml_bytes": 5194217,
+  "model": "OHCM_MID-SHIP/A",
+  "source_system": "NAPA Steel",
+  "scope": "Independent public midship structural exchange example. Separate vessel from KCS.",
+  "distribution": "The publisher provides the sample for download. No separate model redistribution licence was identified on its download page. Include this manifest and source link in redistributable products.",
+  "xml_element_counts": {"Panel": 35, "Plate": 59, "Stiffener": 34, "NURBSSurface": 86, "CutBy": 13},
+  "plate_thickness_histogram_mm": {"8": 17, "9": 2, "10": 14, "15": 26},
+  "panel_tightness_histogram": {"NonTight": 28, "WaterTight": 7},
+  "panel_functions": {"web_frame": 12, "floor_frame": 12, "longitudinal_girder": 4, "shell": 2, "centerline_bulkhead": 2, "weather_deck": 1, "strength_deck": 1, "inner_bottom_deck": 1}
+}

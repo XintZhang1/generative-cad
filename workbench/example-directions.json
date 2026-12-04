@@ -1,0 +1,172 @@
+{
+  "revision": 26,
+  "round": "af9d90caa4e3442d96dda15c1c202ff1",
+  "statuses": [
+    {
+      "key": "assembly",
+      "status": "ready",
+      "step": {
+        "op": "fuse",
+        "id": "flange",
+        "args": [
+          "@fq6",
+          "@pil"
+        ]
+      }
+    },
+    {
+      "key": "process",
+      "status": "ready",
+      "step": {
+        "op": "cut",
+        "id": "flange",
+        "args": [
+          "@fq6",
+          "@st"
+        ]
+      }
+    },
+    {
+      "key": "weight",
+      "status": "ready",
+      "step": {
+        "op": "cut",
+        "id": "fq7",
+        "args": [
+          "@fq6",
+          "@rt"
+        ]
+      }
+    }
+  ],
+  "attempts": {
+    "process": {
+      "content": "{\"actions\":[{\"op\":\"cut\",\"id\":\"flange\",\"args\":[\"@fq6\",\"@st\"]}]}",
+      "receipt": {
+        "wire_sha256": "854e468abef587d663f3dc3bb6060918be5b1111ed2c81cda938f959a156caaa",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "7f38570b-467b-422d-ad50-66798759f850",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2614,
+        "completion_tokens": 26,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2102,
+        "elapsed_s": 0.5623506999982055
+      }
+    },
+    "assembly": {
+      "content": "{\"actions\":[{\"op\":\"fuse\",\"id\":\"flange\",\"args\":[\"@fq6\",\"@pil\"]}],\"finish\":{\"flange\":\"@flange\"}}",
+      "receipt": {
+        "wire_sha256": "5e3d072a319b3ea0805677f531b3fefea41eef905b7cf261f454575267e817f6",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "33754161-bb85-4a4b-929a-1f1ff526a54a",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2612,
+        "completion_tokens": 38,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2100,
+        "elapsed_s": 0.600295800002641
+      }
+    },
+    "weight": {
+      "content": "{\"actions\":[{\"op\":\"cut\",\"id\":\"fq7\",\"args\":[\"@fq6\",\"@rt\"]}],\"finish\":{\"flange\":\"@fq7\"}}",
+      "receipt": {
+        "wire_sha256": "a3efc0f6e9bb4edb75601ab0cbe0af2190787c934a517ac81f5ea9aa3a8a5a18",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "3116bff1-8759-4c5a-aa5d-a7496eb008b5",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2613,
+        "completion_tokens": 39,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2101,
+        "elapsed_s": 0.7754890000069281
+      }
+    }
+  },
+  "encoding": {
+    "content": "{\"evidence\":\"rev26: no accepted native ops since rev26 history; baseline @fq6 = six mounting bores + central shaft bore open. Requested direction: choose ONE optional construction body as single meaningful native change toward finished flange. Candidates: @pil concentric pilot (construction, top face), @st spotface at bolt_5, @rt blind lightening pocket. No designer edit yet, so no feature committed; keep all through bores open. Outstanding design requirement: select and apply exactly one optional feature then finish as flange. Plan candidates (speculative): fuse @fq6 with @pil OR cut @st spot OR cut @rt into @fq6. No symbols/solids created this revision.\"}",
+    "receipt": {
+      "wire_sha256": "df040e120413a2d942759c50770f4493781b891e2919debd9ae08140bd7ffc65",
+      "model": "DeepSeek-V4.1-Flash",
+      "thinking": "disabled",
+      "purpose": "environment_encoding",
+      "completion_requested": true,
+      "provider_response_received": true,
+      "id": "75b81f33-8830-484c-88c6-4f0911666222",
+      "provider_model": "deepseek-flash",
+      "prompt_tokens": 2072,
+      "completion_tokens": 149,
+      "prompt_cache_hit_tokens": 512,
+      "prompt_cache_miss_tokens": 1560,
+      "elapsed_s": 1.5386002000013832
+    }
+  },
+  "decisions": {
+    "process": {
+      "content": "{\"actions\":[{\"op\":\"cut\",\"id\":\"flange\",\"args\":[\"@fq6\",\"@st\"]}]}",
+      "receipt": {
+        "wire_sha256": "854e468abef587d663f3dc3bb6060918be5b1111ed2c81cda938f959a156caaa",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "7f38570b-467b-422d-ad50-66798759f850",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2614,
+        "completion_tokens": 26,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2102,
+        "elapsed_s": 0.5623506999982055
+      }
+    },
+    "assembly": {
+      "content": "{\"actions\":[{\"op\":\"fuse\",\"id\":\"flange\",\"args\":[\"@fq6\",\"@pil\"]}],\"finish\":{\"flange\":\"@flange\"}}",
+      "receipt": {
+        "wire_sha256": "5e3d072a319b3ea0805677f531b3fefea41eef905b7cf261f454575267e817f6",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "33754161-bb85-4a4b-929a-1f1ff526a54a",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2612,
+        "completion_tokens": 38,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2100,
+        "elapsed_s": 0.600295800002641
+      }
+    },
+    "weight": {
+      "content": "{\"actions\":[{\"op\":\"cut\",\"id\":\"fq7\",\"args\":[\"@fq6\",\"@rt\"]}],\"finish\":{\"flange\":\"@fq7\"}}",
+      "receipt": {
+        "wire_sha256": "a3efc0f6e9bb4edb75601ab0cbe0af2190787c934a517ac81f5ea9aa3a8a5a18",
+        "model": "DeepSeek-V4.1-Flash",
+        "thinking": "disabled",
+        "purpose": "decision",
+        "completion_requested": true,
+        "provider_response_received": true,
+        "id": "3116bff1-8759-4c5a-aa5d-a7496eb008b5",
+        "provider_model": "deepseek-flash",
+        "prompt_tokens": 2613,
+        "completion_tokens": 39,
+        "prompt_cache_hit_tokens": 512,
+        "prompt_cache_miss_tokens": 2101,
+        "elapsed_s": 0.7754890000069281
+      }
+    }
+  }
+}

@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from history import DesignError
+from native_faults import BackendFault, component
 from symbolic import NeedValues
 from local_topology import apply_object, local_tolerance, topology_shape
 from units import POWERS, bound, parameter_names
@@ -94,7 +95,7 @@ def is_sequence(doc):
     return isinstance(doc, dict) and "dialect" in doc
 
 
-def canonical(doc):
+def canonical(doc, *, keep_edits=False):
     if not is_sequence(doc) or not isinstance(doc.get("history"), list):
         raise DesignError("Expected a dialect and an ordered history.")
     if doc["dialect"] != DIALECT:
@@ -113,6 +114,7 @@ def canonical(doc):
 
     as_document({k: result[k] for k in ("bindings", "relations")} | {"history": []})
     ops, seen = [], {}
+    authored = [] if keep_edits else None
     for i, event in enumerate(result["history"]):
         if not isinstance(event, dict) or not isinstance(event.get("op"), str):
             raise ReplayError("invalid_input", i, "?", "Missing operation name.")
@@ -160,7 +162,13 @@ def canonical(doc):
                 if not isinstance(event[field], kind):
                     raise ReplayError("invalid_input", i, op, f"Invalid {field}.")
                 step[field] = walk(event[field], symbolize)
-    result["history"] = ops
+        if authored is not None:
+            entry = dict(event)
+            for field in ("args", "kwargs"):
+                if field in event:
+                    entry[field] = step[field]
+            authored.append(entry)
+    result["history"] = authored if keep_edits else ops
     return result
 
 
@@ -256,6 +264,12 @@ def _execute(document, positions=None, trigger=None):
     import cadquery as cq
     from collections import Counter
 
+    sources = {"source_transition", "step_stock"}.intersection(document)
+    if sources:
+        prefix = next(iter(document["history"]), {})
+        if (len(sources) != 1 or prefix.get("op") != "Workplane" or prefix.get("on") is not None
+                or prefix.get("args") or prefix.get("kwargs") or not isinstance(document[next(iter(sources))], str)):
+            raise DesignError("A native source requires one source identifier and an initial Workplane without arguments.")
     objects = {}
     histories = {}
     prepared = set()
@@ -309,7 +323,16 @@ def _execute(document, positions=None, trigger=None):
 
                 action = partial(local_tolerance, consume(step["on"]))
             elif op in CONSTRUCT and "on" not in step:
-                if "." in op:
+                if op == "Workplane" and i == 0 and ("step_stock" in document or "source_transition" in document):
+                    from functools import partial
+
+                    if "source_transition" in document:
+                        from source_history import workplane
+                        action = partial(workplane, document["source_transition"])
+                    else:
+                        from source_stock import workplane
+                        action = partial(workplane, document["step_stock"])
+                elif "." in op:
                     cls, method = op.split(".")
                     action = getattr(getattr(cq, cls), method)
                 else:
@@ -371,12 +394,20 @@ def _execute(document, positions=None, trigger=None):
                     traced, op, *args, **kwargs
                 )
             else:
-                output = action(*args, **kwargs)
+                if op == "solve":
+                    with component("constraints"):
+                        output = action(*args, **kwargs)
+                else:
+                    output = action(*args, **kwargs)
             output = apply_object(output, prepared)
             objects[step["id"]] = output
-        except (ReplayError, NeedValues):
+        except (ReplayError, NeedValues, BackendFault):
             raise
         except Exception as exc:
+            if isinstance(exc, (SystemError, AssertionError, ArithmeticError)) or type(exc).__name__ in {
+                "Standard_ProgramError", "Standard_NumericError", "Standard_NullObject"
+            }:
+                raise BackendFault("geometry", type(exc).__name__, str(exc)) from exc
             raise ReplayError("operation_failed", i, op, str(exc)) from exc
     result_id = document.get("result")
     if result_id is not None:
@@ -386,7 +417,7 @@ def _execute(document, positions=None, trigger=None):
     try:
         shape, volume = geometry(output)
     except Exception as exc:
-        raise ReplayError("invalid_geometry", i, step["op"], str(exc)) from exc
+        raise BackendFault("geometry", "invalid_geometry", str(exc)) from exc
     exposed = topology_shape(shape) if shape is not None else None
     return Execution(document, objects, output, exposed, volume, shape, histories)
 

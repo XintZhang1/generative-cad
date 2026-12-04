@@ -1,0 +1,82 @@
+{
+  "dialect": "cadquery-2.8",
+  "units": "m",
+  "history": [
+    {
+      "id": "xy",
+      "op": "Workplane",
+      "args": [
+        "XY"
+      ]
+    },
+    {
+      "id": "blank",
+      "op": "cylinder",
+      "on": "xy",
+      "args": [
+        "$height",
+        "$radius"
+      ]
+    },
+    {
+      "id": "top",
+      "op": "faces",
+      "on": "blank",
+      "args": [
+        ">Z"
+      ]
+    },
+    {
+      "id": "plane",
+      "op": "workplane",
+      "on": "top"
+    }
+  ],
+  "bindings": {
+    "height": 0.018,
+    "shaft": 0.012,
+    "seat": 0.024,
+    "recess": 0.004,
+    "radius": 0.028
+  },
+  "quantities": {
+    "height": "length",
+    "shaft": "length",
+    "seat": "length",
+    "recess": "length",
+    "radius": "length"
+  },
+  "context": "Machine the centred stepped seat in the pump seal carrier. The pilot of diameter $shaft passes through. The flat-bottom seal recess has diameter $seat and depth $recess from the top face. Preserve the outside and the lower face.",
+  "drawing_contract": {
+    "schema": "cad-drawing/1",
+    "checks": [
+      {
+        "id": "entry",
+        "op": "axial.opening",
+        "datum": "top",
+        "diameter": "$seat"
+      },
+      {
+        "id": "exit",
+        "op": "axial.opening",
+        "datum": "bottom",
+        "diameter": "$shaft"
+      },
+      {
+        "id": "shoulder",
+        "op": "axial.opening",
+        "datum": "top",
+        "inset": "$recess",
+        "diameter": "$shaft"
+      },
+      {
+        "id": "profile",
+        "op": "axial.profile",
+        "stock": "blank",
+        "pilot": "$shaft",
+        "entry": "$seat",
+        "depth": "$recess"
+      }
+    ]
+  }
+}

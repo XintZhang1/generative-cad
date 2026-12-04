@@ -19,6 +19,7 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopoDS import TopoDS_Compound, TopoDS_Shape
 from OCP.gp import gp_Ax2, gp_Dir, gp_Pnt, gp_Vec
 
+from native_faults import component
 from history import DesignError, group_holes, members, resolve
 
 
@@ -33,7 +34,7 @@ def solved():
 
 @lru_cache(maxsize=512)
 def rectangle(x, y, length, width):
-    with _sketch_lock:
+    with component("constraints"), _sketch_lock:
         slvs.clear_sketch()
         plane = slvs.add_base_2d(1)
         x0, y0 = x - length / 2, y - width / 2
@@ -56,7 +57,7 @@ def rectangle(x, y, length, width):
 
 @lru_cache(maxsize=1024)
 def circle(x, y, radius):
-    with _sketch_lock:
+    with component("constraints"), _sketch_lock:
         slvs.clear_sketch()
         plane = slvs.add_base_2d(1)
         normal = slvs.add_normal_3d(1, 1, 0, 0, 0)

@@ -1,10 +1,6 @@
 cadquery-ocp==7.9.3.1.1
 cadquery==2.8.0
+ezdxf==1.4.5
 slvs==3.3
-torch>=2.7,<3
 numpy>=2,<3
-Pillow>=10.1,<13
 requests>=2.32,<3
-huggingface-hub>=0.30,<2
-pyarrow>=18
-pywin32==311; sys_platform == "win32"

@@ -39,6 +39,28 @@ def issues(source, filename, rules):
             if rule.get("files") and filename not in rule["files"]:
                 continue
             match = False
+            if rule["check"] == "deepseek_environment_only" and isinstance(n, ast.Dict):
+                fields = {
+                    k.value: v
+                    for k, v in zip(n.keys, n.values)
+                    if isinstance(k, ast.Constant)
+                }
+                if "model" in fields and "max_tokens" in fields:
+                    setting = fields.get("thinking")
+                    match = (
+                        "reasoning_effort" in fields
+                        or not isinstance(setting, ast.Dict)
+                        or ast.unparse(setting) != "{'type': 'disabled'}"
+                    )
+            if rule["check"] == "archived_policy_import" and isinstance(
+                n, (ast.Import, ast.ImportFrom)
+            ):
+                names = (
+                    [n.module]
+                    if isinstance(n, ast.ImportFrom)
+                    else [alias.name for alias in n.names]
+                )
+                match = bool(set(names).intersection(rule["values"]))
             if rule["check"] == "rejected_statement" and isinstance(n, ast.stmt):
                 match = fingerprint(n) == rule["digest"]
             if rule["check"] == "call" and isinstance(n, ast.Call):

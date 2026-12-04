@@ -57,9 +57,11 @@ class TopologyTests(unittest.TestCase):
         self.assertAlmostEqual(
             cq.Shape.cast(replay({**tape, "result": "b"}).shape).Area(), math.pi
         )
-        from sequence_corpus import parse_program
 
-        profile = "cq.Workplane().sketch().rect(30, 20).vertices().fillet(2).finalize().extrude(4)"
+        chain = [("Workplane", []), ("sketch", []), ("rect", [30, 20]), ("vertices", []),
+                 ("fillet", [2]), ("finalize", []), ("extrude", [4])]
+        history = [dict(id=f"g{i}", op=op, args=args, **({"on": f"g{i-1}"} if i else {}))
+                   for i, (op, args) in enumerate(chain)]
         expected = (
             cq.Workplane()
             .sketch()
@@ -70,14 +72,15 @@ class TopologyTests(unittest.TestCase):
             .extrude(4)
             .val()
         )
-        result = replay(parse_program("import cadquery as cq\nresult=" + profile))
+        result = replay({"dialect": DIALECT, "units": "mm", "history": history})
         self.assertAlmostEqual(result.volume, expected.Volume())
         self.assertEqual(
             len(cq.Shape.cast(result.shape).Faces()), len(expected.Faces())
         )
-        branched = parse_program(
-            "import cadquery as cq\ns=cq.Sketch().rect(30,20).vertices()\nrounded=s.fillet(2)\nbevel=s.chamfer(2)\nresult=rounded"
-        )
+        branched = {"dialect": DIALECT, "units": "mm", "result": "rounded", "history": [
+            {"id":"sketch","op":"Sketch"}, {"id":"face","on":"sketch","op":"rect","args":[30,20]},
+            {"id":"corners","on":"face","op":"vertices"}, {"id":"rounded","on":"corners","op":"fillet","args":[2]},
+            {"id":"bevel","on":"corners","op":"chamfer","args":[2]}]}
         self.assertAlmostEqual(
             cq.Shape.cast(replay(branched).shape).Area(), expected.Volume() / 4
         )

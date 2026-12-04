@@ -220,12 +220,17 @@ class WorkbenchOperationTests(unittest.TestCase):
         shape = response_format([{"content": json.dumps(event)}])["json_schema"][
             "schema"
         ]["properties"]
-        first = shape["actions"]["items"]["properties"]
+        first = shape["actions"]["items"]["anyOf"][0]["properties"]
         self.assertNotIn("cut", first["op"]["enum"])
-        self.assertIn("$r", first["args"]["items"]["enum"])
+        self.assertEqual(["$r"], first["args"]["items"]["enum"])
         self.assertRegex("r3_stock", first["id"]["pattern"])
         self.assertNotRegex("stock", first["id"]["pattern"])
-        self.assertIn("cut", shape["ahead"]["items"]["properties"]["op"]["enum"])
+        self.assertTrue(
+            any(
+                "cut" in v["properties"]["op"].get("enum", [])
+                for v in shape["ahead"]["items"]["anyOf"]
+            )
+        )
         head = {"op": "cylinder", "id": "r3_stock", "args": ["$r"] * 5}
         tail = {"op": "derive", "id": "r3_half", "args": ["half", "$r"]}
         self.assertEqual(

@@ -355,5 +355,15 @@
       "transformers"
     ],
     "reason": "The site profile binds its own model, kernel and optional constraint solver without loading public providers or the research stack."
+  },
+  {
+    "id": "CAD-7860c64604f9",
+    "check": "rejected_statement",
+    "files": [
+      "intranet/decision_contract.py"
+    ],
+    "digest": "7860c64604f95de3fedb6b5dced2b67f68dbb61cef492d1f00abd145c54b4506",
+    "rejected_commit": "79cf03ffefd8415d1d3e286255c90395fa66fb69",
+    "reason": "In a live CPU-model session the cylinder argument half passed the response grammar and failed compilation. Restrict arithmetic operators to the derive signature and advertise typed body and length references."
   }
 ]

@@ -4,7 +4,7 @@ import json
 
 IDENTIFIER = "[A-Za-z][A-Za-z0-9_]{0,63}"
 NAME = {"type": "string", "pattern": "^" + IDENTIFIER + "$"}
-REFERENCE = {"type": "string", "pattern": "^[$@]" + IDENTIFIER + "$"}
+LENGTH = {"type": "string", "pattern": "^[$]" + IDENTIFIER + "$"}
 BODY = {"type": "string", "pattern": "^@" + IDENTIFIER + "$"}
 
 
@@ -22,7 +22,6 @@ def response_format(messages):
     ops = control["legal_operations"]
     known = ["$" + k for k in control["symbols_already_bound"]]
     bodies = ["@" + k for k in control["existing_bodies"]]
-    math_ops = ["add", "sub", "neg", "half", "twice"]
     prefix = control["fresh_id_prefix"]
     fresh = {
         "type": "string",
@@ -30,38 +29,72 @@ def response_format(messages):
     }
 
     def instruction(first):
-        names = [
-            k
-            for k, params in ops.items()
-            if k != "solve"
-            and (not first or bodies or not any(p.startswith("@") for p in params))
-        ]
-        args = (
-            {"enum": [*known, *bodies, *math_ops]}
-            if first
-            else {"anyOf": [REFERENCE, {"enum": math_ops}]}
-        )
-        action = record(
-            {
-                "id": fresh,
-                "op": {"type": "string", "enum": names},
-                "args": {"type": "array", "items": args},
-            }
-        )
-        if not control.get("can_solve"):
-            return action
-        solve = record(
-            {
-                "op": {"const": "solve"},
-                "unknowns": {"type": "array", "items": NAME, "minItems": 1},
-                "constraints": {
-                    "type": "array",
-                    "items": {"type": "object"},
-                    "minItems": 1,
-                },
-            }
-        )
-        return {"anyOf": [action, solve]}
+        lengths = {"enum": known} if first else LENGTH
+        solids = {"enum": bodies} if first else BODY
+        groups = {}
+        for name, params in ops.items():
+            if name in ("solve", "derive"):
+                continue
+            slots = tuple("body" if p.startswith("@") else "length" for p in params)
+            if first and (
+                ("body" in slots and not bodies) or ("length" in slots and not known)
+            ):
+                continue
+            # Primitives share the same operand type. Keep their names together for the model.
+            group = slots if len(set(slots)) > 1 else slots[:1]
+            groups.setdefault(group, []).append((name, len(slots)))
+        choices = []
+        for slots, signatures in groups.items():
+            arities = [n for _, n in signatures]
+            args = {"type": "array", "minItems": min(arities), "maxItems": max(arities)}
+            types = [solids if s == "body" else lengths for s in slots]
+            if len(types) == 1:
+                args["items"] = types[0]
+            elif types:
+                args["prefixItems"] = types
+            choices.append(
+                record(
+                    {
+                        "id": fresh,
+                        "op": {"enum": [n for n, _ in signatures]},
+                        "args": args,
+                    }
+                )
+            )
+        if "derive" in ops and (known or not first):
+            forms = []
+            for operators, count in (
+                (["half", "twice", "neg"], 1),
+                (["add", "sub"], 2),
+            ):
+                forms.append(
+                    {
+                        "type": "array",
+                        "prefixItems": [{"enum": operators}] + [lengths] * count,
+                        "minItems": count + 1,
+                        "maxItems": count + 1,
+                    }
+                )
+            choices.append(
+                record(
+                    {"op": {"const": "derive"}, "id": fresh, "args": {"anyOf": forms}}
+                )
+            )
+        if control.get("can_solve"):
+            choices.append(
+                record(
+                    {
+                        "op": {"const": "solve"},
+                        "unknowns": {"type": "array", "items": NAME, "minItems": 1},
+                        "constraints": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "minItems": 1,
+                        },
+                    }
+                )
+            )
+        return {"anyOf": choices}
 
     actions = {
         "type": "array",
@@ -82,7 +115,7 @@ def response_format(messages):
                 )
             }
         )
-        proposal = {"anyOf": [proposal, submit]}
+        proposal = {"anyOf": [submit, proposal]}
     return {
         "type": "json_schema",
         "json_schema": {"name": "cad_decision", "schema": proposal},

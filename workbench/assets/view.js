@@ -103,7 +103,7 @@ function strokeLine(ctx, a, b, color, width = 1) {
 }
 function polyDraw(ctx, meshes, camera, width, height, opacity = 0.38) {
   const faces = [];
-  for (const { mesh, ghost } of meshes) {
+  for (const { mesh, ghost, selectedSpan } of meshes) {
     const points = [],
       pixels = [];
     for (let i = 0; i < mesh.p.length; i += 3) {
@@ -122,7 +122,13 @@ function polyDraw(ctx, meshes, camera, width, height, opacity = 0.38) {
         .cross(points[ic].clone().sub(points[ia]))
         .normalize();
       const lit = 0.65 + 0.35 * Math.max(-0.6, n.dot(sun));
-      const rgb = ghost ? [225, 138, 64] : [133, 164, 163];
+      const picked =
+        selectedSpan && i / 3 >= selectedSpan[0] && i / 3 < selectedSpan[1];
+      const rgb = ghost
+        ? [225, 138, 64]
+        : picked
+          ? [61, 163, 180]
+          : [133, 164, 163];
       faces.push({
         p: [a, b, c],
         z: (a[2] + b[2] + c[2]) / 3,
@@ -233,6 +239,47 @@ export class Viewport {
     this.canvas.dataset.renderer = this.renderer ? "webgl" : "software";
     stage.append(this.canvas);
     this.controls = new OrbitControls(this.camera, this.canvas);
+    this.ray = new T.Raycaster();
+    this.picked = null;
+    let start = null;
+    this.canvas.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) {
+        start = null;
+        return;
+      }
+      start = [event.pointerId, event.clientX, event.clientY];
+    });
+    this.canvas.addEventListener("pointercancel", () => {
+      start = null;
+    });
+    this.canvas.addEventListener("pointermove", (event) => {
+      if (
+        start &&
+        Math.hypot(event.clientX - start[1], event.clientY - start[2]) > 4
+      )
+        start = null;
+    });
+    this.canvas.addEventListener("pointerup", (event) => {
+      if (!start || start[0] !== event.pointerId || event.button !== 0) return;
+      start = null;
+      const rect = this.canvas.getBoundingClientRect();
+      this.camera.updateMatrixWorld();
+      this.scene.updateMatrixWorld(true);
+      this.ray.setFromCamera(
+        new T.Vector2(
+          (2 * (event.clientX - rect.left)) / rect.width - 1,
+          1 - (2 * (event.clientY - rect.top)) / rect.height,
+        ),
+        this.camera,
+      );
+      const targets = [...this.parts.values()].map(
+        (group) => group.children[0],
+      );
+      const hit = this.ray.intersectObjects(targets, false)[0];
+      this.onPick?.(
+        hit ? { body: hit.object.parent.name, triangle: hit.faceIndex } : null,
+      );
+    });
     this.controls.enableDamping = false;
     this.controls.minZoom = 0.03;
     this.controls.maxZoom = 90;
@@ -303,6 +350,7 @@ export class Viewport {
     for (const [id, m] of parts)
       if (!this.parts.has(id)) {
         const g = object(m, false);
+        g.name = id;
         this.parts.set(id, g);
         this.scene.add(g);
       }
@@ -355,9 +403,13 @@ export class Viewport {
     this.key.shadow.camera.updateProjectionMatrix();
   }
   orient(view, fit = false) {
-    if (this.baseBounds.isEmpty()) return;
-    const c = this.baseBounds.getCenter(new T.Vector3()),
-      s = this.baseBounds.getSize(new T.Vector3()),
+    const visible =
+      this.baseBounds.isEmpty() && this.ghost
+        ? bounds([this.ghost.userData.mesh])
+        : this.baseBounds;
+    if (visible.isEmpty()) return;
+    const c = visible.getCenter(new T.Vector3()),
+      s = visible.getSize(new T.Vector3()),
       unit = Math.max(s.x, s.y, s.z, 0.001);
     const dir =
       {
@@ -382,6 +434,38 @@ export class Viewport {
     this.controls.update();
     this.draw();
   }
+  setSelection(body, span) {
+    if (this.picked) {
+      this.scene.remove(this.picked);
+      dispose(this.picked);
+      this.picked = null;
+    }
+    for (const part of this.parts.values()) delete part.userData.selectedSpan;
+    const source = this.parts.get(body);
+    if (source) source.userData.selectedSpan = span;
+    const mesh = source?.userData.mesh;
+    if (this.renderer && mesh && span) {
+      const geom = new T.BufferGeometry();
+      const vertices = [];
+      for (const i of mesh.i.slice(span[0] * 3, span[1] * 3))
+        vertices.push(...mesh.p.slice(i * 3, i * 3 + 3).map((n) => n * mm));
+      geom.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+      const mat = new T.MeshBasicMaterial({
+        color: 0x289cbd,
+        opacity: 0.64,
+        transparent: true,
+        side: T.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      this.picked = new T.Mesh(geom, mat);
+      this.picked.renderOrder = 2;
+      this.scene.add(this.picked);
+    }
+    this.draw();
+  }
   setGhost(m) {
     if (this.ghost) {
       this.scene.remove(this.ghost);
@@ -391,6 +475,7 @@ export class Viewport {
     if (m) {
       this.ghost = object(m, true);
       this.scene.add(this.ghost);
+      if (this.baseBounds.isEmpty()) this.orient("iso", true);
     }
     this.setAlpha(this.opacity);
     document.querySelector("#ghost-legend").hidden = !m;

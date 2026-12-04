@@ -36,6 +36,9 @@
         >
           <i class="ti ti-settings"></i>
         </button>
+        <button class="header-button" id="new-project">
+          <i class="ti ti-file-plus"></i><span>新建</span>
+        </button>
         <button class="header-button" id="open-project">
           <i class="ti ti-folder-open"></i><span>打开</span>
         </button>
@@ -98,11 +101,12 @@
             <div class="section-head">
               <h3>工单尺寸</h3>
               <button
-                class="tiny edit-trigger"
-                title="编辑工单尺寸"
-                aria-label="编辑工单尺寸"
+                class="tiny"
+                id="add-datum"
+                title="添加命名尺寸"
+                aria-label="添加命名尺寸"
               >
-                <i class="ti ti-pencil"></i>
+                <i class="ti ti-plus"></i>
               </button>
             </div>
             <div id="dims"></div>
@@ -166,6 +170,22 @@
           <i class="ti ti-layout-sidebar"></i>模型树
         </button>
         <div id="stage-message" hidden></div>
+        <section id="pick-panel" hidden aria-label="拾取尺寸">
+          <div class="pick-head">
+            <strong id="pick-title">面尺寸</strong
+            ><button id="pick-close" class="tiny" aria-label="取消拾取">
+              <i class="ti ti-x"></i>
+            </button>
+          </div>
+          <div id="pick-info"></div>
+          <form id="pick-form">
+            <label for="pick-symbol">驱动尺寸</label
+            ><select id="pick-symbol"></select>
+            <label for="pick-value" id="pick-unit">尺寸 (mm)</label
+            ><input type="number" step="any" id="pick-value" required />
+            <button class="primary" type="submit">应用尺寸</button>
+          </form>
+        </section>
         <div class="view-legend">
           <span><i></i>已提交实体</span
           ><span id="ghost-legend" hidden><i></i>候选预览</span>
@@ -177,7 +197,7 @@
           <button
             class="dock active"
             id="orbit"
-            title="旋转视图"
+            title="点击拾取面，拖动旋转视图"
             aria-label="旋转视图"
           >
             <i class="ti ti-rotate-3d"></i>
@@ -241,6 +261,7 @@
             <span>下一步候选</span><span class="count" id="option-count">0</span
             ><span class="round-status" id="round-status"></span>
           </div>
+          <div id="live-activity" role="status" hidden></div>
           <div id="cards"></div>
           <div id="no-options" hidden></div>
           <section class="preview-controls">

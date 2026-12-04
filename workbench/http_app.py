@@ -77,12 +77,21 @@ def create_ui_app(workbench, token):
                             data["round"],
                             data["key"],
                         )
-                    if action == "edit":
+                    if action == "pick":
+                        return workbench.pick(data["revision"], data["project"], data["body"], data["triangle"])
+                    if action == "new":
+                        return workbench.create(data)
+                    if action == "recent":
+                        return workbench.recent(data["id"])
+                    if action == "maintain":
+                        return workbench.repair()
+                    if action in ("edit", "datum"):
                         return workbench.edit(
                             data["instruction"],
                             data.get("bindings", {}),
                             data["revision"],
                             data["project"],
+                            define=action == "datum",
                         )
                     if action == "configure":
                         return workbench.configure(data)

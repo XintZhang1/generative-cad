@@ -37,6 +37,7 @@ def first_preview(session, state, step):
 def _inspect_step(session, state, step):
     rev, original = state
     if "finish" in step:
+        session.check_finish(step["finish"])
         return {"effect": "finish", "mesh": None, "delta_m3": None}
     checked = session.preview([step], rev)
     if checked["status"] != "checked":
@@ -86,6 +87,7 @@ class AlternativeRound:
         self.decisions, self.enc_receipt = {}, None
         self.attempts = {}
         self.encoding = None
+        self.started, self.failed_receipts = 0, {}
 
     def cancel(self):
         with self._lock:
@@ -97,9 +99,15 @@ class AlternativeRound:
             + " Pick a concrete next action consistent with this direction and the "
             "work order. Reuse available stock and tooling. Each new id must be different from EVERY existing body and symbol, including the final output names already bound."
         )
+        if self.plan.structured and not self.plan.contract["existing_bodies"]:
+            instruction = DIRECTIONS[key][1] + " Begin with the initial stock requested by the designer. The shape, dimensions and datum in the work order take precedence over this direction."
         inputs = self.plan.decisions(
             self.encoding.content, {"id": key, "intent": instruction}
         )
+        with self._lock:
+            if self.cancelled:
+                raise Rejection("STALE")
+            self.started += 1
         turn = model.generate_turn("assist", inputs)
         with self._lock:
             self.attempts[key] = {"content": turn.content, "receipt": turn.receipt}
@@ -112,6 +120,10 @@ class AlternativeRound:
 
     def run(self, model):
         try:
+            with self._lock:
+                if self.cancelled:
+                    return
+                self.started += 1
             code = model.encode_feedback(self.plan.request)
             with self._lock:
                 if self.cancelled:
@@ -137,8 +149,14 @@ class AlternativeRound:
                                 "preview": preview,
                             }
                     except Exception as exc:
+                        if isinstance(exc, ProviderError):
+                            with self._lock:
+                                self.failed_receipts[key] = exc.receipt or {}
                         self._failure(key, exc)
         except Exception as exc:
+            if isinstance(exc, ProviderError):
+                with self._lock:
+                    self.failed_receipts["encoding"] = exc.receipt or {}
             for k in self.keys:
                 self._failure(k, exc)
         finally:
@@ -181,6 +199,39 @@ class AlternativeRound:
                 "status": "failed",
                 "code": code,
                 "detail": detail,
+            }
+
+    def activity(self):
+        with self._lock:
+            success = ([self.enc_receipt] if self.enc_receipt is not None else []) + [
+                a["receipt"] for a in self.attempts.values()
+            ]
+            evidence = [*success, *self.failed_receipts.values()]
+            errors = [
+                row["detail"]
+                for row in self.status.values()
+                if row["status"] == "failed"
+            ]
+            ready = sum(r["status"] == "ready" for r in self.status.values())
+            stage = (
+                ("predicting" if self.encoding else "encoding")
+                if self.busy
+                else ("ready" if ready else "failed")
+            )
+            return {
+                "stage": stage,
+                "sent": self.started,
+                "received": len(success),
+                "verified": ready,
+                "retries": sum(max(0, r.get("http_attempts", 1) - 1) for r in evidence),
+                "cached_tokens": sum(
+                    r.get("prompt_cache_hit_tokens", 0) for r in success
+                ),
+                "provider_model": next(
+                    (r["provider_model"] for r in success if r.get("provider_model")),
+                    None,
+                ),
+                "error": errors[0] if errors else None,
             }
 
     def cards(self):

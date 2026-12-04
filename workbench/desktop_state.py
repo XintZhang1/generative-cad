@@ -5,6 +5,7 @@ import os
 import threading
 import uuid
 from copy import deepcopy
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile, ZIP_DEFLATED
@@ -16,6 +17,8 @@ from intranet.compiler import Rejection, name
 from intranet.providers import ChatCompletions, SolverRegistry
 from intranet.session import EngineeringSession
 from .flange import verify_interface
+from . import operations
+from .picking import inspect_pick
 
 HERE = Path(__file__).resolve().parent
 OPS = {
@@ -87,6 +90,8 @@ def model_for(config, secret):
         config.get("model", ""),
         api_key=secret or os.getenv("CAD_MODEL_API_KEY"),
         thinking_control=config.get("thinking_control", "server"),
+        max_tokens=1536,
+        structured=True,
     )
 
 
@@ -147,7 +152,22 @@ class Workbench:
         settings = self.storage / "model.json"
         if settings.is_file():
             self.config.update(json.loads(settings.read_bytes()))
-        self.secret = None
+        try:
+            self.secret = operations.read_credential(self.storage, self.config)
+        except OSError:
+            self.secret = None
+        self.installation = {}
+        if self.config.get("mode") == "local":
+            self.installation = operations.install(self.storage)
+        self.operation = {"stage": "idle"}
+        self.probe_id = None
+        self.library_id = None
+        self.recent_file = self.storage / "projects" / "index.json"
+        self.recents = (
+            json.loads(self.recent_file.read_bytes())
+            if self.recent_file.is_file()
+            else {}
+        )
         self.round = None
         self.log = []
         self.project_id = ""
@@ -183,6 +203,41 @@ class Workbench:
     def example():
         return json.loads((HERE / "example.json").read_bytes())
 
+    def create(self, data):
+        title, brief = data.get("name"), data.get("brief")
+        if (
+            not isinstance(title, str)
+            or not title.strip()
+            or not isinstance(brief, str)
+            or not brief.strip()
+        ):
+            raise Rejection("INVALID_PROJECT", "请填写工程名称和设计任务")
+        output = name(data.get("output", "part"))
+        bindings = data.get("bindings", {})
+        if not isinstance(bindings, dict) or (
+            "zero" in bindings and bindings["zero"] != 0
+        ):
+            raise Rejection("INVALID_PROJECT", "zero 是零基准")
+        return self.open(
+            {
+                "project": title.strip(),
+                "brief": brief.strip(),
+                "units": "m",
+                "outputs": [output],
+                "bindings": {**bindings, "zero": 0.0},
+            }
+        )
+
+    def recent(self, key):
+        with self.lock:
+            if key not in self.recents:
+                raise Rejection("UNKNOWN_PROJECT")
+            return self.open(
+                json.loads(
+                    (self.storage / "projects" / (key + ".cadproj")).read_bytes()
+                )
+            )
+
     def open(self, data, *, save=True):
         with self.lock:
             saved = isinstance(data, dict) and data.get("schema") == "cad-workbench/1"
@@ -191,9 +246,10 @@ class Workbench:
             try:
                 model = self.provider_factory(self.config, self.secret)
                 verify = self.verification
-                if verify is None and job.get("initial_history") == self.example().get(
+                sample = job.get("initial_history") == self.example().get(
                     "initial_history"
-                ):
+                )
+                if verify is None and sample:
                     verify = verify_interface
                 archived = isinstance(model, ArchivedModel)
                 bound_solver = SolverRegistry() if archived else self.solver
@@ -247,7 +303,25 @@ class Workbench:
             if self.round:
                 self.round.cancel()
             if self.session:
+                snapshot = self.file()
+                atomic_json(
+                    self.storage / "projects" / (self.library_id + ".cadproj"), snapshot
+                )
+                self.recents[self.library_id] = (
+                    snapshot["job"].get("project") or "未命名工程"
+                )
+                atomic_json(self.recent_file, self.recents)
                 self.session.close()
+            stored_key = data.get("library_id") if saved else None
+            self.library_id = (
+                stored_key
+                if isinstance(stored_key, str)
+                and len(stored_key) == 32
+                and all(c in "0123456789abcdef" for c in stored_key)
+                else uuid.uuid4().hex
+            )
+            self.probe_id, self.operation = None, {"stage": "idle"}
+            self.sample = sample
             self.session = new
             self.restore_notice = None
             self.project_id = uuid.uuid4().hex
@@ -265,6 +339,7 @@ class Workbench:
             self._continuation()
             if save:
                 self._save()
+            self._activate()
             return self.state()
 
     @staticmethod
@@ -284,6 +359,7 @@ class Workbench:
         s = self.session
         return {
             "schema": "cad-workbench/1",
+            "library_id": self.library_id,
             "job": deepcopy(s.job),
             "trace": s.trace(),
             "revision": s.revision,
@@ -302,9 +378,18 @@ class Workbench:
                 for k in ("mode", "base_url", "model", "thinking_control")
                 if k in values
             }
-            secret = values.get("api_key") or (
-                self.secret if public == self.config else None
+            same = operations.credential_id(public) == operations.credential_id(
+                self.config
             )
+            try:
+                saved_key = operations.read_credential(self.storage, public)
+            except OSError:
+                saved_key = None
+            secret = (
+                values.get("api_key") or (self.secret if same else None) or saved_key
+            )
+            if public.get("mode") == "local":
+                self.installation = operations.install(self.storage)
             model = self.provider_factory(public, secret)
             bound_solver = (
                 SolverRegistry() if isinstance(model, ArchivedModel) else self.solver
@@ -319,16 +404,117 @@ class Workbench:
             if self.round:
                 self.round.cancel()
             self.round, self.next_card = None, None
+            self.probe_id, self.operation = None, {"stage": "idle"}
+            if "remember_key" in values:
+                operations.save_credential(
+                    self.storage, public, secret, values["remember_key"] is True
+                )
             self.config, self.secret = public, secret
             atomic_json(self.storage / "model.json", public)
             self._save()
+            self._activate(check_idle=True)
             return self.state()
+
+    def repair(self):
+        with self.lock:
+            if self.config.get("mode") != "local":
+                raise Rejection("LOCAL_MODEL_REQUIRED")
+            return self.configure(self.config)
+
+    def _activity(self):
+        return (
+            self.round.activity()
+            if self.round and self.config.get("mode") != "replay"
+            else dict(self.operation)
+        )
+
+    def _write_health(self):
+        if self.config.get("mode") == "local":
+            atomic_json(
+                self.storage / "operations.json",
+                {
+                    **self._activity(),
+                    "model": self.config.get("model"),
+                    "geometry": self.session.capabilities()["geometry"].get("id"),
+                    "solver": self.solver.describe().get("status"),
+                    "skill": self.installation.get("skill"),
+                    "runtime": self.installation.get("runtime"),
+                    "observed_at": datetime.now(timezone.utc).isoformat(
+                        timespec="seconds"
+                    ),
+                },
+            )
+
+    def _activate(self, *, check_idle=False):
+        if self.config.get("mode", "replay") == "replay":
+            return
+        self.probe_id = None
+        s = self.session
+        if s.interface_error:
+            self.operation = {"stage": "blocked", "error": s.interface_error["code"]}
+        elif self.next_card:
+            self.operation = {"stage": "continuation"}
+        elif not s.finished and (s.history or any(s.job["bindings"].values())):
+            try:
+                self.generate(s.revision, self.project_id)
+            except Rejection as exc:
+                self.operation = {"stage": "blocked", "error": str(exc)}
+        elif check_idle:
+            ticket = self.probe_id = uuid.uuid4().hex
+            self.operation = {"stage": "probing", "sent": 1, "received": 0}
+            model = s.model
+
+            def probe():
+                try:
+                    result = model.encode_feedback(
+                        [
+                            {
+                                "role": "system",
+                                "content": "Return a short acknowledgement in your own code.",
+                            },
+                            {
+                                "role": "user",
+                                "content": '{"event":"encode_request","batch":["connection_check"]}',
+                            },
+                        ]
+                    )
+                    status = {
+                        "stage": "connected",
+                        "sent": 1,
+                        "received": 1,
+                        "provider_model": result.receipt.get("provider_model"),
+                    }
+                except Exception as exc:
+                    status = {
+                        "stage": "failed",
+                        "sent": 1,
+                        "received": 0,
+                        "error": str(exc)[:220]
+                        if isinstance(exc, ProviderError)
+                        else type(exc).__name__,
+                    }
+                with self.lock:
+                    if self.probe_id == ticket:
+                        self.probe_id, self.operation = None, status
+                        self._write_health()
+
+            threading.Thread(target=probe, daemon=True, name="cad-connection").start()
+        else:
+            self.operation = {
+                "stage": "complete" if s.finished else "awaiting_dimensions"
+            }
+        self._write_health()
 
     def generate(self, revision, project):
         with self.lock:
             self._current(revision, project)
             if self.session.finished:
                 raise Rejection("PROJECT_COMPLETE")
+            if not self.session.history and not any(
+                self.session.job["bindings"].values()
+            ):
+                raise Rejection("DESIGN_DATUM_REQUIRED", "请先添加至少一个非零设计尺寸")
+            self.probe_id = None
             if self.round and self.round.busy:
                 return self.state()
             if self.config.get("mode") == "replay" and self.round:
@@ -347,7 +533,9 @@ class Workbench:
                 with self.lock:
                     if self.round is r:
                         self.log.append(r.archive())
+                        self.operation = r.activity()
                         self._save()
+                        self._write_health()
 
             threading.Thread(target=finish, name="cad-options", daemon=True).start()
             return self.state()
@@ -414,10 +602,19 @@ class Workbench:
                 "history": s.history,
                 "bindings": s.job["bindings"],
                 "annotations": p.get("annotations", []),
+                "activity": self._activity(),
+                "installation": dict(self.installation),
+                "recents": [
+                    {"id": k, "name": v}
+                    for k, v in reversed(self.recents.items())
+                    if k != self.library_id
+                ],
+                "has_dimensions": bool(s.history or any(s.job["bindings"].values())),
+                "can_replay": self.sample and not s.job.get("edits"),
                 "round": self.round.id
                 if self.round
                 else (self.next_card or {}).get("ticket"),
-                "busy": bool(self.round and self.round.busy),
+                "busy": bool(self.probe_id or (self.round and self.round.busy)),
                 "cards": [self._presentation(c) for c in cards],
                 "completed": bool(s.finished),
                 "choices": [
@@ -457,6 +654,15 @@ class Workbench:
                 raise Rejection("OPTION_NOT_AVAILABLE")
             return row["preview"]["mesh"]
 
+    def pick(self, revision, project, body, triangle):
+        with self.lock:
+            self._current(revision, project)
+            mesh = self.mesh(revision, project, "part", body)
+            s = self.session
+            return inspect_pick(
+                s.job, s.history, s.program.symbols, mesh, body, triangle
+            )
+
     def accept(self, revision, project, round_id, key):
         with self.lock:
             self._current(revision, project)
@@ -486,6 +692,7 @@ class Workbench:
             if result["status"] == "rejected":
                 raise Rejection(result["code"], result["detail"])
             self._continuation()
+            self._activate()
             return self.state()
 
     def _continuation(self):
@@ -508,11 +715,16 @@ class Workbench:
                 self.session._reject(e, offer["next"])
                 self._save()
 
-    def edit(self, instruction, bindings, revision, project):
+    def edit(self, instruction, bindings, revision, project, *, define=False):
         with self.lock:
             self._current(revision, project)
+            if define and (not isinstance(bindings, dict) or len(bindings) != 1):
+                raise Rejection("EXPECTED_ONE_DATUM")
             result = self.session.edit(
-                instruction, bindings=bindings, expected_revision=revision
+                instruction,
+                bindings=bindings,
+                expected_revision=revision,
+                define=define,
             )
             if self.round:
                 self.round.cancel()
@@ -520,7 +732,13 @@ class Workbench:
             self.scene_cache = {}
             self._save()
             if result["status"] == "rejected":
+                self.probe_id, self.operation = (
+                    None,
+                    {"stage": "blocked", "error": result["code"]},
+                )
+                self._write_health()
                 raise Rejection(result["code"], result["detail"])
+            self._activate()
             return self.state()
 
     def export_step(self, selected, revision, project):
@@ -552,6 +770,6 @@ class Workbench:
         with self.lock:
             if self.round:
                 self.round.cancel()
-            self.round = None
+            self.round, self.probe_id = None, None
             self._save()
             self.session.close()

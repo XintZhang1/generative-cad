@@ -1,6 +1,5 @@
 """Deployment-time service bindings. Only the configured model receives CAD context."""
 
-import json
 import math
 import re
 import time
@@ -10,36 +9,46 @@ from urllib.parse import urlsplit
 
 import requests
 
-from .chat_types import ProviderError, IncompleteResponse, ProviderTurn
+from .chat_types import ProviderError, IncompleteResponse, ProviderTurn, TransientProviderError, parse_decision
 from environment_codec import digest, wire_messages
 from .compiler import GEOMETRY_M, Rejection, length, name
+from .decision_contract import response_format
 
 
 class ChatCompletions:
     def __init__(self, base_url, model, *, api_key=None, json_mode=False, max_tokens=4096, timeout=180,
-                 thinking_control="server"):
+                 thinking_control="server", structured=False):
         parsed = urlsplit(base_url)
         if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("An explicit HTTP(S) model base URL is required")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("A deployment model id is required")
-        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.url = base_url.rstrip("/")
+        if not self.url.endswith("/chat/completions"):
+            self.url += "/chat/completions"
         self.model, self.api_key, self.json_mode = model, api_key, json_mode
         self.max_tokens, self.timeout = max_tokens, timeout
         if thinking_control not in ("server", "vllm", "deepseek", "reasoning_effort"):
             raise ValueError("Unknown non-thinking control")
         self.thinking_control = thinking_control
+        self.structured = structured
+        self.format_level = 2
 
     def _complete(self, messages, encoding):
         messages = wire_messages(messages)
-        data = {"model": self.model, "messages": messages, "max_tokens": self.max_tokens}
+        data = {"model": self.model, "messages": messages, "max_tokens": min(self.max_tokens, 384) if encoding else self.max_tokens}
         if self.thinking_control == "vllm":
             data["chat_template_kwargs"] = {"enable_thinking": False}
         elif self.thinking_control == "deepseek":
             data["thinking"] = {"type":"disabled"}
         elif self.thinking_control == "reasoning_effort":
             data["reasoning_effort"] = "none"
-        if not encoding and self.json_mode:
+        if self.structured and not encoding:
+            if self.format_level == 2:
+                data["response_format"] = response_format(messages)
+            elif self.format_level == 1:
+                data["response_format"] = {"type": "json_object"}
+        elif not encoding and self.json_mode:
             data["response_format"] = {"type": "json_object"}
         headers = {"Authorization": "Bearer " + self.api_key} if self.api_key else {}
         receipt = {"wire_sha256": digest(messages), "model": self.model,
@@ -48,14 +57,46 @@ class ChatCompletions:
         try:
             with requests.Session() as http:
                 http.trust_env = False
-                result = http.post(self.url, json=data, headers=headers, timeout=(10, self.timeout), allow_redirects=False)
-                if result.status_code != 200:
-                    raise ProviderError(f"Model HTTP {result.status_code}", receipt=receipt)
+                transient = 0
+                while True:
+                    receipt["http_attempts"] = receipt.get("http_attempts", 0) + 1
+                    try:
+                        result = http.post(self.url, json=data, headers=headers, timeout=(10, self.timeout), allow_redirects=False)
+                    except (requests.ConnectionError, requests.Timeout):
+                        if transient:
+                            raise
+                    else:
+                        receipt["http_status"] = result.status_code
+                        if result.status_code == 200:
+                            break
+                        fmt = data.get("response_format", {}).get("type")
+                        if self.structured and fmt and result.status_code in (400, 422, 501) and any(
+                            word in result.text[:3000].lower() for word in ("response_format", "json_schema", "json schema", "json_object", "grammar", "structured output")
+                        ):
+                            if fmt == "json_schema":
+                                self.format_level = min(self.format_level, 1)
+                                data["response_format"] = {"type":"json_object"}
+                            else:
+                                self.format_level = 0
+                                data.pop("response_format")
+                            continue
+                        if result.status_code not in (408, 429, 500, 502, 503, 504):
+                            hint = {400: "核对请求字段与上下文容量", 401: "检查 API 密钥", 403: "检查模型访问授权",
+                                    404: "检查模型 ID 和接口路径", 413: "请求超过站点容量", 422: "检查非思考模式和请求格式"}.get(result.status_code, "检查模型服务")
+                            raise ProviderError(f"Model HTTP {result.status_code} · {hint}", receipt=receipt)
+                        if transient:
+                            raise TransientProviderError(f"Model HTTP {result.status_code} · 已重试，请检查服务负载", receipt=receipt)
+                    transient += 1
+                    time.sleep(0.5)
                 body = result.json()
+                if data.get("response_format"):
+                    receipt["response_format"] = data["response_format"]["type"]
             row = body["choices"][0]
             content = row["message"]["content"]
             if row.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
-                raise IncompleteResponse("Incomplete model response", receipt=receipt)
+                reason = row.get("finish_reason")
+                detail = reason if reason in ("length", "content_filter", "tool_calls") else "empty or unfinished"
+                raise IncompleteResponse("Incomplete model response: " + detail, receipt=receipt)
             usage = body.get("usage") or {}
             reasoning_tokens = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)
             if (any(row["message"].get(k) for k in ("reasoning","reasoning_content","reasoning_details","analysis"))
@@ -68,9 +109,7 @@ class ChatCompletions:
             cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
             if type(cached) is int:
                 receipt["prompt_cache_hit_tokens"] = cached
-            action = None if encoding else json.loads(content)
-            if not encoding and not isinstance(action, dict):
-                raise ValueError("expected JSON object")
+            action = None if encoding else parse_decision(content)
             return ProviderTurn(action, content, receipt)
         except requests.RequestException as exc:
             raise ProviderError("Model transport: " + type(exc).__name__, receipt=receipt) from None

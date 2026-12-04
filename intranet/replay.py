@@ -4,7 +4,7 @@ import json
 from copy import deepcopy
 
 from environment_codec import authored_frame, digest, pending, wire_messages
-from .chat_types import ProviderTurn
+from .chat_types import ProviderTurn, parse_decision
 from .session import EngineeringSession
 
 
@@ -46,7 +46,7 @@ class RecordedRounds:
         return ProviderTurn(None, self.encoding, {})
 
     def generate_turn(self, task, messages):
-        return ProviderTurn(json.loads(self.decision), self.decision, {})
+        return ProviderTurn(parse_decision(self.decision), self.decision, {})
 
 
 def replay(trace, geometry, verify, *, solver=None):
@@ -64,7 +64,7 @@ def replay(trace, geometry, verify, *, solver=None):
             if event == "encode_request":
                 offered = session.next()
             elif event == "designer_edit":
-                update = session.edit(data["instruction"], bindings=data["bindings_m"])
+                update = session.edit(data["instruction"], bindings=data["bindings_m"], define=data.get("define", False))
                 if update["discarded"] != data["discarded"]:
                     raise ValueError("Speculative suffix mismatch")
                 offered = None

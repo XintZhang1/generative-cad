@@ -151,7 +151,7 @@ class EngineeringSession:
             if self._closed or self.finished:
                 raise Rejection("SESSION_NOT_ACTIVE")
             return planning_input(self.messages, self.revision, self.program, self.job["outputs"],
-                                  self.context_bytes, feedback)
+                                  self.context_bytes, feedback, structured=getattr(self.model, "structured", False))
 
     def adopt(self, revision, inputs, response, batch, receipts, choice):
         """Only an explicit designer confirmation publishes a speculative branch."""
@@ -244,6 +244,22 @@ class EngineeringSession:
         self._invalidate()
         return result
 
+    def check_finish(self, refs):
+        names = self.job["outputs"]
+        if set(refs) != set(names):
+            raise Rejection("OUTPUT_NAMES", ", ".join(names))
+        indexes = {k: reference(v, self.program.bodies, "@") for k, v in refs.items()}
+        if len(set(indexes.values())) != len(indexes):
+            raise Rejection("DUPLICATE_OUTPUT_BODY")
+        for graph in self.job.get("required_constraint_solves", []):
+            solver = self.solver.describe()
+            if solver["status"] != "registered":
+                raise Rejection(solver.get("code", "SOLVER_NOT_REGISTERED"))
+            if {"op": "solve", **graph} not in self.history:
+                raise Rejection("REQUIRED_CONSTRAINTS_UNSOLVED", encode(graph))
+        evidence = self.verify(self.geometry, self.program, indexes, self.job) if self.verify else {}
+        return {"parts": dict(refs), "checks": evidence}
+
     def accept(self, ticket):
         with self._lock:
             if not self._queue or self._ticket != ticket:
@@ -251,21 +267,7 @@ class EngineeringSession:
             step = self._queue[0]
             try:
                 if "finish" in step:
-                    refs = step["finish"]
-                    names = self.job["outputs"]
-                    if set(refs) != set(names):
-                        raise Rejection("OUTPUT_NAMES", ", ".join(names))
-                    indexes = {k: reference(v, self.program.bodies, "@") for k, v in refs.items()}
-                    if len(set(indexes.values())) != len(indexes):
-                        raise Rejection("DUPLICATE_OUTPUT_BODY")
-                    for graph in self.job.get("required_constraint_solves", []):
-                        solver = self.solver.describe()
-                        if solver["status"] != "registered":
-                            raise Rejection(solver.get("code", "SOLVER_NOT_REGISTERED"))
-                        if {"op": "solve", **graph} not in self.history:
-                            raise Rejection("REQUIRED_CONSTRAINTS_UNSOLVED", encode(graph))
-                    evidence = self.verify(self.geometry, self.program, indexes, self.job) if self.verify else {}
-                    self.finished = {"parts": dict(refs), "checks": evidence}
+                    self.finished = self.check_finish(step["finish"])
                 else:
                     candidate = self.program.copy()
                     details = self._apply(candidate, step)
@@ -299,7 +301,7 @@ class EngineeringSession:
         measurements, _ = self.geometry.inspect(revised.commands)
         return revised, solved, measurements
 
-    def edit(self, instruction, *, bindings=None, expected_revision=None):
+    def edit(self, instruction, *, bindings=None, expected_revision=None, define=False):
         """Designer UI entry point. Recompile all dependencies before replacing the document."""
         if not isinstance(instruction, str) or not instruction.strip():
             raise Rejection("EMPTY_DESIGNER_EDIT")
@@ -311,7 +313,9 @@ class EngineeringSession:
             binding_updates = dict(bindings or {})
             values = {**self.job["bindings"], **binding_updates}
             try:
-                if binding_updates.keys() - self.job["bindings"].keys():
+                if define and binding_updates.keys() & (self.program.symbols.keys() | self.program.bodies.keys()):
+                    raise Rejection("DUPLICATE_ID")
+                if not define and binding_updates.keys() - self.job["bindings"].keys():
                     raise Rejection("UNKNOWN_DESIGN_DATUM")
                 revised, solved, measurements = self.rebuild(self.history, values)
             except Rejection as exc:
@@ -325,6 +329,7 @@ class EngineeringSession:
             self.job.setdefault("edits", []).append(instruction)
             self.revision += 1
             self._event("designer_edit", instruction=instruction, bindings_m=binding_updates, discarded=discarded,
+                        **({"define": True} if define else {}),
                         rebuilt={k: measurements[i] for k, i in revised.bodies.items()}, solved=solved)
             return {"status": "revised", "discarded": discarded, "revision": self.revision}
 

@@ -1429,3 +1429,118 @@ dialog::backdrop {
     left: 27px;
   }
 }
+
+.dim-edit {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+.dim-edit:hover,
+.dim-edit:focus-visible {
+  background: #edf3ee;
+}
+#dims details summary {
+  cursor: pointer;
+  font-size: 12px;
+  color: #50635b;
+  padding: 8px 0;
+}
+#pick-panel {
+  position: absolute;
+  left: 18px;
+  bottom: 76px;
+  z-index: 5;
+  width: min(285px, calc(100% - 36px));
+  border: 1px solid #b0bdb3;
+  background: #fbfcf8;
+  border-radius: 9px;
+  padding: 12px 14px;
+  box-shadow: 0 7px 24px #29463525;
+}
+.pick-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+#pick-info,
+#pick-form label {
+  font-size: 12px;
+  color: #4c6559;
+}
+#pick-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+#pick-form select,
+#pick-form label:first-child,
+#pick-form button {
+  grid-column: 1/-1;
+}
+#pick-form input,
+#pick-form select {
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #233c30;
+  padding: 5px 7px;
+  border: 1px solid #b7c7bd;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+}
+#pick-form input {
+  width: 92px;
+}
+#pick-form .primary {
+  padding: 6px 10px;
+}
+.datum-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+#modal-body .remember-key {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#modal-body .remember-key input {
+  width: auto;
+}
+#modal-body {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+#live-activity {
+  display: grid;
+  gap: 3px;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-left: 3px solid #45806a;
+  background: #eff5ef;
+  border-radius: 3px;
+  font-size: 12px;
+}
+#live-activity small,
+#live-activity p {
+  margin: 0;
+  color: #536459;
+  overflow-wrap: anywhere;
+}
+#live-activity[data-stage="failed"],
+#live-activity[data-stage="blocked"] {
+  border-color: #b78041;
+  background: #fff5e5;
+}
+.dialog-error {
+  color: #9d3726;
+  font-size: 13px;
+}

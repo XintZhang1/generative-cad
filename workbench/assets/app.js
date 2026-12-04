@@ -82,6 +82,12 @@ async function mutate(path, data) {
     return true;
   } catch (e) {
     toast(e.message);
+    if (modal.open) {
+      const issue = $("#dialog-error") || el("p", "dialog-error");
+      issue.id = "dialog-error";
+      issue.textContent = e.message;
+      body.append(issue);
+    }
     try {
       await apply(await api("state"));
     } catch {}
@@ -96,11 +102,15 @@ function poll() {
   if (state?.busy)
     pollTimer = setTimeout(async () => {
       try {
-        await apply(await api("state"));
+        const old = state;
+        const next = await api("state");
+        if (!working && old === state) await apply(next);
+        else poll();
       } catch (e) {
         toast(e.message);
+        poll();
       }
-    }, 280);
+    }, 350);
 }
 function mesh(kind, key) {
   const s = state,
@@ -145,7 +155,7 @@ async function updateScene(fit) {
     $("#stage-message").hidden = Boolean(parts.size);
     $("#stage-message").textContent = state.roots.length
       ? "实体已隐藏"
-      : "当前工程尚无实体";
+      : "空工程 · 采纳第一步后在此显示实体";
     await updateGhost();
   } catch (e) {
     if (current === epoch) toast(e.message);
@@ -157,11 +167,15 @@ async function updateGhost() {
     card = state?.cards.find((c) => c.key === key);
   if (!key || !card?.has_mesh) {
     view.setGhost(null);
+    $("#stage-message").hidden = Boolean(view.parts.size);
     return;
   }
   try {
     const m = await mesh("option", key);
-    if (selected === key && state.round === round) view.setGhost(m);
+    if (selected === key && state.round === round) {
+      view.setGhost(m);
+      if (m) $("#stage-message").hidden = true;
+    }
   } catch (e) {
     if (selected === key) toast(e.message);
   }
@@ -225,20 +239,23 @@ function tree() {
     stock_h: ["底板厚度", 1],
     bore_radius: ["孔半径", 1],
   };
-  let items = Object.entries(mapping)
-    .filter(([k]) => k in state.bindings)
-    .map(([k, [title, f]]) => [title, state.bindings[k] * f]);
-  if (!items.length)
-    items = Object.entries(state.bindings)
-      .filter(([k, v]) => v !== 0)
-      .slice(0, 4);
-  for (const [name, v] of items.slice(0, 4)) {
-    const div = el("div", "dim-row");
-    const b = el("b", null, Number((v * 1000).toFixed(3)).toString());
+  const entries = Object.keys(state.bindings).sort(
+    (a, b) => Number(b in mapping) - Number(a in mapping),
+  );
+  const more = el("details"),
+    summary = el("summary", null, "其余工单尺寸");
+  more.append(summary);
+  entries.forEach((key, i) => {
+    const [label, factor] = mapping[key] || [key, 1];
+    const row = el("button", "dim-row dim-edit");
+    row.type = "button";
+    const b = el("b", null, formatMm(state.bindings[key] * factor));
     b.append(el("small", null, "mm"));
-    div.append(el("span", null, name), b);
-    dims.append(div);
-  }
+    row.append(el("span", null, label), b);
+    row.onclick = () => datumEditor(key, label, factor);
+    (i < 4 ? dims : more).append(row);
+  });
+  if (entries.length > 4) dims.append(more);
 }
 function describe(c) {
   if (c.status === "duplicate") return "与同轮另一方向的几何结果相同。";
@@ -354,7 +371,8 @@ function controls() {
   const chosen = state.cards.find(
     (c) => c.key === selected && c.status === "ready",
   );
-  $("#confirm").disabled = !chosen || state.busy || working || Boolean(state.interface_error);
+  $("#confirm").disabled =
+    !chosen || state.busy || working || Boolean(state.interface_error);
   $("#confirm").setAttribute("aria-busy", String(working));
   $("#selection-note span").textContent = chosen
     ? chosen.effect === "finish"
@@ -364,14 +382,16 @@ function controls() {
         : "当前为半透明预览，采纳后写入历史。"
     : "选择一个方向，在模型上查看叠加效果。";
   $("#alpha").disabled = !chosen?.has_mesh;
-  $("#generate").disabled = state.busy || working || state.completed || Boolean(state.interface_error);
+  $("#generate").disabled =
+    state.busy || working || state.completed || Boolean(state.interface_error);
   $("#generate span").textContent = state.busy
     ? "生成中"
-    : state.mode === "replay" && state.cards.length
-      ? "切换模型"
+    : state.mode === "replay" && (state.cards.length || !state.can_replay)
+      ? "连接模型"
       : state.cards.length
         ? "重新生成"
         : "生成候选";
+  activity();
   $("#round-status").textContent = state.busy
     ? "计算中"
     : state.round
@@ -380,15 +400,18 @@ function controls() {
   $("#option-count").textContent = String(
     state.cards.filter((c) => c.status === "ready").length,
   );
-  $("#foot-state").textContent = state.interface_error ? "工程待重新验证" : state.busy
-    ? "预测中"
-    : chosen
-      ? "预览中"
-      : state.completed
-        ? "已完成"
-        : "就绪";
+  $("#foot-state").textContent = state.interface_error
+    ? "工程待重新验证"
+    : state.busy
+      ? "预测中"
+      : chosen
+        ? "预览中"
+        : state.completed
+          ? "已完成"
+          : "就绪";
 }
 async function apply(next) {
+  const firstBody = !state?.roots.length && next.roots.length > 0;
   const newProject = state?.id !== next.id,
     newRev = newProject || state?.revision !== next.revision,
     newRound = newRev || state?.round !== next.round;
@@ -398,6 +421,7 @@ async function apply(next) {
     thumbMeshes.clear();
   }
   if (newRev) {
+    clearPick();
     meshes.clear();
     if (newProject) {
       hiddenParts.clear();
@@ -434,14 +458,20 @@ async function apply(next) {
   };
   if (newProject && state.restore_notice)
     toast("求解接口暂不可用，已保留原工程：" + state.restore_notice.file);
-  $("#solver").textContent = solver.status === "registered"
-    ? [solver.id, solver.version].filter(Boolean).join(" ")
-    : (status[solver.code] || (solver.status === "unavailable" ? "接口不可用" : "未注册"));
+  $("#solver").textContent =
+    solver.status === "registered"
+      ? [solver.id, solver.version].filter(Boolean).join(" ")
+      : status[solver.code] ||
+        (solver.status === "unavailable" ? "接口不可用" : "未注册");
   $("#solver").title = [
-    solver.id, solver.code,
-    ...Object.entries(solver.dimensions || {}).map(([d, v]) =>
-      d + "D · " + (v.code || v.constraints.join(", "))),
-  ].filter(Boolean).join(" / ");
+    solver.id,
+    solver.code,
+    ...Object.entries(solver.dimensions || {}).map(
+      ([d, v]) => d + "D · " + (v.code || v.constraints.join(", ")),
+    ),
+  ]
+    .filter(Boolean)
+    .join(" / ");
   $("#model-label").textContent = {
     replay: "离线案例回放",
     local: state.model || "内网模型",
@@ -451,14 +481,14 @@ async function apply(next) {
   $("#saved-label").textContent = "本地已保存";
   if (newRev) {
     tree();
-    await updateScene(newProject);
+    await updateScene(newProject || firstBody);
   }
   cards();
   controls();
   poll();
 }
 async function goGenerate() {
-  if (state.mode === "replay" && state.cards.length) {
+  if (state.mode === "replay" && (state.cards.length || !state.can_replay)) {
     settings();
     return;
   }
@@ -532,7 +562,17 @@ function settings() {
   model.value = cfg.model || "";
   pass.type = "password";
   pass.autocomplete = "off";
-  pass.placeholder = "可选，仅在本次运行中使用";
+  pass.placeholder = "可选，留空沿用此部署的凭据";
+  const remember = el("input");
+  remember.type = "checkbox";
+  remember.checked = true;
+  const saved = el("label", "remember-key");
+  saved.append(remember, document.createTextNode("在此 Windows 账户记住密钥"));
+  const repair = el("button", "dialog-option", "检查并修复当前连接");
+  repair.type = "button";
+  repair.onclick = async () => {
+    if (await mutate("maintain", {})) modal.close();
+  };
   const strategy = optionInput(
     [
       ["server", "服务端已关闭思考"],
@@ -550,9 +590,24 @@ function settings() {
   );
   const k = field("API 密钥", pass);
   const hint = el("p", "help");
+  const setup = el("p", "help");
+  const dep = state.installation?.runtime;
+  if (state.installation?.installed)
+    setup.textContent =
+      "内网运维 skill 已安装" +
+      (dep?.status === "checked"
+        ? " · 已校验 " +
+          dep.checked +
+          " 个依赖文件，修复 " +
+          dep.repaired +
+          " 个"
+        : "");
   const vis = () => {
     group.hidden = mode.value !== "local";
     k.hidden = mode.value === "replay";
+    saved.hidden = k.hidden;
+    setup.hidden = mode.value !== "local" || !setup.textContent;
+    repair.hidden = mode.value !== "local" || cfg.mode !== "local";
     hint.textContent =
       mode.value === "replay"
         ? "该案例使用随包保存的真实预测，可离线选择与采纳。"
@@ -562,8 +617,8 @@ function settings() {
   vis();
   showModal(
     "模型连接",
-    [field("预测来源", mode), group, k, hint],
-    "保存连接",
+    [field("预测来源", mode), group, k, saved, hint, setup, repair],
+    "保存并连接",
     async () => {
       if (
         mode.value === "local" &&
@@ -579,10 +634,15 @@ function settings() {
           model: model.value.trim(),
           thinking_control: strategy.value,
           api_key: pass.value,
+          remember_key: remember.checked,
         })
       ) {
         modal.close();
-        toast("模型配置已保存");
+        toast(
+          mode.value === "replay"
+            ? "已切换到案例回放"
+            : "已保存，可在推理活动中查看连接结果",
+        );
       }
     },
   );
@@ -642,6 +702,257 @@ function edit() {
   );
 }
 all(".edit-trigger").forEach((b) => (b.onclick = edit));
+const formatMm = (metres) => Number((metres * 1000).toFixed(8)).toString();
+function activity() {
+  const node = $("#live-activity"),
+    a = state.activity || {};
+  node.hidden = state.mode === "replay";
+  if (node.hidden) return;
+  const titles = {
+    encoding: "模型正在编码工程环境",
+    predicting: "已收到编码，正在预测候选",
+    ready: "候选已通过验证",
+    probing: "正在向模型发送连接探测",
+    connected: "模型已实际响应",
+    failed: "本轮推理失败",
+    awaiting_dimensions: "等待设计尺寸",
+    continuation: "后续步骤已预计算",
+    complete: "工程已完成",
+    blocked: "工程检查未通过",
+    idle: "等待请求",
+  };
+  node.dataset.stage = a.stage;
+  const title = el("strong", null, titles[a.stage] || "等待请求");
+  const facts = el(
+    "small",
+    null,
+    [
+      a.provider_model,
+      a.sent != null
+        ? "请求 " + a.sent + " · 有效回包 " + (a.received || 0)
+        : "",
+      a.verified != null ? "可选 " + a.verified : "",
+      a.retries ? "重试 " + a.retries : "",
+      a.cached_tokens ? "缓存 " + a.cached_tokens + " tokens" : "",
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  );
+  node.replaceChildren(title, facts);
+  if (a.error) node.append(el("p", null, a.error));
+  if (!state.has_dimensions && !state.completed)
+    node.append(el("p", null, "添加第一个非零设计尺寸后开始生成。"));
+}
+function datumEditor(key = null, label = key, factor = 1) {
+  const base = payload(),
+    sym = el("input"),
+    value = el("input");
+  sym.value = key || "";
+  sym.required = true;
+  sym.pattern = "[A-Za-z][A-Za-z0-9_]{0,63}";
+  sym.placeholder = "例如 bore_diameter";
+  value.type = "number";
+  value.step = "any";
+  value.required = true;
+  if (key) value.value = formatMm(state.bindings[key] * factor);
+  showModal(
+    key ? "修改" + label : "添加命名尺寸",
+    [
+      ...(key ? [el("p", "help", "驱动参数 $" + key)] : [field("符号名", sym)]),
+      field("尺寸 (mm)", value),
+    ],
+    key ? "应用尺寸" : "添加尺寸",
+    async () => {
+      if (
+        await mutate(key ? "edit" : "datum", {
+          ...base,
+          instruction:
+            (key ? "修改 " : "添加 ") +
+            "$" +
+            sym.value +
+            "，" +
+            (label || sym.value) +
+            " = " +
+            value.value +
+            " mm",
+          bindings: { [sym.value]: Number(value.value) / 1000 / factor },
+        })
+      )
+        modal.close();
+    },
+  );
+  (key ? value : sym).focus();
+}
+$("#add-datum").onclick = () => datumEditor();
+let pickEpoch = 0,
+  picked = null,
+  pickOptions = [];
+function clearPick() {
+  ++pickEpoch;
+  picked = null;
+  pickOptions = [];
+  view.setSelection(null, null);
+  $("#pick-panel").hidden = true;
+}
+function selectDimension() {
+  const item = pickOptions[Number($("#pick-symbol").value)];
+  if (!item) return;
+  $("#pick-unit").textContent = item.direct
+    ? item.d.label + " (mm)"
+    : "驱动参数 $" + item.key + " (mm)";
+  $("#pick-value").value = formatMm(state.bindings[item.key] * item.factor);
+}
+$("#pick-symbol").onchange = selectDimension;
+$("#pick-close").onclick = clearPick;
+view.onPick = async (hit) => {
+  clearPick();
+  if (!hit || !state || working) return;
+  const version = pickEpoch,
+    base = payload();
+  try {
+    const info = await api("pick", { ...base, ...hit });
+    if (
+      version !== pickEpoch ||
+      base.project !== state.id ||
+      base.revision !== state.revision
+    )
+      return;
+    picked = { ...base, ...hit };
+    view.setSelection(hit.body, info.triangles);
+    $("#pick-title").textContent =
+      "拾取面 · " +
+      hit.body +
+      (info.face == null ? "" : " / " + (info.face + 1));
+    const select = $("#pick-symbol");
+    select.replaceChildren();
+    for (const d of info.dimensions)
+      for (const key of d.bindings) {
+        const direct = key === d.symbol,
+          factor = direct ? d.factor : 1;
+        const opt = el(
+          "option",
+          null,
+          d.label +
+            " " +
+            formatMm(d.value_m * d.factor) +
+            " mm · " +
+            d.feature +
+            " · $" +
+            key,
+        );
+        opt.value = String(pickOptions.length);
+        select.append(opt);
+        pickOptions.push({ d, key, direct, factor });
+      }
+    $("#pick-info").textContent = pickOptions.length
+      ? ""
+      : info.dimensions.length
+        ? "该面由约束求解驱动，可在工单中修改约束输入。"
+        : "该面尚无可追溯的驱动尺寸。";
+    $("#pick-form").hidden = !pickOptions.length;
+    $("#pick-panel").hidden = false;
+    selectDimension();
+  } catch (e) {
+    if (version === pickEpoch) toast(e.message);
+  }
+};
+$("#pick-form").onsubmit = async (event) => {
+  event.preventDefault();
+  const item = pickOptions[Number($("#pick-symbol").value)];
+  if (!picked || !item) return;
+  const mm = Number($("#pick-value").value);
+  const ok = await mutate("edit", {
+    revision: picked.revision,
+    project: picked.project,
+    instruction:
+      "拾取 @" +
+      picked.body +
+      " 的 " +
+      item.d.feature +
+      "，修改 $" +
+      item.key +
+      " 的" +
+      (item.direct ? item.d.label : "驱动值") +
+      "为 " +
+      mm +
+      " mm",
+    bindings: { [item.key]: mm / 1000 / item.factor },
+  });
+  if (ok) toast("已重建实体并更新尺寸");
+};
+function newProject() {
+  const title = el("input"),
+    brief = el("textarea"),
+    out = el("input"),
+    rows = el("div", "datum-rows"),
+    add = el("button", "secondary", "添加一行尺寸");
+  title.required = brief.required = out.required = true;
+  title.placeholder = "例如 检验工装";
+  brief.placeholder = "零件用途、设计阶段和交付要求";
+  out.value = "part";
+  out.pattern = "[A-Za-z][A-Za-z0-9_]{0,63}";
+  add.type = "button";
+  const addRow = () => {
+    const row = el("div", "datum-row"),
+      symbol = el("input"),
+      val = el("input"),
+      remove = el("button", "tiny", "×");
+    remove.type = "button";
+    symbol.setAttribute("aria-label", "尺寸符号");
+    symbol.placeholder = "符号，如 shaft_r";
+    symbol.pattern = out.pattern;
+    val.type = "number";
+    val.step = "any";
+    val.placeholder = "mm";
+    val.setAttribute("aria-label", "尺寸值 mm");
+    remove.setAttribute("aria-label", "移除此尺寸");
+    remove.onclick = () => row.remove();
+    row.append(symbol, val, remove);
+    rows.append(row);
+  };
+  add.onclick = addRow;
+  addRow();
+  showModal(
+    "新建工程",
+    [
+      field("工程名称", title),
+      field("设计任务", brief),
+      field("输出名", out),
+      el("label", null, "初始命名尺寸 (mm)"),
+      rows,
+      add,
+    ],
+    "创建工程",
+    async () => {
+      const bindings = Object.create(null);
+      for (const row of rows.children) {
+        const [symbol, val] = row.querySelectorAll("input"),
+          k = symbol.value.trim();
+        if (!k && !val.value) continue;
+        if (!k || !val.value || Object.hasOwn(bindings, k) || k === "zero") {
+          symbol.setCustomValidity(
+            "请填写一个未使用的符号及对应尺寸，zero 已预留",
+          );
+          symbol.reportValidity();
+          symbol.setCustomValidity("");
+          return;
+        }
+        bindings[k] = Number(val.value) / 1000;
+      }
+      if (
+        await mutate("new", {
+          name: title.value.trim(),
+          brief: brief.value.trim(),
+          output: out.value.trim(),
+          bindings,
+        })
+      )
+        modal.close();
+    },
+  );
+  title.focus();
+}
+$("#new-project").onclick = newProject;
 function openProject() {
   const load = el("button", "dialog-option"),
     sample = el("button", "dialog-option");
@@ -658,12 +969,22 @@ function openProject() {
       if (state.mode === "replay") await mutate("generate", payload());
     }
   };
+  const recent = state.recents.map((r) => {
+    const b = el("button", "dialog-option");
+    b.type = "button";
+    b.append(icon("history"), el("span", null, r.name));
+    b.onclick = async () => {
+      if (await mutate("recent", { id: r.id })) modal.close();
+    };
+    return b;
+  });
   showModal(
     "打开工程",
     [
       load,
       sample,
-      el("p", "help", "可先从“导出”保存当前工程，在其他内网工作站继续。"),
+      ...(recent.length ? [el("label", null, "最近工程"), ...recent] : []),
+      el("p", "help", "工程自动保存在本机，也可从“导出”保存到其他工作站。"),
     ],
     null,
     null,
@@ -804,10 +1125,15 @@ all("[data-close-panel]").forEach(
   (b) => (b.onclick = () => b.closest("aside").classList.remove("open")),
 );
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !modal.open && picked) {
+    clearPick();
+    return;
+  }
   if (modal.open || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName))
     return;
   if (e.key.toLowerCase() === "f") $("#fit").click();
   if (e.key === "Escape") {
+    clearPick();
     selected = null;
     cards();
     controls();

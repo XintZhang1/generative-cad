@@ -1,0 +1,123 @@
+"""Deployment-time service bindings. Only the configured model receives CAD context."""
+
+import json
+import math
+import time
+from copy import deepcopy
+from urllib.parse import urlsplit
+
+import requests
+
+from .chat_types import ProviderError, IncompleteResponse, ProviderTurn
+from environment_codec import digest, wire_messages
+from .compiler import GEOMETRY_M, Rejection, length, name
+
+
+class ChatCompletions:
+    def __init__(self, base_url, model, *, api_key=None, json_mode=False, max_tokens=4096, timeout=180):
+        parsed = urlsplit(base_url)
+        if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
+            raise ValueError("An explicit HTTP(S) model base URL is required")
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("A deployment model id is required")
+        self.url = base_url.rstrip("/") + "/chat/completions"
+        self.model, self.api_key, self.json_mode = model, api_key, json_mode
+        self.max_tokens, self.timeout = max_tokens, timeout
+
+    def _complete(self, messages, encoding):
+        messages = wire_messages(messages)
+        data = {"model": self.model, "messages": messages, "max_tokens": self.max_tokens}
+        if not encoding and self.json_mode:
+            data["response_format"] = {"type": "json_object"}
+        headers = {"Authorization": "Bearer " + self.api_key} if self.api_key else {}
+        receipt = {"wire_sha256": digest(messages), "model": self.model,
+                   "purpose": "environment_encoding" if encoding else "decision"}
+        start = time.monotonic()
+        try:
+            with requests.Session() as http:
+                http.trust_env = False
+                result = http.post(self.url, json=data, headers=headers, timeout=(10, self.timeout), allow_redirects=False)
+                if result.status_code != 200:
+                    raise ProviderError(f"Model HTTP {result.status_code}", receipt=receipt)
+                body = result.json()
+            row = body["choices"][0]
+            content = row["message"]["content"]
+            if row.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
+                raise IncompleteResponse("Incomplete model response", receipt=receipt)
+            usage = body.get("usage") or {}
+            receipt["provider_model"] = body.get("model")
+            for k in ("prompt_tokens", "completion_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
+                if type(usage.get(k)) is int:
+                    receipt[k] = usage[k]
+            cached = (usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+            if type(cached) is int:
+                receipt["prompt_cache_hit_tokens"] = cached
+            action = None if encoding else json.loads(content)
+            if not encoding and not isinstance(action, dict):
+                raise ValueError("expected JSON object")
+            return ProviderTurn(action, content, receipt)
+        except requests.RequestException as exc:
+            raise ProviderError("Model transport: " + type(exc).__name__, receipt=receipt) from None
+        except (KeyError, ValueError, TypeError, IndexError) as exc:
+            raise IncompleteResponse("Invalid chat completion: " + type(exc).__name__, receipt=receipt) from None
+        finally:
+            receipt["elapsed_s"] = time.monotonic() - start
+
+    def encode_feedback(self, messages):
+        return self._complete(messages, True)
+
+    def generate_turn(self, task, messages):
+        if task != "assist":
+            raise ValueError("Unknown task")
+        return self._complete(messages, False)
+
+
+class SolverRegistry:
+    """Register a site's trusted Python adapter at application startup, outside model tools."""
+
+    def __init__(self):
+        self._adapter = None
+        self._info = None
+
+    def register(self, adapter):
+        info = adapter.describe()
+        if (not isinstance(info, dict) or info.get("protocol") != "cad-constraints/1" or info.get("units") != "m"
+            or not isinstance(info.get("version"), str) or not info["version"].strip()
+            or not isinstance(info.get("id"), str) or not info["id"].strip()
+            or not isinstance(info.get("constraints"), list) or not info["constraints"]
+            or not all(isinstance(k, str) and k for k in info["constraints"]) or not callable(getattr(adapter, "solve", None))):
+            raise ValueError("Incompatible constraint adapter description")
+        if self._adapter is not None:
+            raise ValueError("A solver is already registered")
+        self._info = {k: deepcopy(info[k]) for k in ("id", "version", "protocol", "units", "constraints")}
+        self._adapter = adapter
+
+    def describe(self):
+        return {"status": "registered", **deepcopy(self._info)} if self._adapter else {"status": "not_registered"}
+
+    def solve(self, unknowns, constraints, known):
+        if self._adapter is None:
+            raise Rejection("SOLVER_NOT_REGISTERED")
+        if not isinstance(unknowns, list) or not unknowns or len(set(map(name, unknowns))) != len(unknowns):
+            raise Rejection("INVALID_UNKNOWNS")
+        if set(unknowns) & known.keys():
+            raise Rejection("SYMBOL_ALREADY_BOUND")
+        if not isinstance(constraints, list) or not constraints:
+            raise Rejection("EMPTY_CONSTRAINT_GRAPH")
+        if any(not isinstance(r, dict) or r.get("kind") not in self._info["constraints"] for r in constraints):
+            raise Rejection("UNSUPPORTED_CONSTRAINT")
+        try:
+            answer = self._adapter.solve({"unknowns": list(unknowns), "constraints": deepcopy(constraints),
+                                          "known_m": dict(known), "tolerance_m": GEOMETRY_M})
+        except Exception as exc:
+            raise Rejection("SOLVER_TRANSPORT", type(exc).__name__) from None
+        if not isinstance(answer, dict) or answer.get("status") != "solved":
+            raise Rejection("CONSTRAINTS_UNSOLVED", str(answer.get("status")) if isinstance(answer, dict) else "invalid_result")
+        vals = answer.get("values_m")
+        residual, dof = answer.get("max_residual_m"), answer.get("degrees_of_freedom")
+        if (not isinstance(vals, dict) or set(vals) != set(unknowns)
+            or type(dof) is not int or dof != 0
+            or type(residual) not in (int, float) or not math.isfinite(residual) or not 0 <= residual <= GEOMETRY_M):
+            raise Rejection("UNCERTIFIED_SOLUTION")
+        return {"values_m": {k: length(v) for k, v in vals.items()}, "max_residual_m": residual,
+                "degrees_of_freedom": dof, "solver": self.describe()}

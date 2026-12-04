@@ -11,6 +11,19 @@ ROOT = Path(__file__).resolve().parent
 
 
 class PublishedEvidenceTests(unittest.TestCase):
+    def test_directed_material_checks_share_geometry_without_modifying_inputs(self):
+        import cadquery as cq
+        from source_stock import solid_difference
+        from quality_oracle import native_bytes
+        target = cq.Solid.makeBox(10, 10, 10)
+        actual = cq.Solid.makeBox(8, 10, 10, cq.Vector(5, 0, 0))
+        before = [native_bytes(s.wrapped) for s in (target, actual)]
+        check = solid_difference(target, actual.wrapped)
+        self.assertEqual(check["status"], "unmet")
+        self.assertAlmostEqual(check["excess_mm3"], 300)
+        self.assertAlmostEqual(check["missing_mm3"], 500)
+        self.assertEqual(before, [native_bytes(s.wrapped) for s in (target, actual)])
+
     def test_published_native_events_code_and_actual_decision_inputs_match(self):
         records = [
             json.loads(s)

@@ -318,7 +318,7 @@
       "workflow_decoder",
       "local_trace_decoder"
     ],
-    "reason": "Sequence decisions in the product belong to DeepSeek."
+    "reason": "Sequence policy belongs to the configured language-model endpoint."
   },
   {
     "id": "CAD-SLIDING-JSON",
@@ -329,5 +329,31 @@
     "digest": "27431f5db55830a62a1f6668db7ea109ecaf5fa0dcd552f480919ba4ccefe67b",
     "rejected_commit": "bb42b72be870c39338ea0d5d921c5255d5f9c6f6",
     "reason": "Sliding travel from SolveSpace/NumPy yielded a numpy.bool_ that prevented the real bicycle mount check from entering its JSON feedback and case record. Export the comparison as a native bool."
+  },
+  {
+    "id": "CAD-INTRANET-BINDINGS",
+    "check": "archived_policy_import",
+    "files": [
+      "intranet/__init__.py",
+      "intranet/chat_types.py",
+      "intranet/compiler.py",
+      "intranet/providers.py",
+      "intranet/replay.py",
+      "intranet/server.py",
+      "intranet/session.py",
+      "intranet/sgk.py",
+      "intranet/site.py"
+    ],
+    "values": [
+      "deepseek_api",
+      "cadquery",
+      "OCP",
+      "slvs",
+      "cad_environment",
+      "native_host",
+      "torch",
+      "transformers"
+    ],
+    "reason": "The site profile binds its own model, kernel and optional constraint solver without loading public providers or the research stack."
   }
 ]

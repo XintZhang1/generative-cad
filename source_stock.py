@@ -2,7 +2,7 @@
 from functools import lru_cache
 from hashlib import file_digest, sha256
 import json
-from math import isclose, pi
+from math import isclose, isfinite, pi
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import URLError
@@ -13,6 +13,7 @@ import cadquery as cq
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
 from OCP.BRepAdaptor import BRepAdaptor_Surface
 from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+from OCP.BOPAlgo import BOPAlgo_BOP, BOPAlgo_Operation, BOPAlgo_PaveFiller
 
 from history import DesignError
 from local_topology import GEOMETRIC_MM
@@ -119,13 +120,38 @@ def compare_target(asset, wrapped):
 
 def solid_difference(target, wrapped):
     actual = cq.Shape.cast(wrapped) if wrapped is not None else None
-    if actual is None or not actual.isValid() or len(actual.Solids()) != 1:
+    if (actual is None or not target.isValid() or len(target.Solids()) != 1 or
+            not actual.isValid() or len(actual.Solids()) != 1):
         return {"status": "unmet", "code": "NO_SINGLE_SOLID"}
-    # Measure the two differences themselves. Bulk STEP mass integration can lose a small local cut.
-    differences = (actual.cut(target), target.cut(actual))
-    if any(not s.isValid() for s in differences):
-        return {"status": "unmet", "code": "INCONCLUSIVE_BOOLEAN"}
-    excess, missing = (sum(abs(s.Volume()) for s in c.Solids()) for c in differences)
+    # Both directed differences must classify the same partition, leaving both input B-reps intact.
+    partition = BOPAlgo_PaveFiller()
+    for shape in (actual, target):
+        partition.AddArgument(shape.wrapped)
+    partition.SetNonDestructive(True)
+    partition.SetRunParallel(True)
+    partition.Perform()
+    if partition.HasErrors():
+        return {"status": "unmet", "code": "INCONCLUSIVE_BOOLEAN", "phase": "intersection"}
+    masses = []
+    for direction, operation in (("excess", BOPAlgo_Operation.BOPAlgo_CUT),
+                                 ("missing", BOPAlgo_Operation.BOPAlgo_CUT21)):
+        result = BOPAlgo_BOP()
+        result.AddArgument(actual.wrapped)
+        result.AddTool(target.wrapped)
+        result.SetOperation(operation)
+        result.SetNonDestructive(True)
+        result.SetRunParallel(True)
+        result.PerformWithFiller(partition)
+        if result.HasErrors() or result.Shape().IsNull():
+            return {"status": "unmet", "code": "INCONCLUSIVE_BOOLEAN", "phase": direction}
+        residual = cq.Shape.cast(result.Shape())
+        if not residual.isValid():
+            return {"status": "unmet", "code": "INCONCLUSIVE_BOOLEAN", "phase": direction}
+        mass = sum(abs(s.Volume()) for s in residual.Solids())
+        if not isfinite(mass):
+            return {"status": "unmet", "code": "INCONCLUSIVE_BOOLEAN", "phase": direction}
+        masses.append(mass)
+    excess, missing = masses
     limit = (actual.Area()+target.Area()) * GEOMETRIC_MM
     return {"status": "verified" if excess+missing <= limit else "unmet",
             "excess_mm3": excess,

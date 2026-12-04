@@ -1,24 +1,18 @@
-from dataclasses import dataclass
-from time import perf_counter
+from time import monotonic, perf_counter
+from threading import Lock
 from pathlib import Path
 import json
 import os
 import re
 import requests
 from environment_codec import digest, wire_messages
+from intranet.chat_types import ProviderTurn, ProviderError, IncompleteResponse, TransientProviderError
 
 
 MODEL = "deepseek-flash"
 FAMILY = "DeepSeek-V4.1-Flash"
 API = "https://api.deepseek.com"
 ROOT = Path(__file__).resolve().parent
-
-
-@dataclass(frozen=True)
-class ProviderTurn:
-    action: dict | None
-    content: str
-    receipt: dict
 
 
 def settings(budget, *, encoding=False):
@@ -32,25 +26,13 @@ def settings(budget, *, encoding=False):
     return payload
 
 
-class ProviderError(RuntimeError):
-    def __init__(self, message, *, receipt=None):
-        super().__init__(message)
-        self.receipt = receipt
-
-
-class IncompleteResponse(ProviderError):
-    pass
-
-
-class TransientProviderError(ProviderError):
-    pass
-
-
 class DeepSeek:
     def __init__(self, root=ROOT, session=None, *, completion_budget=None):
         self.root = root
         self.session = session or requests.Session()
         self.completion_budget = completion_budget
+        self._verified_until = 0.0
+        self._verification_lock = Lock()
 
     def headers(self):
         key = os.getenv("DEEPSEEK_API_KEY", "").strip()
@@ -86,11 +68,15 @@ class DeepSeek:
         return response.json()
 
     def verify(self):
-        rows = self.request("GET", "/models").get("data", [])
-        if not any(m.get("id") == MODEL and m.get("name") == FAMILY for m in rows):
-            raise ProviderError(
-                "This account does not map deepseek-flash to DeepSeek-V4.1-Flash."
-            )
+        with self._verification_lock:
+            if monotonic() < self._verified_until:
+                return FAMILY
+            rows = self.request("GET", "/models").get("data", [])
+            if not any(m.get("id") == MODEL and m.get("name") == FAMILY for m in rows):
+                raise ProviderError(
+                    "This account does not map deepseek-flash to DeepSeek-V4.1-Flash."
+                )
+            self._verified_until = monotonic() + 300
         return FAMILY
 
     def encode_feedback(self, messages):

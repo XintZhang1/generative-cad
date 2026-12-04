@@ -1,8 +1,10 @@
 # Generative CAD
 
-DeepSeek V4.1 Flash 根据设计任务、已有建模历史和当前 CAD 状态，自主选择下一条符号建模操作。GitHub 的 `main` 是日常开发主线。历史实验保存在 `feature/deepseek-environment-loop`。
+模型根据工单、符号关系和几何反馈决定建模序列。研究环境使用 DeepSeek V4.1 Flash。内网工程会话可以绑定站点的 Chat Completions 模型、本地 SGK 和后续注册的约束求解器。模型自行决定批次长度，设计师每次只看到下一条预测，改图会作废旧批次并重新编码反馈。GitHub 的 `main` 是日常开发主线。
 
-## 启动
+通过 Python 或 MCP 接入设计应用，几何问题和失败回放由当前对话中的维护者审查。[内网接入与求解器注册](docs/intranet.md) · [真实钻模的三次长上下文实验及 STEP 实图](examples/rover-drill-fixture.md)
+
+## 既有研究工单的本地入口
 
 需要 Python 3.12 或 3.13。以下命令在仓库根目录的 PowerShell 中运行。设置环境变量 `DEEPSEEK_API_KEY` 或用 `DEEPSEEK_KEY_FILE` 指向本地密钥文件。
 

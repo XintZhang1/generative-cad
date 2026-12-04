@@ -9,3 +9,4 @@ data/
 *.pem
 .pytest_cache/
 out/
+native/sgk/

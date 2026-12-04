@@ -27,6 +27,27 @@ class SGK:
                 "checks": ["body_topology", "area_m2", "volume_m3", "counts", "classify_point",
                            "edge_tolerances", "step_export"]}
 
+    def check_interface(self):
+        """Read the loaded bridge's version and dispatch table without changing its native prefix."""
+        with self._lock:
+            try:
+                if self._process is None:
+                    self._start()
+                reply = self._send("interface")
+                if not reply.startswith("INTERFACE "):
+                    raise ValueError("invalid handshake")
+                r = json.loads(reply[10:])
+                if (r.get("protocol") != 1 or not isinstance(r.get("version"), str) or not r["version"]
+                    or any(not isinstance(r.get(k), list) or not all(isinstance(x,str) for x in r[k])
+                           for k in ("operations","checks"))):
+                    raise ValueError("unsupported geometry interface")
+                return {"id":"sgk","version":r["version"],"bridge_protocol":1,
+                        "operations":sorted(set(r["operations"]) & (SIGNATURES.keys()-{"derive"})),
+                        "checks":sorted(set(r["checks"]))}
+            except (OSError,ValueError,KeyError,TypeError) as exc:
+                self._stop()
+                raise Rejection("GEOMETRY_INTERFACE_MISMATCH") from exc
+
     def _start(self):
         env = os.environ.copy()
         key = "PATH" if os.name == "nt" else "LD_LIBRARY_PATH"

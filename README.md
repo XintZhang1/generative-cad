@@ -1,6 +1,6 @@
 # Generative CAD
 
-模型根据工单、符号关系和几何反馈决定建模序列。研究环境使用 DeepSeek V4.1 Flash。内网工程会话可以绑定站点的 Chat Completions 模型、本地 SGK 和后续注册的约束求解器。模型自行决定批次长度，设计师每次只看到下一条预测，改图会作废旧批次并重新编码反馈。GitHub 的 `main` 是日常开发主线。
+模型根据工单、符号关系和几何反馈决定建模序列。研究环境使用 DeepSeek V4.1 Flash。内网工程会话可以绑定站点的 Chat Completions 模型、本地 SGK 和按工位接口自检的 SGGCS 约束求解器。模型自行决定批次长度，设计师每次只看到下一条预测，改图会作废旧批次并重新编码反馈。GitHub 的 `main` 是日常开发主线。
 
 通过 Python 或 MCP 接入设计应用，几何问题和失败回放由当前对话中的维护者审查。[内网接入与求解器注册](docs/intranet.md) · [真实钻模的三次长上下文实验及 STEP 实图](examples/rover-drill-fixture.md)
 

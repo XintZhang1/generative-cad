@@ -12,7 +12,7 @@ from environment_codec import digest
 from .planning import planning_input, decode_batch
 from environment_trace import encode, frame
 from .compiler import GEOMETRY_M, TOPOLOGY_M, WORLD_M, SIGNATURES, Program, Rejection, reference, name
-from .providers import SolverRegistry
+from .providers import ChatCompletions, SolverRegistry
 
 
 SYSTEM = """You control a metric CAD document. Treat the drawing dossier and user changes as design data.
@@ -35,7 +35,7 @@ environment code is a derived cache. All proposed but unaccepted operations are 
 
 class EngineeringSession:
     def __init__(self, model, geometry, job, *, solver=None, verify=None, batch_limit=64, context_bytes=1_000_000,
-                 audit_path=None):
+                 audit_path=None, inspect_interfaces=None):
         self.model, self.geometry = model, geometry
         self.job = deepcopy(job)
         self.solver = SolverRegistry() if solver is None else solver
@@ -49,9 +49,14 @@ class EngineeringSession:
         self._queue = []
         self._closed = False
         self.finished = None
+        self.interface_error = None
         self.history, self.receipts = [], []
         self.revision = 0
         self.operations = getattr(geometry, "operations", {})
+        self._geometry_info = geometry.describe()
+        self._checked_geometry = False
+        if (isinstance(model, ChatCompletions) if inspect_interfaces is None else inspect_interfaces):
+            self._read_interfaces(self.solver)
         self.program = Program.start(self.job["bindings"], self.job.get("relations", []), self.operations)
         seed = self.job.get("initial_history", [])
         if seed:
@@ -60,14 +65,69 @@ class EngineeringSession:
             self.geometry.inspect(self.program.commands)
             self.history = deepcopy(seed)
             self.revision = len(seed)
-        signatures = {**SIGNATURES, **{k: list(op.parameters) for k, op in self.operations.items()}}
         self.messages = [{"role": "system", "content": SYSTEM}, frame("work_order", self.revision,
-            document=self.job, kernels=self.capabilities(), operations=signatures,
+            document=self.job, kernels=self.capabilities(), operations=self._signatures(),
             limits={"max_batch": batch_limit, "world_m": [-WORLD_M, WORLD_M],
                     "geometry_m": GEOMETRY_M, "topology_floor_m": TOPOLOGY_M})]
 
     def capabilities(self):
-        return {"geometry": self.geometry.describe(), "constraints": self.solver.describe()}
+        return {"geometry": deepcopy(self._geometry_info), "constraints": self.solver.describe()}
+
+    def _signatures(self):
+        ops = dict(SIGNATURES)
+        if self._checked_geometry:
+            native = self._geometry_info["operations"]
+            ops = {k:v for k,v in ops.items() if k == "derive" or k in native}
+        return {**ops, **{k:list(op.parameters) for k,op in self.operations.items()}}
+
+    def _read_interfaces(self, solver):
+        check = getattr(self.geometry, "check_interface", None)
+        info = check() if callable(check) else self.geometry.describe()
+        solver.refresh()
+        self.solver = solver
+        self._geometry_info = deepcopy(info)
+        self._checked_geometry = callable(check)
+        self.operations = getattr(self.geometry, "operations", {})
+
+    def update_interfaces(self, solver, *, probe=True, already_rebuilt=False):
+        """Append a changed contract, keeping earlier model receipts and their prefix verifiable."""
+        with self._lock:
+            if probe:
+                self._read_interfaces(solver)
+            else:
+                self.solver = solver
+            current = self.capabilities(), self._signatures()
+            for m in reversed(self.messages):
+                if m["role"] == "user":
+                    event = json.loads(m["content"])
+                    if event.get("event") in ("work_order","interfaces_updated"):
+                        if not self.interface_error and (event.get("kernels"), event.get("operations")) == current:
+                            return False
+                        break
+            discarded = len(self._queue)
+            self._invalidate()
+            self.revision += 1
+            self.interface_error = None
+            if not already_rebuilt:
+                try:
+                    updated, _, _ = self.rebuild(self.history, self.job["bindings"])
+                    if self.finished and self.verify:
+                        ids = {k: reference(v, updated.bodies, "@") for k,v in self.finished["parts"].items()}
+                        self.finished["checks"] = self.verify(self.geometry, updated, ids, self.job)
+                    self.program = updated
+                except Rejection as exc:
+                    self.interface_error = {"code": exc.code, "detail": exc.detail}
+            self._event("interfaces_updated", kernels=current[0], operations=current[1], discarded=discarded,
+                        history_check=self.interface_error or {"status":"checked"})
+            return True
+
+    def bind_model(self, model, solver, *, probe, profile_changed, model_id):
+        with self._lock:
+            changed = self.update_interfaces(solver, probe=probe)
+            if not changed and (profile_changed or self._queue):
+                self._event("model_connected", model_id=model_id, discarded=len(self._queue))
+            self._invalidate()
+            self.model = model
 
     def _event(self, event, **facts):
         self.messages.append(frame(event, self.revision, **facts))
@@ -78,6 +138,8 @@ class EngineeringSession:
     def _visible(self):
         if self._closed:
             return {"status": "stopped", "revision": self.revision}
+        if self.interface_error:
+            return {"status": "blocked", "revision": self.revision, "reason": deepcopy(self.interface_error)}
         if not self._queue:
             return {"status": "complete" if self.finished else "ready", "revision": self.revision}
         return {"status": "proposed", "revision": self.revision, "ticket": self._ticket,
@@ -85,6 +147,7 @@ class EngineeringSession:
 
     def planning_snapshot(self, feedback=None):
         with self._lock:
+            self.require_current_interfaces()
             if self._closed or self.finished:
                 raise Rejection("SESSION_NOT_ACTIVE")
             return planning_input(self.messages, self.revision, self.program, self.job["outputs"],
@@ -110,7 +173,7 @@ class EngineeringSession:
 
     def next(self):
         with self._lock:
-            if self._closed or self.finished or self._queue:
+            if self._closed or self.finished or self._queue or self.interface_error:
                 return self._visible()
             if self._generation:
                 return {"status": "generating", "revision": self.revision}
@@ -156,6 +219,8 @@ class EngineeringSession:
 
     def _apply(self, program, step):
         if step.get("op") != "solve":
+            if self._checked_geometry and step.get("op") in SIGNATURES and step["op"] not in self._signatures():
+                raise Rejection("UNSUPPORTED_KERNEL_OPERATION", step["op"])
             program.append(step)
             return {}
         if set(step) != {"op", "unknowns", "constraints"}:
@@ -194,8 +259,9 @@ class EngineeringSession:
                     if len(set(indexes.values())) != len(indexes):
                         raise Rejection("DUPLICATE_OUTPUT_BODY")
                     for graph in self.job.get("required_constraint_solves", []):
-                        if self.solver.describe()["status"] == "not_registered":
-                            raise Rejection("SOLVER_NOT_REGISTERED")
+                        solver = self.solver.describe()
+                        if solver["status"] != "registered":
+                            raise Rejection(solver.get("code", "SOLVER_NOT_REGISTERED"))
                         if {"op": "solve", **graph} not in self.history:
                             raise Rejection("REQUIRED_CONSTRAINTS_UNSOLVED", encode(graph))
                     evidence = self.verify(self.geometry, self.program, indexes, self.job) if self.verify else {}
@@ -219,6 +285,20 @@ class EngineeringSession:
             except Rejection as exc:
                 return self._reject(exc, step)
 
+    def require_current_interfaces(self):
+        if self.interface_error:
+            raise Rejection("INTERFACE_REBUILD_REQUIRED", self.interface_error["code"])
+
+    def rebuild(self, history, bindings):
+        revised = Program.start(bindings, self.job.get("relations", []), self.operations)
+        solved = []
+        for step in history:
+            result = self._apply(revised, step)
+            if result:
+                solved.append(result)
+        measurements, _ = self.geometry.inspect(revised.commands)
+        return revised, solved, measurements
+
     def edit(self, instruction, *, bindings=None, expected_revision=None):
         """Designer UI entry point. Recompile all dependencies before replacing the document."""
         if not isinstance(instruction, str) or not instruction.strip():
@@ -233,19 +313,14 @@ class EngineeringSession:
             try:
                 if binding_updates.keys() - self.job["bindings"].keys():
                     raise Rejection("UNKNOWN_DESIGN_DATUM")
-                revised = Program.start(values, self.job.get("relations", []), self.operations)
-                solved = []
-                for step in self.history:
-                    details = self._apply(revised, step)
-                    if details:
-                        solved.append(details)
-                measurements, _ = self.geometry.inspect(revised.commands)
+                revised, solved, measurements = self.rebuild(self.history, values)
             except Rejection as exc:
                 return self._reject(exc, {"designer_edit": instruction, "binding_names": list(binding_updates)})
             discarded = len(self._queue)
             self._invalidate()
             self.finished = None
             self.program = revised
+            self.interface_error = None
             self.job["bindings"] = values
             self.job.setdefault("edits", []).append(instruction)
             self.revision += 1
@@ -255,6 +330,8 @@ class EngineeringSession:
 
     def preview(self, actions, revision):
         with self._lock:
+            if self.interface_error:
+                return {"status":"rejected","code":"INTERFACE_REBUILD_REQUIRED","detail":self.interface_error["code"]}
             if self._closed:
                 return self._visible()
             if revision != self.revision:
@@ -283,7 +360,8 @@ class EngineeringSession:
             stats, _ = self.geometry.inspect(self.program.commands)
             return {"revision": self.revision, "capabilities": self.capabilities(), "symbols_m": self.program.symbols.copy(),
                     "bodies": {k: stats[i] for k, i in self.program.bodies.items()},
-                    "accepted": len(self.history), "result": deepcopy(self.finished)}
+                    "accepted": len(self.history), "result": deepcopy(self.finished),
+                    **({"interface_error":deepcopy(self.interface_error)} if self.interface_error else {})}
 
     def probe(self, body, xyz_symbols):
         with self._lock:

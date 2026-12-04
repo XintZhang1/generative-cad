@@ -14,6 +14,8 @@ from pathlib import Path
 
 import uvicorn
 from intranet.sgk import SGK
+from intranet.sggcs import SGGCS
+from intranet.providers import SolverRegistry
 from .desktop_state import Workbench
 from .http_app import create_ui_app
 
@@ -36,7 +38,17 @@ def launch(bundle, *, browser_options=()):
     def geometry():
         return SGK(native, libs, sdk_version=config["sgk_version"])
 
-    app = Workbench(geometry, data, default_config=config.get("provider"))
+    binding = config.get("constraint_solver", {})
+    solver = SolverRegistry()
+    solver.register(
+        SGGCS(
+            bundle / binding.get("runtime_dir", "runtime/sggcs"),
+            executable=bundle / binding.get("bridge", "runtime/sggcs/cad_sggcs.exe"),
+        )
+    )
+    app = Workbench(
+        geometry, data, solver=solver, default_config=config.get("provider")
+    )
     token = secrets.token_urlsafe(32)
     try:
         with socket.socket() as sock:

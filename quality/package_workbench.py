@@ -20,7 +20,18 @@ def copy_tree(src, dst):
     )
 
 
-def package(root, target, *, dependencies, crt, launcher, sgk_sdk, native, wheelhouse):
+def package(
+    root,
+    target,
+    *,
+    dependencies,
+    crt,
+    launcher,
+    sgk_sdk,
+    native,
+    wheelhouse,
+    solver_bridge=None,
+):
     root, target = Path(root), Path(target)
     if target.exists():
         raise ValueError("Use an empty staging directory for each release")
@@ -44,6 +55,18 @@ def package(root, target, *, dependencies, crt, launcher, sgk_sdk, native, wheel
         dest = target / "native/sgk" / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(root / "native/sgk" / name, dest)
+    if solver_bridge is None:
+        candidate = root / ".cad/sggcs-build/Release/cad_sggcs.exe"
+        if candidate.is_file():
+            solver_bridge = candidate
+    if solver_bridge is not None:
+        solver_dir = runtime / "sggcs"
+        solver_dir.mkdir(parents=True)
+        shutil.copy2(solver_bridge, solver_dir / "cad_sggcs.exe")
+        for n in ("bridge.cpp", "CMakeLists.txt", "RapidJSON-LICENSE.txt"):
+            dest = target / "native/sggcs" / n
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(root / "native/sggcs" / n, dest)
     copy_tree(dependencies / "python", runtime / "python")
     shutil.copytree(
         dependencies / "browser",
@@ -64,6 +87,8 @@ def package(root, target, *, dependencies, crt, launcher, sgk_sdk, native, wheel
     shutil.copy2(sgk_sdk / "sggk.lic", bridge / "sggk.lic")
     for dll in crt.glob("*.dll"):
         shutil.copy2(dll, bridge / dll.name)
+        if solver_bridge is not None:
+            shutil.copy2(dll, solver_dir / dll.name)
     if not (bridge / "msvcp140.dll").is_file():
         raise ValueError("Missing application-local VC runtime")
     wheels = target / "wheels"
@@ -104,7 +129,17 @@ def package(root, target, *, dependencies, crt, launcher, sgk_sdk, native, wheel
     )
     shutil.copy2(launcher, target / "Forma CAD.exe")
     (target / "site.json").write_text(
-        json.dumps({"sgk_version": "1.4.10", "provider": {"mode": "replay"}}, indent=2),
+        json.dumps(
+            {
+                "sgk_version": "1.4.10",
+                "provider": {"mode": "replay"},
+                "constraint_solver": {
+                    "bridge": "runtime/sggcs/cad_sggcs.exe",
+                    "runtime_dir": "runtime/sggcs",
+                },
+            },
+            indent=2,
+        ),
         encoding="utf8",
     )
     (target / "打开工作台.txt").write_text(

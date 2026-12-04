@@ -354,7 +354,7 @@ function controls() {
   const chosen = state.cards.find(
     (c) => c.key === selected && c.status === "ready",
   );
-  $("#confirm").disabled = !chosen || state.busy || working;
+  $("#confirm").disabled = !chosen || state.busy || working || Boolean(state.interface_error);
   $("#confirm").setAttribute("aria-busy", String(working));
   $("#selection-note span").textContent = chosen
     ? chosen.effect === "finish"
@@ -364,7 +364,7 @@ function controls() {
         : "当前为半透明预览，采纳后写入历史。"
     : "选择一个方向，在模型上查看叠加效果。";
   $("#alpha").disabled = !chosen?.has_mesh;
-  $("#generate").disabled = state.busy || working || state.completed;
+  $("#generate").disabled = state.busy || working || state.completed || Boolean(state.interface_error);
   $("#generate span").textContent = state.busy
     ? "生成中"
     : state.mode === "replay" && state.cards.length
@@ -380,7 +380,7 @@ function controls() {
   $("#option-count").textContent = String(
     state.cards.filter((c) => c.status === "ready").length,
   );
-  $("#foot-state").textContent = state.busy
+  $("#foot-state").textContent = state.interface_error ? "工程待重新验证" : state.busy
     ? "预测中"
     : chosen
       ? "预览中"
@@ -424,8 +424,24 @@ async function apply(next) {
   $("#stage-tag").textContent = state.stage;
   $("#kernel").textContent =
     state.geometry.id.toUpperCase() + " " + state.geometry.version;
-  $("#solver").textContent =
-    state.solver.status === "registered" ? state.solver.id : "未注册";
+  const solver = state.solver;
+  const status = {
+    SOLVER_RUNTIME_MISSING: "待接入运行库",
+    SOLVER_BRIDGE_MISSING: "桥接程序缺失",
+    SOLVER_LICENSE_MISSING: "缺少授权",
+    SOLVER_LICENSE_EXPIRED: "授权已过期",
+    SOLVER_INTERFACE_MISMATCH: "接口不兼容",
+  };
+  if (newProject && state.restore_notice)
+    toast("求解接口暂不可用，已保留原工程：" + state.restore_notice.file);
+  $("#solver").textContent = solver.status === "registered"
+    ? [solver.id, solver.version].filter(Boolean).join(" ")
+    : (status[solver.code] || (solver.status === "unavailable" ? "接口不可用" : "未注册"));
+  $("#solver").title = [
+    solver.id, solver.code,
+    ...Object.entries(solver.dimensions || {}).map(([d, v]) =>
+      d + "D · " + (v.code || v.constraints.join(", "))),
+  ].filter(Boolean).join(" / ");
   $("#model-label").textContent = {
     replay: "离线案例回放",
     local: state.model || "内网模型",

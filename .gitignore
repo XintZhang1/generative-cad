@@ -10,3 +10,11 @@ data/
 .pytest_cache/
 out/
 native/sgk/
+native/sggcs/
+sggcs_sdk/
+sggcs_sdk.zip
+SGGCS_*.dll
+SGGCS_*.lib
+sggcs_*.lic
+SGGK_*.dll
+sggk.lic

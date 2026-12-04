@@ -4,6 +4,7 @@ import json
 import math
 import re
 import time
+import threading
 from copy import deepcopy
 from urllib.parse import urlsplit
 
@@ -92,27 +93,54 @@ class SolverRegistry:
 
     def __init__(self):
         self._adapter = None
-        self._info = None
+        self._info = {"status": "not_registered"}
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _describe(info):
+        if (not isinstance(info, dict) or info.get("protocol") != "cad-constraints/1"
+                or info.get("units") != "m" or not isinstance(info.get("id"), str) or not info["id"].strip()):
+            raise ValueError("Incompatible constraint adapter description")
+        unavailable = info.get("status") == "unavailable"
+        kinds = info.get("constraints")
+        if (not isinstance(kinds, list) or not all(isinstance(k, str) and k for k in kinds)
+                or (unavailable and (kinds or not isinstance(info.get("code"), str)))
+                or (not unavailable and (not kinds or not isinstance(info.get("version"), str) or not info["version"].strip()))):
+            raise ValueError("Invalid constraint capabilities")
+        keys = ("id", "version", "protocol", "units", "constraints", "forms", "dimensions",
+                "point_format", "bridge_protocol", "headers_sha256", "runtime_sha256", "code")
+        return {"status": "unavailable" if unavailable else "registered",
+                **{k: deepcopy(info[k]) for k in keys if k in info}}
 
     def register(self, adapter):
-        info = adapter.describe()
-        if (not isinstance(info, dict) or info.get("protocol") != "cad-constraints/1" or info.get("units") != "m"
-            or not isinstance(info.get("version"), str) or not info["version"].strip()
-            or not isinstance(info.get("id"), str) or not info["id"].strip()
-            or not isinstance(info.get("constraints"), list) or not info["constraints"]
-            or not all(isinstance(k, str) and k for k in info["constraints"]) or not callable(getattr(adapter, "solve", None))):
-            raise ValueError("Incompatible constraint adapter description")
-        if self._adapter is not None:
-            raise ValueError("A solver is already registered")
-        self._info = {k: deepcopy(info[k]) for k in ("id", "version", "protocol", "units", "constraints")}
-        self._adapter = adapter
+        with self._lock:
+            if self._adapter is not None:
+                raise ValueError("A solver is already registered")
+            if not callable(getattr(adapter, "solve", None)):
+                raise ValueError("Missing constraint solve interface")
+            self._info = self._describe(adapter.describe())
+            self._adapter = adapter
+
+    def refresh(self):
+        with self._lock:
+            if self._adapter is not None:
+                probe = getattr(self._adapter, "refresh", self._adapter.describe)
+                self._info = self._describe(probe())
+            return deepcopy(self._info)
 
     def describe(self):
-        return {"status": "registered", **deepcopy(self._info)} if self._adapter else {"status": "not_registered"}
+        with self._lock:
+            return deepcopy(self._info)
 
     def solve(self, unknowns, constraints, known):
+        with self._lock:
+            return self._solve(unknowns, constraints, known)
+
+    def _solve(self, unknowns, constraints, known):
         if self._adapter is None:
             raise Rejection("SOLVER_NOT_REGISTERED")
+        if self._info["status"] != "registered":
+            raise Rejection(self._info["code"])
         if not isinstance(unknowns, list) or not unknowns or len(set(map(name, unknowns))) != len(unknowns):
             raise Rejection("INVALID_UNKNOWNS")
         if set(unknowns) & known.keys():
@@ -124,6 +152,8 @@ class SolverRegistry:
         try:
             answer = self._adapter.solve({"unknowns": list(unknowns), "constraints": deepcopy(constraints),
                                           "known_m": dict(known), "tolerance_m": GEOMETRY_M})
+        except Rejection:
+            raise
         except Exception as exc:
             raise Rejection("SOLVER_TRANSPORT", type(exc).__name__) from None
         if not isinstance(answer, dict) or answer.get("status") != "solved":

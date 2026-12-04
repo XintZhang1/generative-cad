@@ -12,8 +12,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from environment_codec import digest, wire_messages
 from intranet.alternatives import AlternativeRound, DIRECTIONS, first_preview
 from intranet.chat_types import ProviderError, ProviderTurn
-from intranet.compiler import Program, Rejection, name
-from intranet.providers import ChatCompletions
+from intranet.compiler import Rejection, name
+from intranet.providers import ChatCompletions, SolverRegistry
 from intranet.session import EngineeringSession
 from .flange import verify_interface
 
@@ -138,7 +138,7 @@ class Workbench:
         self.factory, self.storage, self.solver, self.provider_factory = (
             geometry_factory,
             Path(storage),
-            solver,
+            solver if solver is not None else SolverRegistry(),
             provider_factory,
         )
         self.lock = threading.RLock()
@@ -155,10 +155,21 @@ class Workbench:
         self.next_card = None
         self.scene_cache = {}
         saved = self.storage / "project.json"
-        self.open(
-            json.loads(saved.read_bytes()) if saved.exists() else self.example(),
-            save=not saved.exists(),
-        )
+        self.restore_notice = None
+        payload = json.loads(saved.read_bytes()) if saved.exists() else None
+        try:
+            self.open(
+                payload if payload is not None else self.example(), save=payload is None
+            )
+        except Rejection as exc:
+            if payload is None or not (
+                exc.code.startswith("SOLVER_") or exc.code == "UNSUPPORTED_CONSTRAINT"
+            ):
+                raise
+            recovery = self.storage / ("recovery-" + digest(payload)[:16] + ".cadproj")
+            atomic_json(recovery, payload)
+            self.open(self.example(), save=False)
+            self.restore_notice = {"code": exc.code, "file": str(recovery)}
 
     @staticmethod
     def example():
@@ -176,19 +187,21 @@ class Workbench:
                     "initial_history"
                 ):
                     verify = verify_interface
+                archived = isinstance(model, ArchivedModel)
+                bound_solver = SolverRegistry() if archived else self.solver
                 new = EngineeringSession(
-                    model, g, job, solver=self.solver, verify=verify
+                    model,
+                    g,
+                    job,
+                    solver=bound_solver,
+                    verify=verify,
+                    inspect_interfaces=not archived,
                 )
                 if saved:
                     trace = data["trace"]
                     if digest(trace["history"]) != trace["history_digest"]:
                         raise Rejection("HISTORY_DIGEST_MISMATCH")
-                    prog = Program.start(
-                        job["bindings"], job.get("relations", []), new.operations
-                    )
-                    for step in trace["history"]:
-                        new._apply(prog, step)
-                    g.inspect(prog.commands)
+                    prog, _, _ = new.rebuild(trace["history"], job["bindings"])
                     new.program, new.history = prog, deepcopy(trace["history"])
                     new.messages, new.receipts = (
                         deepcopy(trace["messages"]),
@@ -215,6 +228,11 @@ class Workbench:
                             payload["finish"] = last["finish"]
                         new._queue = decode_batch(payload, new.limit)
                         new._ticket = uuid.uuid4().hex
+                    if not archived:
+                        if new.update_interfaces(
+                            bound_solver, probe=False, already_rebuilt=True
+                        ):
+                            save = True
             except BaseException:
                 g.close()
                 raise
@@ -223,6 +241,7 @@ class Workbench:
             if self.session:
                 self.session.close()
             self.session = new
+            self.restore_notice = None
             self.project_id = uuid.uuid4().hex
             self.round, self.next_card = None, None
             self.log = list(data.get("rounds", [])) if saved else []
@@ -279,11 +298,19 @@ class Workbench:
                 self.secret if public == self.config else None
             )
             model = self.provider_factory(public, secret)
+            bound_solver = (
+                SolverRegistry() if isinstance(model, ArchivedModel) else self.solver
+            )
+            self.session.bind_model(
+                model,
+                bound_solver,
+                probe=not isinstance(model, ArchivedModel),
+                profile_changed=public != self.config,
+                model_id=public.get("model"),
+            )
             if self.round:
                 self.round.cancel()
             self.round, self.next_card = None, None
-            self.session._invalidate()
-            self.session.model = model
             self.config, self.secret = public, secret
             atomic_json(self.storage / "model.json", public)
             self._save()
@@ -370,8 +397,8 @@ class Workbench:
                 "collection": p.get("project", "本地工程"),
                 "code": p.get("code", "CAD"),
                 "stage": p.get("stage", "建模"),
-                "geometry": s.geometry.describe(),
-                "solver": s.solver.describe(),
+                "geometry": s.capabilities()["geometry"],
+                "solver": self.solver.describe(),
                 "mode": self.config.get("mode", "replay"),
                 "model": self.config.get("model", ""),
                 "roots": roots,
@@ -392,6 +419,8 @@ class Workbench:
                     and json.loads(m["content"]).get("event") == "designer_choice"
                 ],
                 "config": self.config,
+                "restore_notice": self.restore_notice,
+                "interface_error": deepcopy(s.interface_error),
             }
 
     def mesh(self, revision, project, kind, key, round_id=""):
@@ -492,6 +521,7 @@ class Workbench:
 
             prog = self.session.program
             self._current(revision, project)
+            self.session.require_current_interfaces()
             allowed = set(self.roots) | set(
                 self.session.job.get("presentation", {}).get("construction", [])
             )

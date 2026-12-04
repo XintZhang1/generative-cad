@@ -1,6 +1,6 @@
 # Forma CAD 离线设计工作台
 
-工作台面向 Windows x64。将完整的私有交付 ZIP 拷入内网，解压到本地目录，双击 **Forma CAD.exe**。界面使用包内 Chromium，服务绑定当前计算机的回环地址。Python、浏览器、前端脚本、图标、中文字体、几何桥接、SGK 运行库、授权文件和 Python wheels 均随私有包提供。模型服务使用站点已有的推理端点。约束引擎可以通过现有注册契约后接。
+工作台面向 Windows x64。将完整的私有交付 ZIP 拷入内网，解压到本地目录，双击 **Forma CAD.exe**。界面使用包内 Chromium，服务绑定当前计算机的回环地址。Python、浏览器、前端脚本、图标、中文字体、几何桥接、SGK 运行库、授权文件和 Python wheels 均随私有包提供。模型服务使用站点已有的推理端点。SGGCS 自研桥接随包提供，厂商运行库和授权由内网站点提供。
 
 ## 选择、预览和采纳
 
@@ -26,6 +26,6 @@
 | Three.js 0.180.0、Inter、Noto Sans SC、Tabler 图标 | 视口渲染、中文排版和界面图标，全部从本机读取 |
 | SGK 1.4.10 x64、工作台原生桥接和 VC 运行库 | 布尔运算、拓扑、实体网格、真实边线和 STEP 导出 |
 
-文件摘要位于交付根目录的 `manifest.sha256.json`。完整的私有内网交付件在本地分发，公共主线保存工作台源码和可回放样例。SGK 的使用范围遵循站点已有授权。若需要接入实际约束求解器，宿主将已注册的 `SolverRegistry` 传给 `Workbench(..., solver=registry)`。[求解器注册及几何接口](intranet.md)
+文件摘要位于交付根目录的 `manifest.sha256.json`。完整的私有内网交付件在本地分发，公共主线保存工作台源码和可回放样例。SGK 的使用范围遵循站点已有授权。在 `runtime/sggcs` 放入站点的 SGGCS x64 Release 运行库及二维、三维授权，或在 `site.json` 指定实际运行目录。启动和重新保存内网模型连接时会检查接口、更新可用约束并处理过期预测。工作台左下角显示求解器状态。[求解器注册及几何接口](intranet.md)
 
 [Python 嵌入发行版](https://docs.python.org/3/using/windows.html#the-embeddable-package) · [Chromium 构建](https://www.chromium.org/getting-involved/download-chromium/) · [Three.js](https://threejs.org/)

@@ -48,7 +48,39 @@ SDK 签名变化时可在这个小桥接层重编，Python 侧仍按同一协议
 
 几何精度为 1e-8 m，基础实体在三轴上的完整包围范围限定于 −500 至 +500 m。边容差查询同时返回内核原值和应用侧按 1e-5 m 下限计算的局部容差。该下限属于本应用的工作策略，SDK 内部拓扑和容差存储仍取决于厂商实现。边序号属于指定实体和版本。
 
-## 后接约束求解器
+## SGGCS 内网接口
+
+Windows x64 工作台随包提供自研的 `runtime/sggcs/cad_sggcs.exe`。站点将匹配的 SGGCS x64 Release DLL、所需依赖及有效的二维和三维授权放在该目录。要复用现有站点安装，修改包根目录 `site.json` 中的 `constraint_solver.runtime_dir`。如果站点版本要求授权与可执行文件同目录，可将桥接程序放入站点运行目录，并同时调整 `bridge`。相对路径从离线包根目录解析，绝对路径直接使用。
+
+```json
+{
+  "constraint_solver": {
+    "bridge": "runtime/sggcs/cad_sggcs.exe",
+    "runtime_dir": "runtime/sggcs"
+  }
+}
+```
+
+工作台启动、重开本地模型工程以及在“模型连接”保存内网配置时，宿主检查本机接口。几何桥接返回自身编译接口的版本与指令。SGGCS 桥接可以在纯净环境报告协议版本和所用头文件的 SHA-256 指纹，接入厂商运行库后再读取实际 DLL 版本并检查运行库指纹。各维度的许可与能力单独检查，只有成功求解校准图并通过独立坐标校验的约束，才会进入该维度的模型上下文。运行库缺失时，工作台仍可处理几何工单。重新安装或更换 SDK 后，重新保存模型连接即可重检。与已保存工况有差异时，宿主追加 `interfaces_updated`，失效的预计算会被丢弃。已提交的符号序列会用新接口重新验证，验证失败时暂停预测和 STEP 导出。之前的消息和请求摘要可以继续审计。重新打开使用了缺失求解器的工程时，工作台会保留可恢复的工程文件。
+
+模型通过 `solve` 引用符号。点的各轴坐标均为 `$符号`，数组长度区分二维与三维，驱动尺寸来自工单。桥接覆盖点重合 `coincident`、点距 `distance`、有向轴偏移 `offset_x/y/z` 和标量等长 `equal_length`。具体工位可用的子集以 `cad_capabilities` 的 `constraints.dimensions` 和 `forms` 为准。以下二维图表示孔中心相对于基准原点的两个有向偏移。
+
+```json
+{
+  "op": "solve",
+  "unknowns": ["hole_x", "hole_y"],
+  "constraints": [
+    {"kind":"offset_x","a":["$zero","$zero"],"b":["$hole_x","$hole_y"],"value":"$pitch_x"},
+    {"kind":"offset_y","a":["$zero","$zero"],"b":["$hole_x","$hole_y"],"value":"$pitch_y"}
+  ]
+}
+```
+
+每次求解从厂商 API 回读坐标，检查锚点、共享符号、米制残差和解处的雅可比秩，局部欠约束会产生反馈。几何上存在离散多解时，局部自由度可以为零。使用方向或额外约束表达工单要求的解支。
+
+Python 宿主可传 `open_project(..., sggcs_runtime=目录, sggcs_bridge=可执行文件)`。私有包内的 `native/sggcs` 含自研桥接源码。供应商 C++ ABI 变更后，用站点 SDK 的 `include` 和 `x64-win/lib/Release/SGGCS_API.lib` 重新编译该目录的 CMake 工程，配置 `SGGCS_ROOT` 为站点 SDK 根目录。公共仓库只维护模型协议、符号编译和集成代码。
+
+## 注册其他约束求解器
 
 在宿主启动时执行 `SolverRegistry.register(adapter)`，或将同一对象作为 `solver_adapter=` 传给 `open_project`。对象需要提供以下两种方法。
 

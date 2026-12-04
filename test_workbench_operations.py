@@ -221,6 +221,8 @@ class WorkbenchOperationTests(unittest.TestCase):
             "schema"
         ]["properties"]
         first = shape["actions"]["items"]["anyOf"][0]["properties"]
+        for variant in shape["actions"]["items"]["anyOf"]:
+            self.assertEqual(list(variant["properties"])[:2], ["id", "op"])
         self.assertNotIn("cut", first["op"]["enum"])
         self.assertEqual(["$r"], first["args"]["items"]["enum"])
         self.assertRegex("r3_stock", first["id"]["pattern"])

@@ -77,7 +77,7 @@ def response_format(messages):
                 )
             choices.append(
                 record(
-                    {"op": {"const": "derive"}, "id": fresh, "args": {"anyOf": forms}}
+                    {"id": fresh, "op": {"const": "derive"}, "args": {"anyOf": forms}}
                 )
             )
         if control.get("can_solve"):

@@ -1,5 +1,6 @@
 """Local transport to the site's SGK adapter. One immutable native prefix per worker."""
 
+import json
 import os
 import queue
 import subprocess
@@ -130,6 +131,21 @@ class SGK:
                 return {"native_m": native, "effective_m": [max(v, TOPOLOGY_M) for v in native],
                         "policy_floor_m": TOPOLOGY_M}
             except (OSError, ValueError, IndexError) as exc:
+                self._stop()
+                if isinstance(exc, Rejection):
+                    raise
+                raise Rejection("KERNEL_TRANSPORT", type(exc).__name__) from None
+
+    def mesh(self, commands, index):
+        """Tessellate the requested native body without altering the committed document."""
+        with self._lock:
+            try:
+                self._align(commands)
+                response = self._send(f"mesh {index}")
+                if not response.startswith("MESH "):
+                    raise Rejection("BRIDGE_PROTOCOL")
+                return json.loads(response[5:])
+            except (OSError, ValueError) as exc:
                 self._stop()
                 if isinstance(exc, Rejection):
                     raise

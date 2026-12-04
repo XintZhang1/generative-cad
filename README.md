@@ -4,6 +4,10 @@
 
 通过 Python 或 MCP 接入设计应用，几何问题和失败回放由当前对话中的维护者审查。[内网接入与求解器注册](docs/intranet.md) · [真实钻模的三次长上下文实验及 STEP 实图](examples/rover-drill-fixture.md)
 
+## 离线设计工作台
+
+Forma CAD 提供本地三维视口、模型树及多方向预测侧栏。设计师可比较同一模型版本上的三个方向，调节半透明预览，再逐步采纳。Windows 私有离线包可直接双击启动。[工作台与内网模型接入](docs/workbench.md) · [界面实图与 STEP 验证记录](examples/workbench/README.md)
+
 ## 既有研究工单的本地入口
 
 需要 Python 3.12 或 3.13。以下命令在仓库根目录的 PowerShell 中运行。设置环境变量 `DEEPSEEK_API_KEY` 或用 `DEEPSEEK_KEY_FILE` 指向本地密钥文件。

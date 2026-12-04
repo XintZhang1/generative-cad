@@ -1,0 +1,116 @@
+{
+  "manifest_files": 2080,
+  "runtime": "CPython 3.13.17 embeddable",
+  "browser": "bundled Chromium 161",
+  "native": "SGK 1.4.10",
+  "options": 3,
+  "revision_before": 26,
+  "revision_after_single_accept": 27,
+  "commit_unchanged_during_selection_and_opacity": true,
+  "different_transparency_pixels": true,
+  "selected_operation": {
+    "op": "cut",
+    "id": "flange",
+    "args": [
+      "@fq6",
+      "@st"
+    ]
+  },
+  "no_page_errors": true,
+  "off_origin_resource_requests": [],
+  "project_export_import": true,
+  "step_export": true,
+  "designer_edit_rebuilt": true,
+  "variable_model_horizon": {
+    "process_actions": 1,
+    "assembly_actions_then_verified_finish": true
+  },
+  "external_python_connections": "blocked by audit hook",
+  "independent_step": {
+    "reader": "OCCT via cadquery-ocp 7.9.3.1",
+    "step_sha256": "c480f086585e358e7f36ff32f5921f43100487711d628d4f8d35aaa62f63f68b",
+    "valid_solid_count": 1,
+    "baseline_mm3": 91061.68105817816,
+    "accepted_mm3": 90715.32046811987,
+    "expected_removed_mm3": 346.36059005827474,
+    "measured_removed_mm3": 346.36059005829156,
+    "probes": [
+      {
+        "feature": "spotface_above_shoulder",
+        "point_mm": [
+          -14,
+          -32.908965,
+          8
+        ],
+        "observed": "outside",
+        "expected": "outside"
+      },
+      {
+        "feature": "spotface_below_shoulder",
+        "point_mm": [
+          -14,
+          -32.908965,
+          4
+        ],
+        "observed": "inside",
+        "expected": "inside"
+      },
+      {
+        "feature": "other_bolt_seat",
+        "point_mm": [
+          43,
+          0,
+          8
+        ],
+        "observed": "inside",
+        "expected": "inside"
+      },
+      {
+        "feature": "unchosen_pilot",
+        "point_mm": [
+          16,
+          0,
+          28
+        ],
+        "observed": "outside",
+        "expected": "outside"
+      },
+      {
+        "feature": "unchosen_weight_pocket",
+        "point_mm": [
+          0,
+          -37,
+          6
+        ],
+        "observed": "inside",
+        "expected": "inside"
+      },
+      {
+        "feature": "centre_bore",
+        "point_mm": [
+          0,
+          0,
+          12
+        ],
+        "observed": "outside",
+        "expected": "outside"
+      },
+      {
+        "feature": "hub_wall",
+        "point_mm": [
+          16,
+          0,
+          19
+        ],
+        "observed": "inside",
+        "expected": "inside"
+      }
+    ]
+  },
+  "desktop_screenshot": "../renders/forma-workbench.png",
+  "renderer_checks": {
+    "bundled_chromium_webgl": true,
+    "forced_webgl_unavailable_software_mesh": true,
+    "visible_transparency_change_in_both": true
+  }
+}

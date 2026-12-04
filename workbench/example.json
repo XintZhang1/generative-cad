@@ -1,0 +1,345 @@
+{
+  "bindings": {
+    "below": -0.001,
+    "blend_h": 0.003,
+    "bolt_1_x": 0.038,
+    "bolt_1_y": 0.0,
+    "bolt_2_x": 0.019,
+    "bolt_2_y": 0.03290896534,
+    "bolt_3_x": -0.019,
+    "bolt_3_y": 0.03290896534,
+    "bolt_4_x": -0.038,
+    "bolt_4_y": 0.0,
+    "bolt_5_x": -0.019,
+    "bolt_5_y": -0.03290896534,
+    "bolt_6_x": 0.019,
+    "bolt_6_y": -0.03290896534,
+    "bolt_cut_h": 0.012,
+    "bolt_r": 0.0035,
+    "bore_r": 0.012,
+    "deck_z": 0.009,
+    "disc_h": 0.008,
+    "face_r": 0.049,
+    "hub_foot_r": 0.029,
+    "hub_h": 0.014,
+    "hub_r": 0.025,
+    "hub_z": 0.012,
+    "land_h": 0.001,
+    "outer_r": 0.05,
+    "pilot_bore_h": 0.008,
+    "pilot_bore_z": 0.025,
+    "pilot_h": 0.005,
+    "pilot_r": 0.019,
+    "relief_h": 0.009,
+    "relief_r": 0.0065,
+    "relief_x": 0.0,
+    "relief_y": -0.037,
+    "relief_z": 0.003,
+    "spot_h": 0.005,
+    "spot_r": 0.007,
+    "spot_z": 0.006,
+    "through_h": 0.032,
+    "top_z": 0.026,
+    "zero": 0.0
+  },
+  "brief": "Continue this drive-output flange prototype. The six mounting bores and central shaft bore are accepted. The designer wants to compare three independently optional features with different engineering purposes. The existing flange is @fq6. Available construction bodies are @pil (a finished hollow pilot on the top face for concentric assembly), @st (spotface tool for seating a fastener) and @rt (blind lightening pocket tool). Use a single meaningful native change as the next step for the requested direction. Keep all through bores open. Finish with the resulting body as flange.",
+  "outputs": [
+    "flange"
+  ],
+  "project": "输出端定位法兰",
+  "units": "m",
+  "initial_history": [
+    {
+      "op": "cylinder",
+      "id": "fd",
+      "args": [
+        "$zero",
+        "$zero",
+        "$zero",
+        "$outer_r",
+        "$disc_h"
+      ]
+    },
+    {
+      "op": "cone",
+      "id": "fc",
+      "args": [
+        "$zero",
+        "$zero",
+        "$disc_h",
+        "$outer_r",
+        "$face_r",
+        "$land_h"
+      ]
+    },
+    {
+      "op": "fuse",
+      "id": "fo",
+      "args": [
+        "@fd",
+        "@fc"
+      ]
+    },
+    {
+      "op": "cone",
+      "id": "fb",
+      "args": [
+        "$zero",
+        "$zero",
+        "$deck_z",
+        "$hub_foot_r",
+        "$hub_r",
+        "$blend_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "fh",
+      "args": [
+        "$zero",
+        "$zero",
+        "$hub_z",
+        "$hub_r",
+        "$hub_h"
+      ]
+    },
+    {
+      "op": "fuse",
+      "id": "fbo",
+      "args": [
+        "@fb",
+        "@fh"
+      ]
+    },
+    {
+      "op": "fuse",
+      "id": "fbody",
+      "args": [
+        "@fo",
+        "@fbo"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "fbr",
+      "args": [
+        "$zero",
+        "$zero",
+        "$below",
+        "$bore_r",
+        "$through_h"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fbd",
+      "args": [
+        "@fbody",
+        "@fbr"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f1",
+      "args": [
+        "$bolt_1_x",
+        "$bolt_1_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f2",
+      "args": [
+        "$bolt_2_x",
+        "$bolt_2_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f3",
+      "args": [
+        "$bolt_3_x",
+        "$bolt_3_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f4",
+      "args": [
+        "$bolt_4_x",
+        "$bolt_4_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f5",
+      "args": [
+        "$bolt_5_x",
+        "$bolt_5_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "f6",
+      "args": [
+        "$bolt_6_x",
+        "$bolt_6_y",
+        "$below",
+        "$bolt_r",
+        "$bolt_cut_h"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq1",
+      "args": [
+        "@fbd",
+        "@f1"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq2",
+      "args": [
+        "@fq1",
+        "@f2"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq3",
+      "args": [
+        "@fq2",
+        "@f3"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq4",
+      "args": [
+        "@fq3",
+        "@f4"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq5",
+      "args": [
+        "@fq4",
+        "@f5"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "fq6",
+      "args": [
+        "@fq5",
+        "@f6"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "po",
+      "args": [
+        "$zero",
+        "$zero",
+        "$top_z",
+        "$pilot_r",
+        "$pilot_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "pi",
+      "args": [
+        "$zero",
+        "$zero",
+        "$top_z",
+        "$bore_r",
+        "$pilot_h"
+      ]
+    },
+    {
+      "op": "cut",
+      "id": "pil",
+      "args": [
+        "@po",
+        "@pi"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "st",
+      "args": [
+        "$bolt_5_x",
+        "$bolt_5_y",
+        "$spot_z",
+        "$spot_r",
+        "$spot_h"
+      ]
+    },
+    {
+      "op": "cylinder",
+      "id": "rt",
+      "args": [
+        "$relief_x",
+        "$relief_y",
+        "$relief_z",
+        "$relief_r",
+        "$relief_h"
+      ]
+    }
+  ],
+  "presentation": {
+    "name": "输出端定位法兰",
+    "code": "FL-06",
+    "project": "精密传动组件",
+    "roots": [
+      "fq6"
+    ],
+    "stage": "法兰盘精加工",
+    "labels": {
+      "fq6": "输出端法兰",
+      "pil": "定位止口环",
+      "st": "螺栓沉台刀体",
+      "rt": "减重盲孔刀体"
+    },
+    "construction": [
+      "pil",
+      "st",
+      "rt"
+    ],
+    "descriptions": {
+      "pil": "在轴肩上形成同心止口，提供装配定位面。",
+      "st": "为紧固件加工平整的承压面。",
+      "rt": "在螺栓孔之间移除局部材料。"
+    },
+    "annotations": [
+      {
+        "kind": "diameter",
+        "symbol": "outer_r",
+        "factor": 2
+      }
+    ],
+    "features": {
+      "pil": "增加定位止口",
+      "st": "加工螺栓沉台",
+      "rt": "铣削减重盲孔"
+    }
+  }
+}

@@ -2,3 +2,10 @@
 .githooks/* text eol=lf
 examples/kcs_shoulder_run/*.json -text whitespace=cr-at-eol
 naval_data/NAPA-OHCM.source.json -text whitespace=cr-at-eol
+
+# Preserve upstream formatting and native STEP bytes in workbench evidence.
+workbench/assets/vendor/*.js text eol=lf
+workbench/assets/vendor/*.txt text eol=lf
+workbench/assets/vendor/RoomEnvironment.js whitespace=-space-before-tab
+workbench/assets/vendor/NotoSansSC-OFL.txt whitespace=-blank-at-eol
+examples/workbench/*.step -text whitespace=cr-at-eol

@@ -8,7 +8,8 @@ from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import json
 from .chat_types import IncompleteResponse
-from environment_codec import authored_frame, decision_input, digest, feedback_request
+from environment_codec import digest
+from .planning import planning_input, decode_batch
 from environment_trace import encode, frame
 from .compiler import GEOMETRY_M, TOPOLOGY_M, WORLD_M, SIGNATURES, Program, Rejection, reference, name
 from .providers import SolverRegistry
@@ -52,8 +53,15 @@ class EngineeringSession:
         self.revision = 0
         self.operations = getattr(geometry, "operations", {})
         self.program = Program.start(self.job["bindings"], self.job.get("relations", []), self.operations)
+        seed = self.job.get("initial_history", [])
+        if seed:
+            for step in seed:
+                self._apply(self.program, step)
+            self.geometry.inspect(self.program.commands)
+            self.history = deepcopy(seed)
+            self.revision = len(seed)
         signatures = {**SIGNATURES, **{k: list(op.parameters) for k, op in self.operations.items()}}
-        self.messages = [{"role": "system", "content": SYSTEM}, frame("work_order", 0,
+        self.messages = [{"role": "system", "content": SYSTEM}, frame("work_order", self.revision,
             document=self.job, kernels=self.capabilities(), operations=signatures,
             limits={"max_batch": batch_limit, "world_m": [-WORLD_M, WORLD_M],
                     "geometry_m": GEOMETRY_M, "topology_floor_m": TOPOLOGY_M})]
@@ -75,6 +83,31 @@ class EngineeringSession:
         return {"status": "proposed", "revision": self.revision, "ticket": self._ticket,
                 "next": deepcopy(self._queue[0])}
 
+    def planning_snapshot(self, feedback=None):
+        with self._lock:
+            if self._closed or self.finished:
+                raise Rejection("SESSION_NOT_ACTIVE")
+            return planning_input(self.messages, self.revision, self.program, self.job["outputs"],
+                                  self.context_bytes, feedback)
+
+    def adopt(self, revision, inputs, response, batch, receipts, choice):
+        """Only an explicit designer confirmation publishes a speculative branch."""
+        with self._lock:
+            if revision != self.revision or self._closed or self.finished:
+                return {"status":"stale","revision":self.revision}
+            self._invalidate()
+            self.messages = [*inputs, {"role":"assistant","content":response.content}]
+            self.receipts.extend(deepcopy(receipts))
+            self._queue = deepcopy(batch)
+            self._ticket = uuid.uuid4().hex
+            result = self.accept(self._ticket)
+            self._event("designer_choice", **choice)
+            return result
+
+    def continuation(self):
+        with self._lock:
+            return self._visible()
+
     def next(self):
         with self._lock:
             if self._closed or self.finished or self._queue:
@@ -83,24 +116,12 @@ class EngineeringSession:
                 return {"status": "generating", "revision": self.revision}
             rev = self.revision
             tag = uuid.uuid4().hex
+            plan = self.planning_snapshot()
             self._generation = tag
-            req, parent, evidence, events = feedback_request(list(self.messages), rev)
-            req[-1] = frame("encode_request", rev, parent=parent, evidence=evidence,
-                            batch=[e["event"] for e in events],
-                            task="Encode only the observed changes since the last encoding, including designer edits, actual commitments and failures, in your own compact representation.")
-            contract = {"symbols_already_bound": sorted(self.program.symbols), "existing_bodies": sorted(self.program.bodies),
-                        "required_outputs": list(self.job["outputs"])}
         try:
-            if sum(len(m["content"].encode()) for m in req) > self.context_bytes:
-                raise Rejection("CONTEXT_BUDGET", "increase the site budget or open a new project checkpoint")
-            encoded = self.model.encode_feedback(req)
-            memory = authored_frame(rev, parent, evidence, encoded.content)
-            inputs = decision_input(req, memory)
-            control = json.loads(inputs[-1]["content"])
-            control.update(contract, task="Choose the next batch or submit the exact required outputs for independent verification.")
-            inputs[-1] = {"role": "user", "content": encode(control)}
-            if sum(len(m["content"].encode()) for m in inputs) > self.context_bytes:
-                raise Rejection("CONTEXT_BUDGET", "decision plus authored encoding exceeds site budget")
+            evidence, events = plan.evidence, plan.events
+            encoded = self.model.encode_feedback(plan.request)
+            inputs = plan.decisions(encoded.content)
             with self._lock:
                 if self._generation != tag:
                     self.receipts.append(dict(encoded.receipt, base_revision=rev, evidence=evidence, superseded=True))
@@ -114,23 +135,10 @@ class EngineeringSession:
                     return {"status": "superseded", "revision": self.revision}
                 self.receipts.extend(receipts)
                 self.messages = [*inputs, {"role": "assistant", "content": proposed.content}]
-                payload = proposed.action
                 try:
-                    encode(payload)
-                except (ValueError, TypeError, RecursionError):
-                    return self._reject(Rejection("INVALID_BATCH", "expected finite JSON values"))
-                if not isinstance(payload, dict) or payload.keys() - {"actions", "finish"}:
-                    return self._reject(Rejection("INVALID_BATCH", f"1..{self.limit} instructions or a finish mapping"))
-                batch = payload.get("actions", [])
-                if (not isinstance(batch, list) or len(batch) > self.limit or
-                    not all(isinstance(s, dict) and "op" in s and "finish" not in s for s in batch)):
-                    return self._reject(Rejection("INVALID_BATCH", "actions must be modelling instructions"))
-                if "finish" in payload:
-                    if not isinstance(payload["finish"], dict):
-                        return self._reject(Rejection("INVALID_FINISH", "expected output name to body reference mapping"))
-                    batch = [*batch, {"finish": payload["finish"]}]
-                if not batch:
-                    return self._reject(Rejection("INVALID_BATCH", "empty batch"))
+                    batch = decode_batch(proposed.action, self.limit)
+                except Rejection as exc:
+                    return self._reject(exc)
                 self._queue = deepcopy(batch)
                 self._ticket = uuid.uuid4().hex
                 return self._visible()

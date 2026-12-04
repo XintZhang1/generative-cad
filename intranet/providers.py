@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 import time
 from copy import deepcopy
 from urllib.parse import urlsplit
@@ -14,7 +15,8 @@ from .compiler import GEOMETRY_M, Rejection, length, name
 
 
 class ChatCompletions:
-    def __init__(self, base_url, model, *, api_key=None, json_mode=False, max_tokens=4096, timeout=180):
+    def __init__(self, base_url, model, *, api_key=None, json_mode=False, max_tokens=4096, timeout=180,
+                 thinking_control="server"):
         parsed = urlsplit(base_url)
         if parsed.scheme not in ("https", "http") or not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment:
             raise ValueError("An explicit HTTP(S) model base URL is required")
@@ -23,10 +25,19 @@ class ChatCompletions:
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.api_key, self.json_mode = model, api_key, json_mode
         self.max_tokens, self.timeout = max_tokens, timeout
+        if thinking_control not in ("server", "vllm", "deepseek", "reasoning_effort"):
+            raise ValueError("Unknown non-thinking control")
+        self.thinking_control = thinking_control
 
     def _complete(self, messages, encoding):
         messages = wire_messages(messages)
         data = {"model": self.model, "messages": messages, "max_tokens": self.max_tokens}
+        if self.thinking_control == "vllm":
+            data["chat_template_kwargs"] = {"enable_thinking": False}
+        elif self.thinking_control == "deepseek":
+            data["thinking"] = {"type":"disabled"}
+        elif self.thinking_control == "reasoning_effort":
+            data["reasoning_effort"] = "none"
         if not encoding and self.json_mode:
             data["response_format"] = {"type": "json_object"}
         headers = {"Authorization": "Bearer " + self.api_key} if self.api_key else {}
@@ -45,6 +56,10 @@ class ChatCompletions:
             if row.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
                 raise IncompleteResponse("Incomplete model response", receipt=receipt)
             usage = body.get("usage") or {}
+            reasoning_tokens = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens", 0)
+            if (any(row["message"].get(k) for k in ("reasoning","reasoning_content","reasoning_details","analysis"))
+                    or reasoning_tokens or re.search(r"</?(?:think|thinking|analysis)(?:\s|>)", content, re.I)):
+                raise ProviderError("MODEL_REASONING_ENABLED: configure the endpoint for non-thinking responses", receipt=receipt)
             receipt["provider_model"] = body.get("model")
             for k in ("prompt_tokens", "completion_tokens", "prompt_cache_hit_tokens", "prompt_cache_miss_tokens"):
                 if type(usage.get(k)) is int:

@@ -27,7 +27,8 @@ def settings(budget, *, encoding=False):
 
 
 class DeepSeek:
-    def __init__(self, root=ROOT, session=None, *, completion_budget=None):
+    def __init__(self, root=ROOT, session=None, *, completion_budget=None, api_key=None):
+        self.api_key = api_key
         self.root = root
         self.session = session or requests.Session()
         self.completion_budget = completion_budget
@@ -35,7 +36,7 @@ class DeepSeek:
         self._verification_lock = Lock()
 
     def headers(self):
-        key = os.getenv("DEEPSEEK_API_KEY", "").strip()
+        key = (self.api_key or os.getenv("DEEPSEEK_API_KEY", "")).strip()
         if not key:
             ref = self.root / ".cad" / "credentials.ref"
             path = os.getenv("DEEPSEEK_KEY_FILE") or (
